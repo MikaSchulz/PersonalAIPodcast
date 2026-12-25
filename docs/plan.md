@@ -72,6 +72,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 | How editorial teams work, and what we take from it | [editorial work](editorial-work.md) |
 | Which news sites can be used | [sources](sources.md) |
 | Cost per episode, assumptions and measured values | [costs](costs.md) |
+| How it is built, today and on Google Cloud | [architecture](architecture.md) |
 | Key decisions and their reasons | [docs/decisions](decisions/README.md) |
 | Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
 

@@ -27,6 +27,8 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0019](0019-series-grow-episode-by-episode.md) | Series grow episode by episode | accepted |
 | [0020](0020-no-sites-for-private-use-only.md) | Sites that allow private use only are left out | accepted, made more precise by 0021 |
 | [0021](0021-nothing-against-us-is-enough.md) | A source needs no explicit permission if nothing stands against our use | accepted |
+| [0022](0022-episodes-as-cloud-run-jobs.md) | Produce episodes as Cloud Run jobs in Belgium | proposed |
+| [0023](0023-one-program-with-saved-steps.md) | One program that runs saved steps in order | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 
