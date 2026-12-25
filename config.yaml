@@ -95,6 +95,7 @@ episode:
     - watson.ch
     # Terms or robots.txt forbid robots, data mining or storing. "aws.amazon.com" also covers its documentation.
     - apa.at
+    - bmftr.bund.de
     - aws.amazon.com
     - entrepreneur.com
     - infosecurity-magazine.com
@@ -105,6 +106,7 @@ episode:
     - ots.at
     - socprime.com
     - thenewhumanitarian.org
+    - torrentfreak.com
     - trendaisecurity.com
     - trendmicro.com
     - zdnet.com
@@ -176,6 +178,8 @@ episode:
       - https://uebermedien.de/feed/
       - https://www.presseportal.de/rss/presseportal.rss2  # press releases
       - https://www.bundestag.de/static/appdata/includes/rss/aktuellethemen.rss
+      - https://www.bundesregierung.de/service/rss/breg-de/1151242/feed.xml
+      - https://www.bpb.de/rss-feed/230153.rss
     world:  # English
       - https://www.propublica.org/feeds/propublica/main
       - https://www.rferl.org/api/
@@ -185,21 +189,40 @@ episode:
       - https://notesfrompoland.com/feed/
       - https://agenciabrasil.ebc.com.br/en/rss/ultimasnoticias/feed.xml
       - https://360info.org/feed/
+      - https://www.gov.uk/search/news-and-communications.atom
+      - https://www.democracynow.org/democracynow.rss
+      - https://www.commondreams.org/feeds/news.rss
+      - https://apublica.org/en/feed/
+      - https://africasacountry.com/feed
+      - https://balkandiskurs.com/en/feed/
+      - https://factly.in/feed/
     economy:
       - https://www.destatis.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/Aktuell.xml
       - https://www.ecb.europa.eu/rss/press.html
       - https://www.bundesbank.de/service/rss/en/633292/feed.rss
+      - https://www.federalreserve.gov/feeds/press_all.xml
     science:
       - https://www.scinexx.de/feed/
       - https://www.nasa.gov/feed/
       - https://www.carbonbrief.org/feed/
       - https://www.scidev.net/global/rss.xml/?type=header
+      - https://elifesciences.org/rss/recent.xml
+      - https://www.usgs.gov/news/all/feed
+    environment and health:
+      - https://www.umweltbundesamt.de/rss/presse
+      - https://www.eea.europa.eu/en/rss.xml
+      - https://www.ecdc.europa.eu/en/taxonomy/term/1307/feed
+      - https://www.efsa.europa.eu/en/press/rss
+      - https://kffhealthnews.org/feed/
     technology:
       - https://www.computerbase.de/rss/news.xml
       - https://www.ccc.de/de/rss/updates.rdf
       - https://www.eff.org/rss/updates.xml
       - https://blog.google/rss/
       - https://www.legal-tech.de/feed/
+      - https://irights.info/feed
+      - https://digitalcourage.de/rss.xml
+      - https://www.nist.gov/news-events/news/rss.xml
     software architecture:
       - https://www.codecentric.de/rss/feed.xml
       - https://architectelevator.com/feed.xml
