@@ -109,8 +109,8 @@ def with_menu(page: str, model: str) -> str:
 
 def build(output: Path, war: Path | None = None) -> None:
     model = (DOCS / "workspace.dsl").read_text(encoding="utf-8")
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        work = Path(folder)
+    work = Path(tempfile.mkdtemp())
+    try:
         shutil.copytree(DOCS / "decisions", work / "decisions")
         (work / "site").mkdir()
         for path in (work, work / "site"):
@@ -126,6 +126,9 @@ def build(output: Path, war: Path | None = None) -> None:
         shutil.rmtree(output, ignore_errors=True)
         shutil.copytree(work / "site", output)
         (output / "index.html").write_text(with_menu(page, model), encoding="utf-8")
+    finally:
+        # On Linux, some files belong to the user in the container and stay behind
+        shutil.rmtree(work, ignore_errors=True)
     print(f"Open {output / 'index.html'}")
 
 
