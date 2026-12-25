@@ -10,7 +10,7 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 | **Why** | Today the AI only sees headlines and teasers, services are hard-wired, and there is only one daily run in a fixed format. |
 | **Who for** | The project owner first. The way of working should carry over to other projects. |
 | **How** | In milestones. Each one ends with something to read, hear or use, and with an approval. |
-| **With what** | A web app on Cloud Run, the Claude API for text, Google for the voice. The reasons are in the [decisions](decisions/README.md). |
+| **With what** | An app with its server on Cloud Run, the Claude API for text, Google for the voice. The reasons are in the [decisions](decisions/README.md). |
 | **Who does what** | The human decides and accepts. Claude plans, builds, tests and reviews. |
 | **Done when** | All milestones are accepted and a three-episode series has been produced without manual work. |
 
@@ -18,7 +18,7 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 
 **Out of scope for now:** publishing to other listeners, multiple user accounts, an app store release.
 
-**Open:** whether the app stays a web app or is also installed on the iPhone through Xcode. Settled before M4 starts; M1 to M3 do not depend on it.
+**App:** one web interface, packaged as an iPhone app and installed through Xcode, see [decision 0007](decisions/0007-iphone-app-with-capacitor.md).
 
 **Possible later:** more users. Every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
