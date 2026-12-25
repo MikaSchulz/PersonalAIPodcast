@@ -24,6 +24,8 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 
 **Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
 
+**Guardrails for data:** store our own summaries instead of full articles, respect opt-outs of websites, protect vectors like text, and keep profiles separate, see [decision 0009](decisions/0009-guardrails-for-stored-data.md).
+
 ## Milestones
 
 The order settles the biggest uncertainty first: whether the content is actually good.
@@ -84,6 +86,7 @@ It is **done** when all criteria are met, the checks are green, the documentatio
 | Personal details end up in the public repo | Profile, knowledge level and episodes are never committed and never appear in issues |
 | Costs run away | Limit per episode, credit without auto-reload, visible usage |
 | A provider changes prices or disappears | Voice, AI and delivery behind stable interfaces |
-| Stored third-party content infringes copyright | Keep claims in our own words with a link, not full articles; legal check before sharing with others |
+| Stored third-party content infringes copyright | Guardrails in decision 0009; legal check before sharing with others |
+| Many news sites exclude automated use | Measure in M1 how many sources drop out, name gaps in the episode |
 | Paywalls block full articles | Prefer free sources, name gaps openly in the episode |
 | More process than podcast | Each milestone retrospective drops what did not help |

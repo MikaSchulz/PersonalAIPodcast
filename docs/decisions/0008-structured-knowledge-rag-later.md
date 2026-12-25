@@ -19,7 +19,7 @@ From M1 on, every dossier is stored as structured data. Each claim is its own en
 
 1. Steps ask one interface for earlier knowledge. At first it returns the dossiers of the same series; later it can search everything.
 2. General knowledge and personal details such as knowledge level and interests are stored separately, so the former could be shared one day.
-3. We keep claims in our own words with a link to the source, not full articles. Article texts are only held while an episode is being created. This limits copyright risk.
+3. We keep claims in our own words with a link to the source, not full articles. Article texts are only held while an episode is being created. The full rules are in [0009](0009-guardrails-for-stored-data.md).
 
 ## Consequences
 
