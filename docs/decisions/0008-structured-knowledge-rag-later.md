@@ -15,7 +15,7 @@ Research for one episode can be useful for later ones, and one day for other lis
 
 ## Decision
 
-From M1 on, every dossier is stored as structured data. Each claim is its own entry with a stable ID, topic, date, source link and the episode it was used in. Three rules keep RAG easy to add:
+From M1 on, every dossier is stored as structured data. Each claim is its own entry with a stable ID, topic, publication date, source link and the episode it was used in. Three rules keep RAG easy to add:
 
 1. Steps ask one interface for earlier knowledge. At first it returns the dossiers of the same series; later it can search everything.
 2. General knowledge and personal details such as knowledge level and interests are stored separately, so the former could be shared one day.
