@@ -12,14 +12,14 @@ Whether an episode really grips and sticks, only a human can say. The criteria b
 
 **How it is told** depends on the style of the episode, a file in `podcast/styles/` with a part for the storyboard, the writer and the final edit ([0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md#added-the-style-is-data-the-craft-is-the-rule)). The style for news tells in connected blocks: the news first, one thought per sentence without nesting, one attribution per thought, an exchange only where a question is really open, days as people say them, an ending on what is open. The style for a conversation lets two hosts with different views talk with each other, with examples and with dates instead of weekdays. For every style: everything is said once, and no line is there only because it sounds good.
 
-**No effect is asked for.** The instructions do not tell the writer to sound gripping or vivid. They say what the hosts do: say the concrete thing, say what is at stake, take a position, leave open what is open. The storyboard decides how each host reads the material and where they differ. A program counts habits of speech, such as lines that begin by agreeing, and the writer removes them in sections that are repaired anyway.
+**No effect is asked for.** The instructions do not tell the writer to sound gripping or vivid. They say what to do: say everything once, name few people, write no line that only sounds good, and tell it the way the style of the episode describes. The storyboard decides how each host reads the material and where they differ. A program counts habits of speech, such as lines that begin by agreeing, and the writer removes them in sections that are repaired anyway.
 
 | Criterion | Met when |
 | --- | --- |
 | **Open question** | the first few sentences raise a question that matters to this listener, the answer comes later in the episode, and the sections in between lead to it |
 | **Key points** | there are two to four, each can be said in one sentence, and the script makes them stand out |
 | **Examples** | the key points are made concrete at the level of this listener: by what follows from them, by a scene or, where something is hard to grasp, by an example. Explaining what they know does not count. Links to their background appear only where they help to explain something |
-| **Questions answered** | the script asks at least two questions this listener is likely to have at that point and at their level, one of them critical, and answers them right away |
+| **Questions answered** | what this listener is likely to ask at that point and at their level is answered, one critical question among it, as an exchange or within what is told |
 | **Repeating with a purpose** | every key point returns once, explained differently or in a new context |
 | **Closing question** | the episode ends with a question about a key point, a short pause to think, then the answer. This can be the point's one return |
 | **No filler** | apart from that, no statement appears twice, and no section could be cut without losing something |

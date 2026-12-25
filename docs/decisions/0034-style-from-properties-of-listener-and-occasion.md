@@ -60,9 +60,26 @@ Some things are no scale and follow directly from a property: days as weekdays o
 
 **How this meets 0033.** A concept becomes a point on the scales plus the situation and the people who speak. The planning step proposes two or three concepts as clearly different points near the target. The user picks one or changes it, and the app stores what was picked. So the model's knowledge of genres supplies the proposals, and the scales make them comparable and repeatable.
 
-**The search.** With eight scales and some dozens of entries, the nearest entries are found by a weighted distance in a few lines of code: exact, free, and one can read why an entry was chosen. The library is one interface, `nearest(values, count)`. Embeddings and a vector search, for example the one in Firestore, replace what is behind it when one of these arrives: wishes in free text are matched to entries directly, the library grows to hundreds of entries, or entries are made from what users write. Then 0008 applies as for research.
+**No training of our own.** Nothing is trained and no model is fitted. The writer is a large model that takes a style from a few examples in its prompt. In a study on imitating personal writing styles, fewer than ten examples per author in the prompt did better than a smaller model fine-tuned for it ([study](https://arxiv.org/pdf/2502.08972), as summarised for us, not read in full). What we "train" is the library and the table: which examples are in, with which values, and how properties lead to values. Classic machine learning would need thousands of rated texts to learn that, and we will have dozens.
 
-**What we do not ask for.** No academic degree, age or profession as input for the style. A degree says little about what someone knows of this topic, a physician can be new to defence policy. It is personal data we do not need, and sorting people by degree is the talking down we want to avoid. Prior knowledge per topic carries what a degree was meant to say. The owner suggested the degree as an example. This point is an open question for the owner.
+**How the library learns with little reading.** The owner can rate some texts, not hundreds.
+
+- The model writes the variants and estimates their values on the scales. A human does not label anything.
+- The human only ever sees a pair on the same claims and says which one is better, or neither. Models that judge text are unreliable at scoring personal style and better at comparing two texts ([Apple, Evaluating evaluators](https://machinelearning.apple.com/research/evaluating-evaluators-llm-judges)). The same holds for people: "A or B" takes seconds, a score on eight scales does not.
+- Pairs are only shown where the choice is uncertain, that is where two regions of the space both fit the properties. Our estimate is 10 to 15 pairs per kind of episode over time, not at once.
+- After that the feedback from normal listening carries it: one tap after an episode moves the values.
+- The comparisons already made are the first data: six versions of one section, with what was said about each. They contain the owner's taste and stay private.
+- The blind comparison of the fixed test orders ([#47](https://github.com/MikaSchulz/PersonalAIPodcast/issues/47)) is the same mechanism and is built once for both.
+
+**The search.** With eight scales and some dozens of entries, the nearest entries are found by a weighted distance in a few lines of code: exact, free, and one can read why an entry was chosen. The library is one interface, `nearest(values, count)`. Embeddings and a vector search replace what is behind it when one of these arrives: wishes in free text are matched to entries directly, the library grows to hundreds of entries, or entries are made from what users write. Then 0008 applies as for research.
+
+Cost is no argument either way. The vector search of Firestore bills one read per 100 index entries looked at plus the documents returned, within the 50,000 free reads a day ([pricing](https://firebase.google.com/docs/firestore/pricing)), and turning a text into a vector costs a fraction of a cent. The argument is what it finds: embeddings of a text mostly capture what it is about, less how it is told, which is our judgement and not measured. Two passages on the same bridge in opposite styles lie close together, and for us they should lie far apart. Scales we define ourselves measure the thing we care about.
+
+**What it brings, honestly.** The largest step is already taken with the style files: an episode no longer gets one tone for everyone. Scales and a library add that a listener between two styles gets something in between, that feedback has something to move, and that a good result can be repeated. How much better episodes get by that is not known and can only be shown by comparisons. That is why it is built in steps, each with a comparison before the next.
+
+**Effort.** The scales with their sentences, the table and the distance are a few hundred lines and their tests. The real work is the library, and it is reading, not programming.
+
+**A degree counts a little.** The owner's point: someone with an academic education will, as a rule, follow a complex subject faster. So the profile may have an optional field for education. It has a small weight and moves only two scales: pace and how abstract the telling may be. What is assumed as known never comes from it, that is prior knowledge per topic: a physician can be new to defence policy. The field can stay empty, is never asked for in the order, and stays in the private profile. Age and profession are not asked for.
 
 ## Consequences
 

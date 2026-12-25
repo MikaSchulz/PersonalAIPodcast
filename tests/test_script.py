@@ -269,6 +269,9 @@ def test_the_writer_knows_the_day_and_whether_the_episode_is_tied_to_it():
         ("Es kostet 3.500 Euro, sagt die Stadt. Mehr nicht.", False),
         ("Am 25. Dezember, so die Stadt, kamen 3.500 Menschen, mehr als je zuvor, auf den Platz.", True),
         ("Die Preise stiegen um 2,3 Prozent, die Löhne um 1,9 Prozent, und die Mieten um 4,1 Prozent.", False),
+        ("Die Brücke, gebaut 1964, wurde 2010, so die Stadt, saniert.", True),  # commas after figures count
+        ("Laut dem Amt, das am Dienstag, dem 22. Dezember, tagte, sind es 3 Tote.", True),
+        ("Es war 2010. Danach kam, so heißt es, nichts.", False),
         ("Er kam, sah nach. Sie ging, blieb aber, wo sie war.", False),  # commas of two sentences
     ],
 )

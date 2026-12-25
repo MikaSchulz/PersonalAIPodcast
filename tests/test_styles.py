@@ -51,3 +51,15 @@ def test_a_style_without_a_part_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(styles, "STYLES", tmp_path)
     with pytest.raises(ValueError, match="half.md has no part for storyboard, final_edit"):
         styles.load("half")
+
+
+def test_the_habits_a_style_may_name_are_those_a_program_counts():
+    assert set(styles.HABITS) == set(script.HABITS)
+
+
+def test_a_style_with_an_unknown_habit_is_refused_before_anything_is_paid(tmp_path, monkeypatch):
+    text = "---\ntitle: T\nfits: f\nhabits: [humming]\n---\n# storyboard\n\nA\n\n# write\n\nB\n\n# final_edit\n\nC\n"
+    (tmp_path / "odd.md").write_text(text)
+    monkeypatch.setattr(styles, "STYLES", tmp_path)
+    with pytest.raises(ValueError, match="names habits no program counts: humming"):
+        styles.check("auto")

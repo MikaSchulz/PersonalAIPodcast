@@ -147,7 +147,9 @@ def _write(
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
     target = round(order["length_minutes"] * chars_per_minute)
 
-    style = styles.pick(settings.get("style", styles.AUTO), usable)
+    # The style is chosen once and kept with the storyboard, so that a changed setting does not split an episode.
+    planned = store.load(episode_id, "storyboard") or {}
+    style = planned.get("style") or styles.pick(settings.get("style", styles.AUTO), usable)
     print(f"Style: {styles.load(style)['title']}")
 
     def for_writing() -> dict:
@@ -159,7 +161,7 @@ def _write(
         print("\nPlanning the script ...")
         board = storyboard.draw(for_writing(), usable, claude, models["storyboard"], today, target)
         print(storyboard.describe(board))
-        return board
+        return board | {"style": style}
 
     def write(results: dict) -> dict:
         material.require_enough(usable)

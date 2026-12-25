@@ -114,8 +114,9 @@ AGREEING = re.compile(
     r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!](?!\s*(aber|nur|doch)\b)", re.IGNORECASE
 )
 IMAGINE = re.compile(r"\bstell(e|t)?\s+(dir|euch)\b.{0,40}\bvor\b", re.IGNORECASE)
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ])")
-COMMA = re.compile(r"(?<!\d),(?!\d)")  # not the comma in 2,3 Prozent
+# not after a day such as 22. Dezember
+SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\b\d\.)(?<!\b\d\d\.)\s+(?=[A-ZÄÖÜ])")
+COMMA = re.compile(r"(?<!\d),|,(?!\d)")  # not the comma in 2,3 Prozent
 
 
 def _nested(text: str) -> bool:

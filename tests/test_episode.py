@@ -713,3 +713,26 @@ def test_an_unknown_style_is_refused_before_anything_is_paid(start, claude, monk
     assert start(answer="y") == 2
     assert "style 'radio'. There are: auto, conversation, news" in capsys.readouterr().out
     assert claude.calls == []
+
+
+def test_an_episode_keeps_the_style_its_storyboard_was_planned_in(start, claude, tmp_path, monkeypatch):
+    working, claude.replies["write"] = claude.replies["write"], AIError("offline")
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert json.loads((folder / "storyboard.json").read_text())["style"] == "news"
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = "conversation"
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    claude.replies["write"] = working
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+    assert "serious news programme" in [call[2] for call in claude.calls if call[0] == "write"][-1]
+
+
+def test_an_unknown_style_stops_a_continued_episode_too(start, tmp_path, monkeypatch, capsys):
+    start(answer="y")
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = "radio"
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "style 'radio'" in capsys.readouterr().out

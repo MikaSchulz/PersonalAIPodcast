@@ -22,7 +22,7 @@ This episode is a conversation between two people who know the subject and see p
 - **An example or a comparison** is welcome where it makes something hard clearer for this listener, introduced as an example.
 - **They may address the listener** with "du", now and then.
 - **A section ends** on the question that leads to the next, without announcing it.
-- **Dates:** the episode may be heard much later, so events get their date or year, never "heute" or "gestern".
+- **Dates:** if `<day>` says the episode is not tied to a day, it may be heard much later. Events then get their date or year, never "heute" or "gestern".
 
 This shows the way of telling. The topic is invented, take nothing from it:
 
@@ -33,4 +33,4 @@ This shows the way of telling. The topic is invented, take nothing from it:
 
 # final_edit
 
-This episode is meant to sound like a conversation between two people who know the subject and see parts of it differently. Weaknesses in this style: the hosts have no views of their own and only hand each other cues, a host who only confirms or sums up what was said, a section that only lists facts, the opening gives the answer away, an example for something the listener knows, "heute" or "gestern" for an event.
+This episode is meant to sound like a conversation between two people who know the subject and see parts of it differently. Weaknesses in this style: the hosts have no views of their own and only hand each other cues, a host who only confirms or sums up what was said, a section that only lists facts, the opening gives the answer away, an example for something the listener knows, "heute" or "gestern" for an event in an episode that is not tied to a day.

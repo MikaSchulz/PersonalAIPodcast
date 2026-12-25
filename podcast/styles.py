@@ -14,6 +14,7 @@ from podcast import planning
 STYLES = Path(__file__).parent / "styles"
 PARTS = ("storyboard", "write", "final_edit")
 AUTO = "auto"
+HABITS = ("agreeing", "summing_up", "nested", "imagine")  # what podcast.script can count
 DEFAULT = "news"
 
 
@@ -25,6 +26,8 @@ def check(wanted: str) -> None:
     """Refuses a style there is no file for, before anything is paid."""
     if wanted and wanted != AUTO and wanted not in names():
         raise ValueError(f"The settings ask for the style '{wanted}'. There are: {AUTO}, {', '.join(names())}")
+    for name in names() if not wanted or wanted == AUTO else [wanted]:
+        load(name)
 
 
 def pick(wanted: str, dossier: dict) -> str:
@@ -50,4 +53,8 @@ def load(name: str) -> dict:
     missing = [part for part in PARTS if not style.get(part)]
     if missing:
         raise ValueError(f"podcast/styles/{name}.md has no part for {', '.join(missing)}")
+    unknown = [habit for habit in style.get("habits") or [] if habit not in HABITS]
+    if unknown:
+        raise ValueError(f"podcast/styles/{name}.md names habits no program counts: {', '.join(unknown)}")
+    style["habits"] = style.get("habits") or []
     return style
