@@ -4,7 +4,7 @@ import os
 from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, final_edit, material, optout, planning, research, script, storyboard
+from podcast import costs, final_edit, material, optout, planning, research, script, storyboard, styles
 from podcast.ai import AI, MAX_ADDRESS, AIError, AnswerError
 from podcast.claude_api import ClaudeAPI
 from podcast.claude_code import ClaudeCode
@@ -32,6 +32,7 @@ def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API)
     try:
         order = load_order(order_path, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
         lowest, highest = costs.estimate_range(settings["models"], order.length_minutes)
+        styles.check(settings.get("style", styles.AUTO))
     except OrderError as exc:
         print(f"The order cannot be used.\n{exc}")
         return 2
@@ -79,6 +80,11 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | N
             "The script of this episode was made with an older version. To have it made again from the same "
             "research, delete written.json, edited.json, revised.json and final.json in its folder."
         )
+        return 2
+    try:
+        styles.check(settings.get("style", styles.AUTO))
+    except ValueError as exc:
+        print(exc)
         return 2
     if way:
         store.save(episode_id, "ai", {"way": way})
@@ -141,8 +147,12 @@ def _write(
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
     target = round(order["length_minutes"] * chars_per_minute)
 
+    style = styles.pick(settings.get("style", styles.AUTO), usable)
+    print(f"Style: {styles.load(style)['title']}")
+
     def for_writing() -> dict:
-        return with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+        personal = with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+        return personal | {"style": style}
 
     def plan(results: dict) -> dict:
         material.require_enough(usable)  # sources may have gone on a list since the research
@@ -176,7 +186,7 @@ def _write(
         advised = {entry["section"] for entry in edited["advice"]}
         concerned = advised | {mark["section"] for mark in edited["marks"]} - {final_edit.KEY_POINTS}
         whole = final_edit.KEY_POINTS in advised or script.length_is_off(edited["script"])
-        marked += script.habits(edited["script"], None if whole else concerned)
+        marked += script.habits(edited["script"], styles.load(style)["habits"], None if whole else concerned)
         board = storyboard.listing(results["storyboard"])
         print(f"Repairing {len(marked)} marked passage(s) ...")
         try:

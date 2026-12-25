@@ -142,7 +142,7 @@ def test_only_the_repaired_sections_are_replaced():
         {"number": 1} | section(""),
         marked=script.findings(written),
     )
-    assert "9,000 characters instead of 16,500" in prompt and "about 7,500 characters longer" in prompt
+    assert "9,000 characters instead of 16,500" in prompt and "at least 2,550 characters longer" in prompt
     assert '<section number="2" form="explanation" characters="3000" key_points="k1, k2" claims="c1">' in prompt
     assert "[3.2] (pause)" in prompt and "[1.1] a: xxx" in prompt
     assert [result["sections"][n] == written["sections"][n] for n in (0, 1, 2)] == [True, False, True]
@@ -225,6 +225,9 @@ def test_the_editor_sees_which_sections_are_short_news():
     assert 'form="briefs"' in script.listing(write(overview("briefs", "story"), given=filled(kind="overview")))
 
 
+ALL_HABITS = list(script.HABITS)
+
+
 def test_a_program_counts_habits_of_speech_but_one_of_each_is_fine():
     texts = [
         "Genau. So war es.",
@@ -238,17 +241,18 @@ def test_a_program_counts_habits_of_speech_but_one_of_each_is_fine():
     ]
     tics = scripted()
     tics["sections"][1] = section(key_points=(1, 2)) | {"lines": lines}
-    found = script.habits(write(tics))
+    found = script.habits(write(tics), ALL_HABITS)
     assert len(found) == 2
     assert "start by agreeing" in found[0] and found[0].endswith(": 2.1, 2.2")
     assert "start with Also" in found[1] and found[1].endswith(": 2.3, 2.4")
-    assert script.habits(write(tics), {1, 3}) == []
-    assert script.habits(write(scripted())) == []
+    assert script.habits(write(tics), ALL_HABITS, {1, 3}) == []
+    assert script.habits(write(tics), ["imagine"]) == []  # a style counts only its own habits
+    assert script.habits(write(scripted()), ALL_HABITS) == []
 
 
 def test_an_objection_that_starts_with_ja_is_no_agreement():
-    pattern = next(iter(script.HABITS.values()))[0]
-    assert pattern.search("Ja. Das stimmt.") and not pattern.search("Ja, aber wer bezahlt das?")
+    agrees = script.HABITS["agreeing"][1]
+    assert agrees("Ja. Das stimmt.") and not agrees("Ja, aber wer bezahlt das?")
 
 
 def test_the_writer_knows_the_day_and_whether_the_episode_is_tied_to_it():
@@ -257,9 +261,16 @@ def test_the_writer_knows_the_day_and_whether_the_episode_is_tied_to_it():
     assert "It is not tied to a day" in script.briefing(ORDER, timeless, TODAY)
 
 
-def test_nested_sentences_are_counted_but_dotted_figures_are_not():
-    pattern = [pattern for what, (pattern, _) in script.HABITS.items() if "commas" in what][0]
-    assert pattern.search(
-        "Kurz. Der Träger, der 1964 gebaut wurde, hat sich, so der Bericht, gesenkt, und zwar deutlich."
-    )
-    assert not pattern.search("Es kostet 3.500 Euro, sagt die Stadt. Mehr nicht.")
+@pytest.mark.parametrize(
+    ("text", "nested"),
+    [
+        ("Kurz. Der Träger, der 1964 gebaut wurde, hat sich, so der Bericht, gesenkt.", True),
+        ("Der Träger, der 1964 gebaut wurde, hat sich gesenkt.", False),  # two commas
+        ("Es kostet 3.500 Euro, sagt die Stadt. Mehr nicht.", False),
+        ("Am 25. Dezember, so die Stadt, kamen 3.500 Menschen, mehr als je zuvor, auf den Platz.", True),
+        ("Die Preise stiegen um 2,3 Prozent, die Löhne um 1,9 Prozent, und die Mieten um 4,1 Prozent.", False),
+        ("Er kam, sah nach. Sie ging, blieb aber, wo sie war.", False),  # commas of two sentences
+    ],
+)
+def test_a_sentence_with_three_commas_is_nested_and_decimal_commas_do_not_count(text, nested):
+    assert script.HABITS["nested"][1](text) is nested

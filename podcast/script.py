@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable
 from datetime import date
 
-from podcast import material, planning
+from podcast import material, planning, styles
 from podcast.ai import AI, AnswerError
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
@@ -56,7 +56,7 @@ def write(order: dict, dossier: dict, storyboard: str, claude: AI, model: str, t
     answer = claude.ask(
         "write",
         model,
-        _instructions(target),
+        _instructions(target, order),
         prompt,
         _max_written(order),
         schema=SCRIPT_SCHEMA,
@@ -94,37 +94,61 @@ def findings(script: dict) -> list[str]:
     target, current = script["target_characters"], script["characters"]
     if length_is_off(script):
         found[-1] = (  # the last gap is the length
-            f"The script has {current:,} characters instead of {target:,}. Make it about "
-            f"{abs(target - current):,} characters {'shorter' if current > target else 'longer'}. Shorten where "
+            f"The script has {current:,} characters instead of {target:,}. Make it "
+            + (
+                f"about {current - target:,} characters shorter. "
+                if current > target
+                else f"at least {round((1 - TOO_SHORT) * target) - current:,} characters longer. "
+            )
+            + "Shorten where "
             "the listener would miss least. Lengthen only with a claim that is not "
             "used yet or with assessment the claims carry, never with repetition."
         )
     return found
 
 
-# Habits of generated dialogue that a program can count. One of them is fine, a row of them is a tic.
-# The writer is not told them beforehand: a list of bans tends to bring in what it bans.
+# Habits of generated text that a program can count. One of them is fine, a row of them is a tic.
+# The writer is not told them beforehand: a list of bans tends to bring in what it bans. A style names
+# the habits that count for it.
+AGREEING = re.compile(
+    r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!](?!\s*(aber|nur|doch)\b)", re.IGNORECASE
+)
+IMAGINE = re.compile(r"\bstell(e|t)?\s+(dir|euch)\b.{0,40}\bvor\b", re.IGNORECASE)
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ])")
+COMMA = re.compile(r"(?<!\d),(?!\d)")  # not the comma in 2,3 Prozent
+
+
+def _nested(text: str) -> bool:
+    """A sentence with three or more commas."""
+    return any(len(COMMA.findall(sentence)) >= 3 for sentence in SENTENCE_END.split(text))
+
+
+# name: what the writer is told, how a line is recognised, and above which share of the lines it is a habit
 HABITS = {
-    "start by agreeing, such as Genau or Stimmt. Delete the agreement where the line works without it": (
-        re.compile(
-            r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!](?!\s*(aber|nur|doch)\b)",
-            re.IGNORECASE,
-        ),
+    "agreeing": (
+        "start by agreeing, such as Genau or Stimmt. Delete the agreement where the line works without it",
+        lambda text: bool(AGREEING.search(text)),
         1 / 15,
     ),
-    "start with Also and sum up what was just said. Delete what only repeats": (re.compile(r"^also\b", re.I), 1 / 25),
-    "have a sentence with three or more commas. Split a nested sentence into main clauses, a plain list may stay": (
-        re.compile(r"(?:^|[.!?]\s)(?:[^.!?,]*,){3,}[^.!?,]*[.!?]"),
+    "summing_up": (
+        "start with Also and sum up what was just said. Delete what only repeats",
+        lambda text: text.lower().startswith("also "),
+        1 / 25,
+    ),
+    "nested": (
+        "have a sentence with three or more commas. Split a nested sentence into main clauses, a plain list may stay",
+        _nested,
         1 / 10,
     ),
-    "ask the listener to imagine something (Stell dir vor). Keep at most one": (
-        re.compile(r"\bstell(e|t)?\s+(dir|euch)\b.{0,40}\bvor\b", re.IGNORECASE),
+    "imagine": (
+        "ask the listener to imagine something (Stell dir vor). Keep at most one",
+        lambda text: bool(IMAGINE.search(text)),
         1 / 100,
     ),
 }
 
 
-def habits(script: dict, sections: set[int] | None = None) -> list[str]:
+def habits(script: dict, which: list[str], sections: set[int] | None = None) -> list[str]:
     """Turns of phrase that come too often, each with its lines. For the writer, when a repair is made anyway.
 
     With `sections`, only lines in these sections are named, so that no section is rewritten for a habit alone.
@@ -136,8 +160,8 @@ def habits(script: dict, sections: set[int] | None = None) -> list[str]:
         if line["text"]
     ]
     found = []
-    for what, (pattern, share) in HABITS.items():
-        places = [name for name, text in lines if pattern.search(text)]
+    for what, found_in, share in (HABITS[name] for name in which):
+        places = [name for name, text in lines if found_in(text)]
         often = len(places) > max(1, share * len(lines))
         places = [name for name in places if sections is None or int(name.split(".")[0]) in sections]
         if often and places:
@@ -165,9 +189,8 @@ def repair(
         "sections. Return a key point only if it is marked, with its number, otherwise leave `key_points` empty."
     )
     prompt = f"{briefing(order, dossier, today)}\n\n{storyboard}\n\n{listing(script)}\n\n{task}"
-    answer = claude.ask(
-        "revise", model, _instructions(script["target_characters"]), prompt, _max_written(order), schema=CHANGE_SCHEMA
-    ).data
+    system = _instructions(script["target_characters"], order)
+    answer = claude.ask("revise", model, system, prompt, _max_written(order), schema=CHANGE_SCHEMA).data
     known = {claim["id"] for claim in usable_claims(dossier)}
     points, sections, changed = list(script["key_points"]), list(script["sections"]), set()
     for rewritten in answer["key_points"]:
@@ -274,8 +297,9 @@ def _correction(entry: dict) -> str:
     return f"- {place}: „{entry['before']}“ → {after}. Grund: {entry['reason']}"
 
 
-def _instructions(target: int) -> str:
-    return system_prompt("write", characters=f"{target:,}", words=f"{round(target / CHARACTERS_PER_WORD, -1):,.0f}")
+def _instructions(target: int, order: dict) -> str:
+    words = f"{round(target / CHARACTERS_PER_WORD, -1):,.0f}"
+    return system_prompt("write", characters=f"{target:,}", words=words, style=styles.of(order)["write"])
 
 
 def briefing(order: dict, dossier: dict, today: date) -> str:

@@ -94,3 +94,8 @@ def test_a_listener_without_details_is_an_informed_adult_and_not_someone_who_kno
     assert "prior knowledge: not given. Assume an informed adult" in script.briefing(ORDER, filled(), TODAY)
     told = script.briefing(ORDER | {"prior_knowledge": "Ingenieurin"}, filled(), TODAY)
     assert "prior knowledge: Ingenieurin" in told
+
+
+def test_the_plan_can_only_say_blocks_or_conversation_for_a_section():
+    delivery = storyboard.SCHEMA["properties"]["sections"]["items"]["properties"]["delivery"]
+    assert delivery["enum"] == ["blocks", "conversation"]

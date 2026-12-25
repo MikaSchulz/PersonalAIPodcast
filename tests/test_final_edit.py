@@ -295,3 +295,11 @@ def test_a_line_nobody_sorted_is_named_even_if_it_was_joined_with_another_after_
     final = final_edit.finish(first, given)
     assert texts(final) == ["Erste Zeile. Dritte Zeile mit 1999."]
     assert any("Dritte Zeile mit 1999." in gap for gap in final["gaps"])
+
+
+def test_after_a_cut_only_a_dialogue_joins_two_lines_of_the_same_host():
+    lines = [{"speaker": "a", "text": "Eins."}, {"speaker": "b", "text": "Falsch."}, {"speaker": "a", "text": "Zwei."}]
+    left = {(2, "Falsch."): "Grund"}
+    assert final_edit._cut(lines, 2, left, dialogue=True) == [{"speaker": "a", "text": "Eins. Zwei."}]
+    assert final_edit._cut(lines, 2, left, dialogue=False) == [lines[0], lines[2]]
+    assert final_edit._cut(lines, 1, left, dialogue=True) == lines  # nothing cut, nothing joined

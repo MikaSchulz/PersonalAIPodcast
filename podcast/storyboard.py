@@ -6,7 +6,7 @@ writing are two steps and each can be done well. Rules: docs/decisions/0029 and 
 
 from datetime import date
 
-from podcast import material, planning, script
+from podcast import material, planning, script, styles
 from podcast.ai import AI, AnswerError
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt
 
@@ -58,6 +58,7 @@ def draw(order: dict, dossier: dict, claude: AI, model: str, today: date, target
         min_key_points=script.MIN_KEY_POINTS,
         max_key_points=script.MAX_KEY_POINTS,
         overview=overview,
+        style=styles.of(order)["storyboard"],
     )
     answer = claude.ask(
         "storyboard", model, system, script.briefing(order, dossier, today), max_written(minutes), schema=SCHEMA

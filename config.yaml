@@ -4,7 +4,10 @@ episode:
   profile_path: "private/profile.yaml"
   episodes_dir: "private/episodes"
   min_minutes: 3
-  max_minutes: 30  # with the limit below, orders above 16 minutes are refused, see docs/costs.md
+  max_minutes: 30  # with the limit below, orders above 15 minutes are refused, see docs/costs.md
+  # How an episode is told: a file name from podcast/styles/, or auto. With auto, current events are told
+  # as news and a timeless topic as a conversation.
+  style: auto
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
   # Sites that forbid our use in words, in the comments of their robots.txt or in their terms (read on

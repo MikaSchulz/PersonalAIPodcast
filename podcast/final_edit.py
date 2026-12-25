@@ -9,7 +9,7 @@ Rules: docs/quality.md and docs/decisions/0030.
 import re
 from datetime import date
 
-from podcast import costs, material, script
+from podcast import costs, material, script, styles
 from podcast.ai import AI
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt
 
@@ -23,7 +23,7 @@ CRITERIA = {
     "closing_question": "a closing question with a pause and an answer",
     "no_filler": "no repetition and nothing that could be cut",
     "variety": "sections that work differently",
-    "audience": "a conversation the listener is part of",
+    "audience": "spoken to someone, not read out",
     "by_ear": "easy to follow by ear",
     "tact": "no joke about people who were hurt",
 }
@@ -198,7 +198,8 @@ def _examine(
         f"<figures_not_in_the_claims>\n{bullets(_strange_figures(examined, dossier, sections))}\n"
         "</figures_not_in_the_claims>"
     )
-    answer = claude.ask(step, model, system_prompt("final_edit"), prompt, room, schema=CHECK_SCHEMA).data
+    system = system_prompt("final_edit", style=styles.of(order)["final_edit"])
+    answer = claude.ask(step, model, system, prompt, room, schema=CHECK_SCHEMA).data
 
     places = {
         f"{number}.{place}": (number, line["text"])

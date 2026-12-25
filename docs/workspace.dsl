@@ -89,6 +89,13 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "What makes a good episode" "${CODE}/docs/quality.md"
                         }
                     }
+                    styles = component "styles" "How an episode is told, as a file per style: for news, for a conversation" {
+                        url "${CODE}/podcast/styles.py"
+                        properties {
+                            "Why: decision 0030" "${CODE}/docs/decisions/0030-storyboard-first-checker-marks-writer-repairs.md"
+                            "The styles" "${CODE}/podcast/styles"
+                        }
+                    }
                     finalEdit = component "final_edit" "Marks what the material does not back, gives advice" {
                         url "${CODE}/podcast/final_edit.py"
                         properties {
@@ -191,6 +198,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.storyboard
         podcast.program.episode -> podcast.program.script
         podcast.program.episode -> podcast.program.finalEdit
+        podcast.program.episode -> podcast.program.styles
         podcast.program.episode -> podcast.program.steps
         podcast.program.episode -> podcast.program.costs
         podcast.program.episode -> podcast.program.optout
@@ -217,15 +225,19 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.storyboard -> podcast.program.planning
         podcast.program.storyboard -> podcast.program.script
         podcast.program.storyboard -> podcast.program.prompting
+        podcast.program.storyboard -> podcast.program.styles
         podcast.program.script -> podcast.program.ai
         podcast.program.script -> podcast.program.material
         podcast.program.script -> podcast.program.planning
         podcast.program.script -> podcast.program.prompting
+        podcast.program.script -> podcast.program.styles
         podcast.program.finalEdit -> podcast.program.ai
         podcast.program.finalEdit -> podcast.program.costs
         podcast.program.finalEdit -> podcast.program.material
         podcast.program.finalEdit -> podcast.program.script
         podcast.program.finalEdit -> podcast.program.prompting
+        podcast.program.finalEdit -> podcast.program.styles
+        podcast.program.styles -> podcast.program.planning
         podcast.program.steps -> podcast.program.store
         podcast.program.costs -> podcast.program.store
         podcast.program.optout -> podcast.program.web
@@ -317,10 +329,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.styles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             exclude "podcast.program.script -> podcast.program.planning"
+            exclude "podcast.program.styles -> podcast.program.planning"
+            exclude "podcast.program.episode -> podcast.program.styles"
             exclude "podcast.program.storyboard -> podcast.program.planning"
             exclude "podcast.program.storyboard -> podcast.program.material"
             autoLayout tb 200 100

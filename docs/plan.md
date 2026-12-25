@@ -58,6 +58,8 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 
 - **Answer questions:** an episode answers a specific question or teaches a topic step by step instead of summarising news.
 - **Choose hosts:** which voices and personalities speak.
+- **A concept per episode:** the planning step proposes two or three concepts for a wish, the user picks one or writes their own ([0033](decisions/0033-a-concept-per-episode-fixed-craft.md), [#65](https://github.com/MikaSchulz/PersonalAIPodcast/issues/65)). Proposed, not built.
+- **Style from properties:** what is known about listener, topic and occasion becomes values on a few scales, and rated example passages near these values reach the writer ([0034](decisions/0034-style-from-properties-of-listener-and-occasion.md), [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66)). Proposed, not built. Until then an episode gets one of the style files in `podcast/styles/`.
 - **Feedback after listening:** too long, too simple or more of this, with one tap. It goes into the private profile and shapes the next episode. Fits M4, once there is a player.
 - **Very recent news:** reports from the last few hours, possibly including posts from X. Likely costs more, because of access to X and more frequent updates. To be checked first.
 - **More users:** every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.

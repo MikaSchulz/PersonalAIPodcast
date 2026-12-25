@@ -660,11 +660,56 @@ def test_a_check_saved_by_an_earlier_version_is_not_continued(start, tmp_path, m
 
 
 def test_habits_of_speech_start_no_repair_of_their_own(start, claude, monkeypatch):
-    monkeypatch.setattr(
-        "podcast.script.habits", lambda script, sections=None: ["2 of 9 lines start by agreeing: 2.1, 2.2"]
-    )
+    asked = []
+
+    def habits(script, which, sections=None):
+        asked.append((which, sections))
+        return ["2 of 9 lines start by agreeing: 2.1, 2.2"]
+
+    monkeypatch.setattr("podcast.script.habits", habits)
     assert start(answer="y") == 0
-    assert "revise" not in claude.steps()
+    assert "revise" not in claude.steps() and asked == []
     claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
     assert start(answer="y") == 0
     assert "start by agreeing: 2.1, 2.2" in claude.prompts("revise")[0]
+    # only the section with the mark, and the habits of the style for news
+    assert asked == [(["agreeing", "summing_up", "nested", "imagine"], {2})]
+
+
+def test_advice_for_the_whole_script_lets_habits_be_mended_everywhere(start, claude, monkeypatch):
+    asked = []
+    monkeypatch.setattr("podcast.script.habits", lambda script, which, sections=None: asked.append(sections) or [])
+    claude.replies |= {"final_edit": edited(advice=[(0, "Zu viele Namen.")]), "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert asked == [None]
+
+
+@pytest.mark.parametrize(
+    ("basis", "style", "told"),
+    [
+        ("current", "auto", "serious news programme"),
+        ("knowledge", "auto", "conversation between two people"),
+        ("current", "conversation", "conversation between two people"),
+    ],
+)
+def test_every_step_of_the_script_is_told_the_style_of_the_episode(
+    start, claude, tmp_path, monkeypatch, basis, style, told
+):
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = style
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    claude.replies["plan"] = planned(basis=basis)
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    for step in ("storyboard", "write", "final_edit", "revise"):
+        system = next(call[2] for call in claude.calls if call[0] == step)
+        assert told in system, step
+
+
+def test_an_unknown_style_is_refused_before_anything_is_paid(start, claude, monkeypatch, capsys):
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = "radio"
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    assert start(answer="y") == 2
+    assert "style 'radio'. There are: auto, conversation, news" in capsys.readouterr().out
+    assert claude.calls == []
