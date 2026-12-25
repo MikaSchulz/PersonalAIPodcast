@@ -1,8 +1,8 @@
 """Plans an episode before anything expensive starts: kind, basis, driving question, points, searches.
 
 The listener sees the plan and can change it. Planning is the only step of the research that learns
-the listener's prior knowledge. The searches are part of the plan, so the listener sees them too
-before they leave our hands. Rules: docs/decisions/0016.
+the listener's prior knowledge. The searches are part of the plan, so the listener sees them before
+they leave our hands. Searches of extra rounds are shown, but not asked about. Rules: docs/decisions/0016.
 """
 
 from collections.abc import Callable

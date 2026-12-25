@@ -50,6 +50,7 @@ def test_estimate_depends_on_what_the_episode_is_based_on(basis, total):
 
 
 def test_an_extra_round_only_fits_if_the_rest_of_the_episode_still_does():
-    assert costs.round_fits(MODELS, 15, spent=0.15, limit=1.00)
-    assert not costs.round_fits(MODELS, 30, spent=0.15, limit=1.00)
-    assert not costs.round_fits(MODELS, 15, spent=0.50, limit=1.00)
+    assert costs.round_fits(MODELS, 15, spent=0.53, limit=1.00)
+    assert not costs.round_fits(MODELS, 15, spent=0.53, limit=1.00, before_check=True)
+    assert not costs.round_fits(MODELS, 30, spent=0.20, limit=1.00)
+    assert not costs.round_fits(MODELS, 15, spent=0.54, limit=1.00)

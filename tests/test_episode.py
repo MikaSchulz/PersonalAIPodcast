@@ -27,7 +27,12 @@ def claude(monkeypatch):
         read=note(),
         check=checked(),
     )
-    monkeypatch.setattr(episode, "Claude", lambda meter: fake)
+
+    def connect(meter):
+        fake.meter = meter
+        return fake
+
+    monkeypatch.setattr(episode, "Claude", connect)
     monkeypatch.setattr(OptOutCheck, "check_site", lambda self, url: allow(url))
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: allow(url))
     return fake
@@ -186,6 +191,11 @@ def saved(tmp_path, name):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def spend(claude, dollars):
+    """Records a call with this cost."""
+    claude.meter.reserve("x", "claude-sonnet-5-6", costs.Usage(written=round(dollars * 100_000)))
+
+
 def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys, claude):
     assert start(answer="y") == 0
     assert claude.steps() == ["plan", "search", "choose", "read", "read", "read", "read", "check"]
@@ -243,23 +253,50 @@ def test_a_gap_starts_an_extra_round_and_two_are_the_most(start, tmp_path, claud
     assert "2 extra rounds are the most" in capsys.readouterr().out
 
 
-def test_no_extra_round_if_the_episode_would_become_too_expensive(start, claude, capsys, monkeypatch):
-    claude.replies["check"] = checked("gap", questions=[question("open")])
-    monkeypatch.setattr(costs, "round_fits", lambda *args: False)
-    assert start(answer="y") == 0
-    assert claude.steps().count("check") == 1
-    assert "no longer fit below the cost limit" in capsys.readouterr().out
+@pytest.mark.parametrize(
+    "minutes, before, check, rounds",
+    [(15, 0.2, 0.06, 1), (15, 0.45, 0.06, 1), (15, 0.45, 0.115, 0), (30, 0.2, 0.06, 0)],
+)
+def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys, minutes, before, check, rounds):
+    """`before` is what was spent before the first check, `check` what the check really cost."""
+
+    def reply(prompt):
+        spend(claude, check)
+        terms = ["gap"] if claude.steps().count("check") == 1 else []
+        return checked(*terms, questions=[question("open")])
+
+    def plan(prompt):
+        spend(claude, before)
+        return planned()
+
+    claude.replies |= {"plan": plan, "check": reply}
+    assert start(f"topic: x\nlength_minutes: {minutes}", "y") == 0
+    output = capsys.readouterr().out
+    assert f"Extra research rounds: {rounds}" in output
+    assert rounds or "no longer fit below the cost limit" in output
+    assert ("  - gap" in output) == (rounds == 1)
 
 
-def test_nothing_personal_reaches_search_and_reading(start, tmp_path, claude):
+@pytest.mark.parametrize("place", ["profile", "order"])
+def test_nothing_personal_reaches_search_and_reading(start, tmp_path, claude, place):
     (tmp_path / "private").mkdir()
-    profile = "about: PERSONAL\nprior_knowledge: SECRET\ninterests: [PERSONAL]"
+    known = "\nprior_knowledge: SECRET"
+    profile = "about: PERSONAL\ninterests: [PERSONAL]" + (known if place == "profile" else "")
     (tmp_path / "private/profile.yaml").write_text(profile, encoding="utf-8")
     claude.replies["plan"] = planned(basis="mixed")
     claude.replies["check"] = checked("gap")
-    assert start(answer="y") == 0
+    assert start("topic: x" + (known if place == "order" else ""), "y") == 0
     assert "PERSONAL" not in str(claude.calls)
     assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan"]
+
+
+def test_a_changed_plan_survives_an_interruption(start, tmp_path, claude, monkeypatch):
+    claude.replies["plan"] = lambda prompt: planned("changed") if "only costs" in prompt else planned("first")
+    assert start(answer=["y", "only costs", None]) == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name, "--yes") == 0
+    assert claude.steps().count("plan") == 2
+    assert "<search_terms>changed</search_terms>" in claude.prompts("search")[0]
 
 
 def test_prompts_are_complete(start, claude):

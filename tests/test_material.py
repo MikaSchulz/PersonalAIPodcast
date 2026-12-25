@@ -91,11 +91,23 @@ def test_answers_say_what_they_are_based_on():
 
 
 def test_open_questions_are_asked_again_and_replaced():
-    first = check(FakeClaude(check=checked(questions=[question("open", text="Und jetzt?")])))["dossier"]
-    claude = FakeClaude(check=checked(questions=[question("material", "So", ["c1"], text="Und jetzt?")]))
+    first = check(
+        FakeClaude(check=checked(questions=[question("open", text="Und jetzt?")]))
+    )["dossier"]
+    claude = FakeClaude(check=checked(questions=[question("material", "So", ["c1"], text="Anders", earlier="q1")]))
     second = check(claude, first)["dossier"]
-    assert "- Und jetzt?" in claude.calls[0][3]
-    assert [entry["based_on"] for entry in second["questions"]] == ["material"]
+    assert "- [q1] Und jetzt?" in claude.calls[0][3]
+    assert [(entry["question"], entry["based_on"]) for entry in second["questions"]] == [("Und jetzt?", "material")]
+
+
+def test_gaps_that_the_check_does_not_mention_are_kept():
+    given = filled() | {"missing": ["critics", "prices"]}
+    reply = checked(questions=[question("open", text="Eins?"), question("open", text="Zwei?")])
+    first = check(FakeClaude(check=reply), given)["dossier"]
+    reply = checked(covered=["a2"], questions=[question("material", "So", ["c1"], earlier="q2")])
+    text = material.describe(check(FakeClaude(check=reply), first)["dossier"])
+    assert "Still open: Eins?" in text and "Zwei?" not in text
+    assert "No good page found for: critics" in text and "prices" not in text
 
 
 def test_searches_are_limited_and_impossible_ones_are_explained():

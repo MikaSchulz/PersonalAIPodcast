@@ -68,11 +68,12 @@ def note(*texts, **fields):
 def checked(*search_terms, **fields):
     """An answer of the checking step."""
     searches = [{"terms": text, "angle": f"angle of {text}"} for text in search_terms]
-    return {"contradictions": [], "irrelevant": [], "questions": [], "points": [], "searches": searches} | fields
+    empty = {name: [] for name in ("contradictions", "irrelevant", "questions", "points", "covered")}
+    return empty | {"searches": searches} | fields
 
 
-def question(based_on, answer="", claims=(), text="Warum?"):
-    return {"question": text, "answer": answer, "based_on": based_on, "claims": list(claims)}
+def question(based_on, answer="", claims=(), text="Warum?", earlier=""):
+    return {"earlier": earlier, "question": text, "answer": answer, "based_on": based_on, "claims": list(claims)}
 
 
 def allow(url):

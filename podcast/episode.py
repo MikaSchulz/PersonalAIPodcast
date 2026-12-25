@@ -14,6 +14,8 @@ from podcast.steps import run_steps
 DECLINED = ("", "n", "no", "nein")
 ACCEPTED = ("y", "yes", "j", "ja", "ok", "passt")
 
+TOO_EXPENSIVE = "the rest of the episode would no longer fit below the cost limit"
+
 
 class PlanNotApproved(Exception):
     """The listener did not accept the plan, so nothing more is paid."""
@@ -126,6 +128,9 @@ def _research(
         print("\nWriting down what the AI knows ...")
         return material.know(order, dossier, claude, models["knowledge"])
 
+    def round_fits(before_check: bool) -> bool:
+        return costs.round_fits(models, order["length_minutes"], meter.spent, limit, before_check)
+
     def one_round(dossier: dict, searches: list[dict], entries: list[dict], max_read: int, suffix: str) -> dict:
         """Searches, reads and checks. Every step is saved under its own name."""
 
@@ -152,8 +157,8 @@ def _research(
             no_search = ""
             if dossier["rounds"] == costs.MAX_ROUNDS:
                 no_search = f"{costs.MAX_ROUNDS} extra rounds are the most"
-            elif not costs.round_fits(models, order["length_minutes"], meter.spent, limit):
-                no_search = "the rest of the episode would no longer fit below the cost limit"
+            elif not round_fits(before_check=True):
+                no_search = TOO_EXPENSIVE
             return material.check(order, results["notes" + suffix], claude, models["check"], today, no_search)
 
         steps = {"hits": search, "links": choose, "notes": read, "checked": check}
@@ -163,7 +168,12 @@ def _research(
     checked = one_round(known, plan["searches"], plan["entries"], costs.RESEARCH[plan["basis"]].pages, "")
     while checked["searches"]:
         number = checked["dossier"]["rounds"] + 1
-        print(f"\nSomething is missing, extra round {number}:")
+        # The check may have cost more than expected. A round that was already started is finished.
+        if store.load(episode_id, f"hits_{number}") is None and not round_fits(before_check=False):
+            checked = {"dossier": checked["dossier"] | {"stopped": TOO_EXPENSIVE}, "searches": []}
+            break
+        print(f"\nSomething is missing, extra round {number} searches for:")
+        print("\n".join(f"  - {search['terms']}" for search in checked["searches"]))
         dossier = checked["dossier"] | {"rounds": number}
         checked = one_round(dossier, checked["searches"], [], costs.ROUND.pages, f"_{number}")
     return run_steps(store, episode_id, {"dossier": lambda results: checked["dossier"]})["dossier"]

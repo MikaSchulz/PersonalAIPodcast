@@ -18,7 +18,7 @@ The first design ran straight from research to script. The project owner wants t
 1. **Order.** As today, confirmed with its estimated cost.
 2. **Plan.** Sonnet decides whether the episode is an overview of several stories or goes deep into one topic, and whether it needs current sources, the model's knowledge, or both. It writes down one driving question, three to five points and the searches for them. It does not search itself. The listener sees this short plan before anything expensive starts and can change it. So far, about 2 cents are spent.
 3. **Search and read.** As decided in [0018](0018-cheaper-model-searches.md). No page is read twice.
-4. **Research loop.** Sonnet checks whether the material is relevant and sufficient for the topic, the listener's wishes and prior knowledge. It notes contradictions, asks critical questions and answers them from the material or its own knowledge. Only what neither can answer is searched for. The plan may change with what was found.
+4. **Research loop.** Sonnet checks whether the material is relevant and sufficient for the topic, the listener's wishes and the approved plan, which already fits their prior knowledge. It notes contradictions, asks critical questions and answers them from the material or its own knowledge. Only what neither can answer is searched for. The plan may change with what was found.
 5. **Write.** Sonnet chooses the key points and writes the script.
 6. **Final edit.** A fresh call sees only the script, the material, the order and the criteria, not how the script came about. It checks quality and every factual claim in one go, and returns weak passages to step 5 or a missing fact to step 4. Afterwards, the changed passages are checked once more. What is still unsupported is cut.
 
@@ -41,6 +41,6 @@ The estimate for a 15-minute episode is about $0.57 with current sources and $0.
 
 **One model checks itself.** A fresh call helps, because [answers to checking questions are not biased by the draft](https://arxiv.org/abs/2309.11495) if they are given independently. It does not catch what the model has learned wrongly. That is why important facts are looked up and episodes say that they were made by AI and can contain mistakes. A second provider for checking is possible later, because the model is set per step.
 
-**Search queries leave our hands.** Planning may see the wishes and prior knowledge of the listener, but queries must only contain the topic, and the listener sees them in the plan. The loop works from the approved plan and does not see the prior knowledge. Searching gets nothing else.
+**Search queries leave our hands.** Planning may see the wishes and prior knowledge of the listener, but queries must only contain the topic, and the listener sees them in the plan. The loop works from the approved plan and does not see the prior knowledge, because nobody approves its searches. (Narrowed when it was built. At approval, the loop was allowed to see it.) Searching gets nothing else.
 
 This replaces the step order in [0003](0003-claude-api-with-fixed-steps.md) and in #17. We decide again after three scripts in M1, if the loop finds nothing useful or the final edit lets planted errors through.

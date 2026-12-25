@@ -173,7 +173,7 @@ def read(
         "sources": sources,
         "claims": claims,
         "skipped": skipped,
-        "missing": links["missing"],
+        "missing": list(dict.fromkeys(dossier["missing"] + links["missing"])),
         "failed_searches": dossier["failed_searches"] + links["failed_searches"],
         "excluded_sites": links["excluded_sites"],
         "excluded_entries": dict(left_out),

@@ -23,8 +23,15 @@ CHECK_SCHEMA = object_of(
     contradictions=list_of(object_of(claims=list_of(TEXT), note=TEXT)),
     irrelevant=list_of(TEXT),
     questions=list_of(
-        object_of(question=TEXT, answer=TEXT, based_on=one_of(FROM_MATERIAL, FROM_MODEL, OPEN), claims=list_of(TEXT))
+        object_of(
+            earlier=TEXT,
+            question=TEXT,
+            answer=TEXT,
+            based_on=one_of(FROM_MATERIAL, FROM_MODEL, OPEN),
+            claims=list_of(TEXT),
+        )
     ),
+    covered=list_of(TEXT),
     points=list_of(TEXT),
     searches=SEARCHES,
 )
@@ -93,11 +100,13 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
     require_enough(dossier)
     publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
     listed = "\n".join(f"[{claim['id']}] ({_origin(claim, publishers)}) {claim['text']}" for claim in dossier["claims"])
-    still_open = [entry["question"] for entry in dossier["questions"] if entry["based_on"] == OPEN]
+    still_open = [f"[{entry['id']}] {entry['question']}" for entry in dossier["questions"] if entry["based_on"] == OPEN]
+    gaps = {f"a{number}": angle for number, angle in enumerate(dossier["missing"], 1)}
+    listed_gaps = [f"[{number}] {angle}" for number, angle in gaps.items()]
     prompt = (
         f"Today is {today}.\n\n{_plan(order, dossier)}\n\n<claims>\n{listed}\n</claims>\n\n"
         f"<open_questions>\n{bullets(still_open)}\n</open_questions>\n"
-        f"<angles_without_a_page>\n{bullets(dossier['missing'])}\n</angles_without_a_page>"
+        f"<angles_without_a_page>\n{bullets(listed_gaps)}\n</angles_without_a_page>"
     )
     limit = 0 if no_search else costs.ROUND.searches
     system = system_prompt("check", max_searches=limit, max_points=planning.MAX_POINTS)
@@ -105,7 +114,7 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
 
     source_of = {claim["id"]: claim["source"] for claim in dossier["claims"]}
     claims = list(dossier["claims"])
-    questions = [entry for entry in dossier["questions"] if entry["based_on"] != OPEN]
+    questions = {entry["id"]: entry for entry in dossier["questions"]}  # what the answer leaves out stays open
     for entry in answer["questions"]:
         based_on, known = entry["based_on"], _known(entry["claims"], source_of)
         if based_on == FROM_MATERIAL and not known:
@@ -114,23 +123,25 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
             based_on = OPEN
         if based_on == FROM_MODEL:
             known = [add_claim(claims, entry["answer"], "Nachfrage", "basic", origin=MODEL, sure=False)]
-        questions.append(
-            {
-                "question": entry["question"],
-                "answer": "" if based_on == OPEN else entry["answer"][:MAX_CLAIM_LENGTH],
-                "based_on": based_on,
-                "claims": [] if based_on == OPEN else known,
-            }
-        )
+        earlier = questions.get(entry["earlier"])
+        number = earlier["id"] if earlier else f"q{len(questions) + 1}"
+        questions[number] = {
+            "id": number,
+            "question": earlier["question"] if earlier else entry["question"],
+            "answer": "" if based_on == OPEN else entry["answer"][:MAX_CLAIM_LENGTH],
+            "based_on": based_on,
+            "claims": [] if based_on == OPEN else known,
+        }
     contradictions = []
     for entry in answer["contradictions"]:
         ids = _known(entry["claims"], source_of)
         if len({source_of[number] for number in ids}) > 1:
             contradictions.append({"claims": ids, "note": entry["note"]})
-    is_open = any(entry["based_on"] == OPEN for entry in questions)
+    is_open = any(entry["based_on"] == OPEN for entry in questions.values())
     result = dossier | {
         "claims": claims,
-        "questions": questions,
+        "questions": list(questions.values()),
+        "missing": [angle for number, angle in gaps.items() if number not in answer["covered"]],
         "contradictions": contradictions,
         "irrelevant": _known(answer["irrelevant"], source_of),
         "points": answer["points"][: planning.MAX_POINTS] or dossier["points"],

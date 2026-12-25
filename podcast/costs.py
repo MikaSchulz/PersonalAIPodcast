@@ -89,11 +89,17 @@ def estimate_range(models: dict[str, str], length_minutes: float) -> tuple[float
     return min(totals), max(totals)
 
 
-def round_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
-    """Says whether the coming check, an extra round and everything after it are likely to stay below the limit."""
+def round_fits(
+    models: dict[str, str], length_minutes: float, spent: float, limit: float, before_check: bool = False
+) -> bool:
+    """Says whether an extra round and everything after it are likely to stay below the limit.
+
+    `before_check` means that the check that would ask for the round still has to be paid.
+    """
     without, with_round = (estimate(models, length_minutes, rounds=rounds) for rounds in (0, 1))
     extra = sum(with_round.values()) - sum(without.values())
-    return spent + without["check"] + extra + sum(without[step] for step in AFTER_RESEARCH) <= limit
+    check = without["check"] if before_check else 0
+    return spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) <= limit
 
 
 @dataclass(frozen=True)
