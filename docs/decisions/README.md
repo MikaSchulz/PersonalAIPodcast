@@ -22,6 +22,8 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0014](0014-sign-in-without-a-stored-key.md) | Sign in to Claude without a stored key | accepted |
 | [0015](0015-firestore-as-database.md) | Firestore as the database | accepted |
 | [0016](0016-work-like-an-editorial-team.md) | Work like an editorial team, with a research loop and a final edit | proposed |
+| [0017](0017-exceptions-need-written-permission.md) | Opt-outs stay strict, exceptions need written permission | accepted |
+| [0018](0018-cheaper-model-searches.md) | The cheaper model searches, the stronger one plans and chooses | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

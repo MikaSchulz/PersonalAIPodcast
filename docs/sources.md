@@ -17,4 +17,17 @@ Checked on 25 December 2026 from the owner's computer, by reading `robots.txt` a
 
 - ClaudeBot collects training data, Claude-User fetches pages when a person asks for something ([Anthropic](https://support.claude.com/en/articles/8896518)). Anthropic does not document which name its web fetch tool checks. A site that excludes ClaudeBot may mean any use by AI.
 - **BBC and Deutsche Welle** forbid automated or AI use in the comments of their `robots.txt`. A program cannot understand that reliably, so they are listed under `never_use` in `config.yaml`.
-- **tagesschau.de** reserves its content against AI training, but its comments exempt automated access that only grounds answers in the source, if the source is named and the technical rules are followed. The strict check skips it anyway. Whether documented exceptions are allowed is open and up to the project owner.
+- **tagesschau.de, sportschau.de and mdr.de** block ClaudeBot and reserve their content against AI training. Their [robots.txt](https://www.tagesschau.de/robots.txt) (as of 19 May 2026) says that this "does not apply to automated access for the sole purpose of" retrieval-augmented generation or grounding, if the access follows the technical directives of the file and the original source is named.
+
+## Exceptions
+
+A site that blocks us is only used if it permits our use in writing ([decision 0017](decisions/0017-exceptions-need-written-permission.md)). **There is no exception so far.** The Tagesschau came closest and stays closed until these points are settled:
+
+| Condition | State |
+| --- | --- |
+| The access follows the rules for bots | **Open.** The rules block ClaudeBot. Anthropic does not document under which name its fetch tool opens pages |
+| Grounding is the only purpose | **Open.** Keeping claims for later episodes ([0008](decisions/0008-structured-knowledge-rag-later.md)) may go beyond it |
+| The source is named | Can be met in the script and the episode description, not built yet |
+| Our own check can read the rules | No. `tdmrep.json` answered with status 500 |
+
+Ways to settle them: ask the editors, whose contact is in the file, or let the fetch tool open a page on our own server and look at the name it uses.

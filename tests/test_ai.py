@@ -5,7 +5,7 @@ import httpx2
 import pytest
 
 from podcast import ai
-from podcast.ai import AIError, AnswerError, Claude, ServerTool
+from podcast.ai import AIError, AnswerError, Claude, Found, ServerTool
 from podcast.costs import CostMeter, LimitReached
 from podcast.episode_store import EpisodeStore
 
@@ -211,16 +211,20 @@ def test_answer_in_the_wrong_form_is_an_error_but_still_paid_for(meter, reply):
     assert meter.spent == pytest.approx(0.007)
 
 
+def hit(url, age=None):
+    return SimpleNamespace(url=url, title="T", page_age=age)
+
+
 def test_addresses_and_errors_of_web_tools_are_returned(meter):
     reply = answer()
     reply.content += [
-        block("web_search_tool_result", content=[SimpleNamespace(url="https://a.org"), SimpleNamespace(url="https://b.org")]),
+        block("web_search_tool_result", content=[hit("https://a.org", "May 1, 2026"), hit("https://b.org")]),
         block("web_search_tool_result", content=block("web_search_tool_result_error", error_code="unavailable")),
         block("web_fetch_tool_result", content=block("web_fetch_result", url="https://a.org")),
         block("web_fetch_tool_result", content=block("web_fetch_tool_result_error", error_code="url_not_allowed")),
     ]
     result = ask(meter, FakeSDK(reply))
-    assert result.found == ("https://a.org", "https://b.org")
+    assert result.found == (Found("https://a.org", "T", "May 1, 2026"), Found("https://b.org", "T", ""))
     assert result.fetched == ("https://a.org",)
     assert result.fetch_errors == ("url_not_allowed",)
 
@@ -229,7 +233,7 @@ def paused():
     reply = answer(stop_reason="pause_turn", searches=1)
     reply.content = [
         block("server_tool_use", name="web_search"),
-        block("web_search_tool_result", content=[SimpleNamespace(url="https://a.org")]),
+        block("web_search_tool_result", content=[hit("https://a.org")]),
     ]
     return reply
 
@@ -238,7 +242,7 @@ def test_paused_answer_is_continued_and_every_part_is_paid_for(meter):
     sdk = FakeSDK(paused(), answer())
     result = ask(meter, sdk, tools=(SEARCH,))
 
-    assert (result.text, result.found) == ("Hello", ("https://a.org",))
+    assert (result.text, result.found) == ("Hello", (Found("https://a.org", "T", ""),))
     assert [m["role"] for m in sdk.requests[1]["messages"]] == ["user", "assistant"]
     assert sdk.requests[1]["messages"][1]["content"] == paused().content
     assert [request["tools"][0]["max_uses"] for request in sdk.requests] == [3, 3]

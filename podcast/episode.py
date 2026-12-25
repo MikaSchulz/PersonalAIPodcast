@@ -58,10 +58,13 @@ def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
     try:
         claude = Claude(meter)
 
-        def find(results: dict) -> dict:
+        def search(results: dict) -> dict:
             print("\nLooking for sources ...")
             known_sites = settings["never_use"] + settings["check_first"]
-            return research.find(order, claude, models["find"], today, check.check_site, known_sites)
+            return research.search(order, claude, models, today, check.check_site, known_sites)
+
+        def choose(results: dict) -> dict:
+            return research.choose(order, results["hits"], claude, models["choose"], today)
 
         def read(results: dict) -> dict:
             print("Reading the pages one by one ...")
@@ -70,7 +73,7 @@ def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
         def compare(results: dict) -> dict:
             return research.compare(order, results["notes"], claude, models["compare"])
 
-        results = run_steps(store, episode_id, {"links": find, "notes": read, "dossier": compare})
+        results = run_steps(store, episode_id, {"hits": search, "links": choose, "notes": read, "dossier": compare})
     except research.TooFewSources as exc:
         print(f"\n{exc}\n\nWhat was found is saved: {store.path(episode_id) / 'notes.json'}")
         print(f"Spent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")

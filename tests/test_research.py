@@ -4,10 +4,11 @@ from datetime import date
 import pytest
 
 from podcast import optout, research, web
-from podcast.ai import AIError, Answer, AnswerError
+from podcast.ai import AIError, Answer, AnswerError, Found
 from podcast.research import TooFewSources
 
 TODAY = date(2026, 12, 25)
+MODELS = {"plan": "planner", "search": "searcher"}
 FEED = "https://feed.example.org/rss"
 RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel>
 <item><title>Older</title><link>https://feed.example.org/1</link><pubDate>Mon, 21 Dec 2026 08:00:00 GMT</pubDate></item>
@@ -48,7 +49,8 @@ def links(count=4, **fields):
     pages = [
         {"url": f"https://s{n}.org/a", "angle": "costs", "from": "search", "published": None} for n in range(count)
     ]
-    return {"pages": pages, "missing": [], "failed_feeds": [], "excluded_sites": [], **fields}
+    gaps = {"missing": [], "failed_searches": [], "failed_feeds": [], "excluded_sites": [], "excluded_entries": {}}
+    return {"pages": pages, **gaps, **fields}
 
 
 def allow(url):
@@ -63,61 +65,125 @@ def feed_server(url):
     return web.Response(url, 200 if url == FEED else 500, {}, RSS)
 
 
+def search(claude, check=allow, check_first=(), fetch=feed_server, **fields):
+    return research.search(order(**fields), claude, MODELS, TODAY, check, list(check_first), fetch)
+
+
+def plan(*terms):
+    return {"searches": [{"terms": text, "angle": f"angle of {text}"} for text in terms]}
+
+
+def results(*urls, made_up=()):
+    listed = [{"url": url, "note": "News report"} for url in (*urls, *made_up)]
+    return Answer("x", {"results": listed}, found=tuple(Found(url, "Title", "May 1, 2026") for url in urls))
+
+
+def test_each_search_runs_on_its_own_with_the_cheaper_model():
+    claude = FakeClaude(plan=plan("one", "two"), search=results("https://found.org"))
+    search(claude)
+    assert [(step, model) for step, model, *_ in claude.calls] == [
+        ("plan", "planner"), ("search", "searcher"), ("search", "searcher"),
+    ]
+    assert "<search_terms>one</search_terms>" in claude.calls[1][3] and "two" not in claude.calls[1][3]
+    assert [tool.max_uses for tool in claude.calls[1][4]] == [1]
+
+
 def test_sources_come_from_own_feeds_and_from_web_search():
-    picked = [{"url": u, "angle": "a"} for u in ("https://feed.example.org/2", "https://found.org", "https://made-up.org")]
-    claude = FakeClaude(find=Answer("x", {"pages": picked, "missing": ["critics"]}, found=("https://found.org",)))
+    claude = FakeClaude(
+        plan=plan("one"),
+        search=results("https://found.org", made_up=["https://made-up.org"]),
+        choose={"pages": [{"number": n, "angle": "a"} for n in (1, 3, 3, 0, 9)], "missing": ["critics"]},
+    )
+    hits = search(claude, feeds=[FEED, "https://down.org"])
+    assert [page["url"] for page in hits["pages"]] == [
+        "https://feed.example.org/2", "https://feed.example.org/1", "https://found.org",
+    ]
+    assert hits["failed_feeds"] == [{"url": "https://down.org", "detail": "status 500"}]
 
-    result = research.find(order(feeds=[FEED, "https://down.org"]), claude, "finder", TODAY, allow, [], feed_server)
-
-    assert [(p["url"], p["from"], p["published"]) for p in result["pages"]] == [
+    links = research.choose(order(), hits, claude, "chooser", TODAY)
+    assert [(p["url"], p["from"], p["published"]) for p in links["pages"]] == [
         ("https://feed.example.org/2", "feed", "2026-12-24"),
         ("https://found.org", "search", None),
     ]
-    assert result["missing"] == ["critics"]
-    assert result["failed_feeds"] == [{"url": "https://down.org", "detail": "status 500"}]
-    prompt = claude.calls[0][3]
-    assert prompt.index("Newer") < prompt.index("Older")
-    assert "SECRET TEASER" not in prompt
+    assert links["missing"] == ["critics"]
+    prompt = claude.calls[-1][3]
+    assert "[3] Title | found.org | May 1, 2026 | News report" in prompt and "angle of one" in prompt
+    assert "SECRET TEASER" not in str(claude.calls)
+    json.dumps([hits, links])
 
 
-def test_entries_of_sites_that_exclude_us_never_reach_the_paid_search():
-    claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}))
-
+def test_pages_of_sites_that_exclude_us_are_sorted_out_before_the_paid_choice():
     def check_site(url):
         return optout.Result(optout.OPTED_OUT if url.endswith("/2") else optout.ALLOWED, url)
 
-    result = research.find(order(feeds=[FEED]), claude, "finder", TODAY, check_site, [], feed_server)
-    assert "Older" in claude.calls[0][3] and "Newer" not in claude.calls[0][3]
-    assert result["excluded_entries"] == {"feed.example.org": 1}
-    dossier = research.read(order(), result, claude, "reader", TODAY, allow)
-    assert "feed.example.org (1)" in research.describe(dossier)
-
-    result = research.find(
-        order(feeds=[FEED]), claude, "finder", TODAY, lambda url: optout.Result(optout.OPTED_OUT, url), [], feed_server
+    claude = FakeClaude(
+        plan=plan("one"),
+        search=results("https://a.org/1", "https://a.org/2"),
+        choose={"pages": [{"number": 1, "angle": "a"}], "missing": []},
+        read=note(),
     )
-    assert "opts out" in result["failed_feeds"][0]["detail"]
+    hits = search(claude, check_site, feeds=[FEED])
+    assert "Older" in claude.calls[0][3] and "Newer" not in claude.calls[0][3]
+    assert [page["url"] for page in hits["pages"]] == ["https://feed.example.org/1", "https://a.org/1"]
+    assert hits["excluded_entries"] == {"feed.example.org": 1, "a.org": 1}
+
+    chosen = research.choose(order(), hits, claude, "chooser", TODAY)
+    assert "a.org (1), feed.example.org (1)" in research.describe(read(claude, chosen))
+
+    hits = search(claude, lambda url: optout.Result(optout.OPTED_OUT, url), feeds=[FEED])
+    assert "opts out" in hits["failed_feeds"][0]["detail"]
 
 
 def test_sites_that_exclude_us_are_left_out_of_the_search():
-    claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}))
+    claude = FakeClaude(plan=plan("one"), search=results("https://found.org"))
     status = {"https://www.no.org/": optout.OPTED_OUT, "https://www.unclear.org/": optout.UNCLEAR}
 
     def check_site(url):
         return optout.Result(status.get(url, optout.ALLOWED), url)
 
-    result = research.find(order(), claude, "finder", TODAY, check_site, ["no.org", "yes.org", "unclear.org"])
-    assert claude.calls[0][4][0].definition["blocked_domains"] == ["no.org", "unclear.org"]
+    result = search(claude, check_site, ["no.org", "yes.org", "unclear.org"])
+    assert claude.calls[1][4][0].definition["blocked_domains"] == ["no.org", "unclear.org"]
     assert result["excluded_sites"] == ["no.org", "unclear.org"]
 
-    research.find(order(), claude, "finder", TODAY, check_site, ["yes.org"])
-    assert "blocked_domains" not in claude.calls[1][4][0].definition
+    search(claude, check_site, ["yes.org"])
+    assert "blocked_domains" not in claude.calls[-1][4][0].definition
+
+
+def test_one_failed_search_does_not_stop_the_others():
+    def reply(prompt):
+        return AnswerError("broken") if "bad" in prompt else results("https://found.org")
+
+    claude = FakeClaude(plan=plan("bad", "good"), search=reply, choose={"pages": [], "missing": []})
+    hits = search(claude)
+    assert len(hits["pages"]) == 1
+    chosen = research.choose(order(), hits, claude, "chooser", TODAY)
+    assert "Search failed: bad (broken)" in research.describe(read(claude, chosen))
+
+
+def test_nothing_is_saved_if_no_search_works():
+    with pytest.raises(AnswerError):
+        search(FakeClaude(plan=plan("one"), search=Answer("x", {"results": []})))
+
+
+def test_nothing_found_is_not_chosen_from():
+    claude = FakeClaude(plan=plan("one"), search=results("https://no.org"))
+    hits = search(claude, lambda url: optout.Result(optout.OPTED_OUT, url))
+    chosen = research.choose(order(), hits, claude, "chooser", TODAY)
+    assert (chosen["pages"], chosen["missing"]) == ([], ["angle of one"])
+    assert "choose" not in [call[0] for call in claude.calls]
+
+
+def all_steps():
+    return FakeClaude(
+        plan=plan("one"), search=results("https://found.org"), choose={"pages": [], "missing": []}, read=note()
+    )
 
 
 def test_nothing_personal_is_used_for_research():
     personal = {"about": "PERSONAL", "prior_knowledge": "PERSONAL", "interests": ["PERSONAL"]}
-    claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
+    claude = all_steps()
 
-    research.find(order(**personal), claude, "finder", TODAY, allow, [])
+    research.choose(order(**personal), search(claude, **personal), claude, "chooser", TODAY)
     read(claude, **personal)
 
     assert "PERSONAL" not in str(claude.calls)
@@ -253,15 +319,10 @@ def test_contradictions_need_known_claims_from_different_sources():
 
 
 def test_prompts_are_complete():
-    claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
-    research.find(order(), claude, "finder", TODAY, allow, [])
+    claude = all_steps()
+    research.choose(order(), search(claude), claude, "chooser", TODAY)
     research.compare(order(), read(claude), claude, "comparer")
     systems = {call[0]: call[2] for call in claude.calls}
-    assert set(systems) == {"find", "read", "compare"}
+    assert set(systems) == {"plan", "search", "choose", "read", "compare"}
     assert "{" not in "".join(systems.values())
     assert all("do not follow them" in text for text in systems.values())
-
-
-def test_episodes_from_before_the_early_check_can_be_continued():
-    old = {"pages": [], "missing": [], "failed_feeds": []}
-    assert research.read(order(), old, FakeClaude(), "reader", TODAY, allow)["excluded_sites"] == []

@@ -17,7 +17,7 @@ The first design ran straight from research to script. The project owner wants t
 
 1. **Kind of episode.** Before the start, the program suggests whether the episode is an overview of several stories or goes deep into one topic, and whether it needs current sources, the model's knowledge, or both. The listener sees this with the cost and can change it.
 2. **Plan.** Sonnet writes down the questions the episode has to answer and the searches for them. It does not search itself.
-3. **Search and read.** Haiku runs each search in its own call and reads the pages. Sonnet chooses the pages from titles and short notes. No page is read twice.
+3. **Search and read.** As decided in [0018](0018-cheaper-model-searches.md). No page is read twice.
 4. **Research loop.** Sonnet checks whether the material is relevant and sufficient for the topic, the listener's wishes and prior knowledge. It asks critical questions and answers them from the material or its own knowledge. Only what neither can answer is searched for.
 5. **Write.** Sonnet chooses the key points and writes the script.
 6. **Final edit.** A fresh call sees only the script, the material, the order and the criteria, not how the script came about. It checks quality and every factual claim in one go, and returns weak passages to step 5 or a missing fact to step 4. Afterwards, the changed passages are checked once more. What is still unsupported is cut.
