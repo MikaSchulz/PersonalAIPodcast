@@ -1,10 +1,10 @@
-"""Runs an episode on request: confirm the order, approve the plan, research in rounds, then write."""
+"""Runs an episode on request: confirm the order, approve the plan, research in rounds, write, then check."""
 
 import os
 from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, material, optout, planning, research, script
+from podcast import costs, final_edit, material, optout, planning, research, script
 from podcast.ai import AI, MAX_ADDRESS, AIError, AnswerError
 from podcast.claude_api import ClaudeAPI
 from podcast.claude_code import ClaudeCode
@@ -100,7 +100,7 @@ def _produce(store: EpisodeStore, episode_id: str, config: dict, assume_yes: boo
     try:
         dossier = _research(store, episode_id, order, settings, meter, assume_yes)
         print(f"\n{material.describe(dossier)}")
-        written = _write(store, episode_id, order, dossier, settings, meter, config["tts"]["chars_per_minute"])
+        finished = _write(store, episode_id, order, dossier, settings, meter, config["tts"]["chars_per_minute"])
     except PlanNotApproved:
         print(f"\nStopped before the research. Spent so far: {_spent(meter)}. The plan is saved. {go_on}")
         return 1
@@ -113,11 +113,9 @@ def _produce(store: EpisodeStore, episode_id: str, config: dict, assume_yes: boo
         print(f"Finished steps are saved. {go_on}")
         return 1
 
-    store.save_text(episode_id, "script", script.readable(written))
-    print(f"\n{script.describe(written)}")
+    print(f"\n{script.describe(finished)}\n{final_edit.describe(finished)}")
     print(f"\nSpent so far: {_spent(meter)}. Details: python3 main.py costs {episode_id}")
     print(f"To read: {store.path(episode_id) / 'script.md'}")
-    print("Its facts and quality have not been checked yet, that step is not built.")
     return 0
 
 
@@ -130,7 +128,7 @@ def _write(
     meter: costs.CostMeter,
     chars_per_minute: int,
 ) -> dict:
-    """Writes the script and corrects its length once if necessary."""
+    """Writes the script, has it checked and weak passages revised once. Returns the final script."""
     models, limit, today = settings["models"], settings["limit_usd"], date.today()
     claude = _connect(store, episode_id, meter)
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
@@ -157,7 +155,45 @@ def _write(
             print(f"The length could not be corrected: {exc}")
             return written
 
-    return run_steps(store, episode_id, {"written": write, "script": fit})["script"]
+    draft = run_steps(store, episode_id, {"written": write, "script": fit})["script"]
+    store.save_text(episode_id, "script", script.readable(draft))  # readable even if the check is not reached
+
+    def edit(results: dict) -> dict:
+        print("Checking quality and facts ...")
+        return final_edit.edit(for_writing(), usable, draft, claude, models["final_edit"], today)
+
+    def revise(results: dict) -> dict:
+        edited = results["edited"]
+        weaknesses = final_edit.weaknesses(edited)
+        if not weaknesses:
+            return {"script": edited["script"], "changed": []}
+        print("Revising weak passages ...")
+        try:
+            revised, changed = script.revise(
+                for_writing(), usable, edited["script"], weaknesses, claude, models["revise"], today
+            )
+        except (AnswerError, costs.LimitReached) as exc:
+            print(f"The weak passages could not be revised: {exc}")
+            return {"script": edited["script"], "changed": []}
+        return {"script": revised, "changed": changed}
+
+    def finish(results: dict) -> dict:
+        edited, revised = results["edited"], results["revised"]
+        to_check = final_edit.to_check(edited, revised["changed"])
+        if not to_check:
+            return final_edit.finish(edited, usable)
+        print("Checking the changes ...")
+        try:
+            return final_edit.check_changes(
+                for_writing(), usable, edited, revised["script"], to_check, claude, models["check_changes"], today
+            )
+        except (AnswerError, costs.LimitReached) as exc:
+            print(f"The changes could not be checked, so the revision is left out: {exc}")
+            return final_edit.finish(edited, usable, unchecked=True)
+
+    final = run_steps(store, episode_id, {"edited": edit, "revised": revise, "final": finish})["final"]
+    store.save_text(episode_id, "script", script.readable(final))
+    return final
 
 
 def _never_used(settings: dict) -> list[str]:

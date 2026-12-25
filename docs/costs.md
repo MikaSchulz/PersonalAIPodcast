@@ -53,7 +53,7 @@ Savings cannot simply be added up, because some affect the same step.
 
 ## Plan for M1
 
-Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). The steps after the script are not built yet.
+Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). The steps from the script on have not been measured yet.
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
@@ -91,6 +91,10 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 **Correcting the length.** If the script is more than 20% too short or too long, one extra call rewrites some sections. Assumed: 25,000 tokens read and 5,000 written, about $0.10 for 15 minutes. It only runs if the final edit still fits below the limit, otherwise the script stays as it is and says so. With this estimate, that is the case from about 25 minutes on. Because it should be the exception, it is not part of the estimate.
 
 **What writing can cost at most:** the answer may use up to 20,000 tokens for 15 minutes, including the thinking, so $0.20 plus about 2 cents for reading. The material of the finished run, without sources that are no longer used, comes to roughly 10,000 tokens together with the instructions, calculated from the number of characters. The estimate assumes 17,000.
+
+**The final edit only pays for what is needed.** A script without weaknesses and corrections ends after one call. The revision runs only if a quality criterion is missed, the second check only if something changed. The second check may read about 17,000 tokens instead of the 12,000 assumed above, because it needs the whole script to judge the quality again. That would be 1 cent more, calculated from the number of characters. The estimate is corrected with the first measured run.
+
+**Long episodes may miss their revision.** Before each call, its highest possible cost has to fit below the limit. With these estimates, that is no longer the case for the revision from about 25 minutes on, or earlier with extra research rounds. The script then stays unrevised and names its weaknesses. Whether the limit or the reserve should change is decided with measured values.
 
 ## Later: series
 

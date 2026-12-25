@@ -2,7 +2,7 @@
 
 How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 25 December 2026.
 
-Today, a program on the owner's Mac takes an order, researches it and writes the script. The final edit, voice, app and Google Cloud are planned. For the voice, the code is there but not connected.
+Today, a program on the owner's Mac takes an order, researches it, writes the script and checks it. Voice, app and Google Cloud are planned. For the voice, the code is there but not connected.
 
 The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
 
@@ -96,10 +96,15 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Check | `checked.json`, at the end `dossier.json` | [material](../podcast/material.py) | [check](../podcast/prompts/check.md) |
 | Write | `written.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
 | Correct the length, only if it is off by more than a fifth | `script.json`, and `script.md` for reading | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
+| Final edit: quality and facts, corrects wrong statements | `edited.json` | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
+| Revise weak passages, only if there are any | `revised.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
+| Check what changed, cut what is still unsupported | `final.json`, and `script.md` again | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
+
+If the last check cannot be paid or fails, the revision is left out. In the last check, a wrong line may only lose words or is cut, because nobody checks after it. The final edit cannot start another round of research yet, see [#55](https://github.com/MikaSchulz/PersonalAIPodcast/issues/55). It cuts instead.
 
 Every section of the script names the key points and claims it covers. Claims that do not exist are taken out by the program, and so are sources that went on one of our lists after they were read.
 
-Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge and writing have only been tested with stand-ins.
+Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge, writing and the final edit have only been tested with stand-ins.
 
 ## Decisions
 
