@@ -68,6 +68,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 | Goal, scope, milestones, risks | this plan |
 | Tasks and their status | [Milestones](https://github.com/MikaSchulz/PersonalAIPodcast/milestones) and [issues](https://github.com/MikaSchulz/PersonalAIPodcast/issues) on GitHub |
 | What makes a good episode | [quality criteria](quality.md) |
+| Cost per episode, assumptions and measured values | [costs](costs.md) |
 | Key decisions and their reasons | [docs/decisions](decisions/README.md) |
 | Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
 
