@@ -49,7 +49,7 @@ At each of the three approvals, work continues only after the human says yes.
 2. **Design:** Claude describes the solution, alternatives and risks in the issue. Anything fundamental becomes a decision record with status "proposed".
 3. **Approval 1, design.**
 4. **Implementation:** on its own branch, in small steps, with tests.
-5. **Independent review:** A second Claude run checks the change against the issue without knowing how it was built.
+5. **Independent review:** A second Claude run checks the change against the issue without knowing how it was built, following [fixed instructions](../.claude/agents/acceptance-reviewer.md).
 6. **Approval 2, result:** The human reads, hears or uses the result and ticks off the criteria.
 7. **Approval 3, merge:** The human clears the merge.
 

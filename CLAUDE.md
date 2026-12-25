@@ -8,6 +8,7 @@ Goal, milestones and way of working are in `docs/plan.md`, key decisions in `doc
 - Build only once the design is approved. Merge only after an explicit yes.
 - If a task involves a key decision, add an ADR with status "proposed". If it contradicts an accepted ADR, stop and ask.
 - Change only what the issue asks for. Anything else you notice becomes a new issue.
+- Before asking for approval, run the checks and have the `acceptance-reviewer` agent review the change. Give it only the issue and the change, not how it was built. Put its result in the pull request.
 - Say openly what is untested or did not work.
 
 ## Language
@@ -21,4 +22,5 @@ The repo is public. Credentials, profile, knowledge level, interests and generat
 ## Code
 
 - Python 3.12. `python3 main.py --help` shows the modes, settings are in `config.yaml`.
+- Checks: `pip install -r requirements-dev.txt`, then `ruff check .` and `pytest -q`. They run on every pull request and need no network or credentials.
 - AI, voice, sources and delivery stay replaceable: provider code lives in its own module.
