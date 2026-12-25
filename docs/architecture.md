@@ -130,7 +130,7 @@ flowchart TB
 
 ## On Google Cloud, proposed
 
-Nothing here exists yet. The design is in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) and not approved. To keep the picture readable, websites are left out: they are used exactly as on the Mac.
+Nothing here exists yet. The design is in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) and not approved. One point differs: #24 sets up Firestore right away, [0022](decisions/0022-episodes-as-cloud-run-jobs.md) proposes to wait until M3. To keep the picture readable, websites are left out: they are used exactly as on the Mac.
 
 ```mermaid
 flowchart TB
@@ -213,7 +213,7 @@ flowchart TB
 
 ## Inside the program
 
-The parts of the program and who uses whom. Left out: `episode` also creates the Claude client, the cost meter and the opt-out check and hands them to the steps. Every step uses small helpers from `prompting`, and some read fixed values from `costs`, `optout` or `planning`.
+The parts of the program and who uses whom. Left out: `episode` also creates the Claude client, the cost meter and the opt-out check and hands them to the steps. Planning, research and material use small helpers from `prompting`, and some parts read fixed values from `costs`, `optout` or `planning`. The listener's order and profile files are read by `order` itself.
 
 ```mermaid
 flowchart TB
@@ -232,10 +232,10 @@ flowchart TB
         optout["<b>optout</b><br/>may we read this site?"]
     end
     subgraph providers["Replaceable providers"]
-        ai["<b>ai</b><br/>the only one that talks to Claude"]
+        ai["<b>ai</b><br/>talks to Claude"]
         feeds["<b>feeds</b><br/>titles from RSS"]
         web["<b>web</b><br/>fetches pages safely"]
-        store["<b>episode_store</b><br/>the only one that knows where files are"]
+        store["<b>episode_store</b><br/>saves orders and results"]
     end
     prompts["<b>prompts/</b><br/>instructions per step"]
     main --> episode
@@ -245,11 +245,13 @@ flowchart TB
     episode --> material
     episode -.-> script
     episode --> steps
+    episode --> store
     planning --> feeds
     planning --> ai
     research --> ai
     material --> ai
     research --> optout
+    research -->|"adds claims"| material
     planning --> prompts
     research --> prompts
     material --> prompts
@@ -370,13 +372,13 @@ Everything here is old and switched off, but the code is still in the repo. The 
 
 ```mermaid
 flowchart TB
-    workflow["<b>daily-podcast.yml</b><br/>[GitHub Actions, switched off]"]
+    workflow["<b>daily-podcast.yml</b><br/>[GitHub Actions, old, switched off]"]
     main["<b>main.py</b><br/>[old options]"]
-    news["<b>news_fetcher</b><br/>headlines from RSS"]
+    news["<b>news_fetcher</b><br/>[old]<br/>headlines from RSS"]
     cli["<b>Claude Code</b><br/>[outside]<br/>writes the script"]
-    writer["<b>script_writer</b><br/>the same with an API key"]
-    tts["<b>tts</b><br/>Google voice"]
-    drive["<b>drive_uploader</b><br/>Google Drive"]
+    writer["<b>script_writer</b><br/>[old]<br/>the same with an API key"]
+    tts["<b>tts</b><br/>[old]<br/>Google voice"]
+    drive["<b>drive_uploader</b><br/>[old]<br/>Google Drive"]
     workflow --> main
     workflow --> cli
     main --> news
@@ -421,8 +423,10 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | Decision | What applies today |
 | --- | --- |
 | [0003](decisions/0003-claude-api-with-fixed-steps.md) Claude API with fixed steps | The choice stands. Order of steps: [0016](decisions/0016-work-like-an-editorial-team.md). Its $0.40 per episode was too low, see [costs](costs.md) |
+| [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
 | [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 proposes Belgium |
 | [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 proposes to keep them as files until M3 |
+| [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
 
 **Not decided yet, on purpose**
 

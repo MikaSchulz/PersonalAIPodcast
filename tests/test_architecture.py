@@ -48,6 +48,16 @@ def test_every_element_can_be_clicked():
         assert elements == {name for names in styled for name in names.split(",")}
 
 
+def test_the_marking_does_not_rely_on_colour():
+    marks = ("planned", "old", "outside")
+    for diagram in re.findall(r"```mermaid\n(.+?)```", TEXT, re.DOTALL):
+        labels = dict(re.findall(r'^ +(\w+)[\[{]"(.+?)"', diagram, re.MULTILINE))
+        for names, look in re.findall(r"^ +class (\S+) (\w+)$", diagram, re.MULTILINE):
+            for name in names.split(","):
+                words = {mark for mark in marks if re.search(rf"\b{mark}\b", labels[name])}
+                assert look in words if look in marks else not words, name
+
+
 def test_every_module_is_linked():
     linked = {target[0].resolve() for link in LINKS if (target := in_repo(link))}
     modules = {path for path in (REPO / "podcast").glob("*.py") if path.name != "__init__.py"}
