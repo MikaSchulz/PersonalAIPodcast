@@ -20,6 +20,8 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 
 **App:** one web interface, packaged as an iPhone app and installed through Xcode, see [decision 0007](decisions/0007-iphone-app-with-capacitor.md).
 
+**Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
+
 **Possible later:** more users. Every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
 ## Milestones
@@ -73,5 +75,6 @@ It is **done** when all criteria are met, the checks are green, the documentatio
 | Personal details end up in the public repo | Profile, knowledge level and episodes are never committed and never appear in issues |
 | Costs run away | Limit per episode, credit without auto-reload, visible usage |
 | A provider changes prices or disappears | Voice, AI and delivery behind stable interfaces |
+| Stored third-party content infringes copyright | Keep claims in our own words with a link, not full articles; legal check before sharing with others |
 | Paywalls block full articles | Prefer free sources, name gaps openly in the episode |
 | More process than podcast | Each milestone retrospective drops what did not help |
