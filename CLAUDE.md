@@ -26,5 +26,5 @@ The repo is public. Credentials, profile, knowledge level, interests and generat
 ## Code
 
 - Python 3.12. `python3 main.py --help` shows the modes, settings are in `config.yaml`.
-- Checks: `pip install -r requirements-dev.txt`, then `ruff check .` and `pytest -q`. They run on every pull request and need no network or credentials.
+- Checks: `pip install -r requirements.txt -r requirements-dev.txt`, then `ruff check .` and `pytest -q`. They run on every pull request and need no network or credentials.
 - AI, voice, sources and delivery stay replaceable: provider code lives in its own module.

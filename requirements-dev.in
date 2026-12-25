@@ -1,0 +1,4 @@
+# Direct packages of the checks. The exact versions are in requirements-dev.txt, made from this file:
+# uv pip compile requirements-dev.in --universal --python-version 3.12 --generate-hashes --output-file requirements-dev.txt
+pytest>=8.0
+ruff>=0.6
