@@ -73,6 +73,25 @@ The twenty wishes join the fixed test orders ([#47](https://github.com/MikaSchul
 
 ## 2. From a wish to an episode
 
+### The first opening: a short profile of the user
+
+The first time the app is opened, one screen asks who is listening. It is the starting point for everything the app derives later, so that the first episode already fits. It takes under a minute, **every field is optional, and the whole screen can be skipped.** Everything can be changed and deleted later.
+
+| Field | Form | What it influences | Weight |
+| --- | --- | --- | --- |
+| What you know well | a few tappable areas (politics, economy, technology, science, health, culture, sport) and own words | prior knowledge per topic area: what is assumed as known, how much is explained | **strong**, and it is replaced by what the user says about a topic itself |
+| What you do for work | own words, a few words | prior knowledge in that field, and which examples are close to the user's life | medium in the own field, none outside it |
+| Field of study or training | own words | prior knowledge in that field. Outside it a little on pace and on how abstract the telling may be | medium in the field, small outside |
+| Age group | under 18, 18 to 29, 30 to 49, 50 to 69, 70 and over | which examples and references are familiar. Never how much is explained | small |
+| What you listen for | keep up, understand things, be entertained | purpose, as a default | medium, replaced by the wish |
+| How long | a few lengths to tap | length, as a default | replaced by the order |
+
+**The order of what counts,** strongest first: what the user says in the wish, feedback after episodes, what they said they know about this topic, work and field of study where the topic lies in them, education in general, age group. A later source never loses against an earlier guess: someone in a bank who taps "too hard" on an episode about interest rates gets it easier.
+
+**Data protection.** An age group, not an age or a date of birth. No name is needed, and a sign-in only once there are several users. These details stay in the user's private profile ([0009](decisions/0009-guardrails-for-stored-data.md)). They are never sent to a search, a feed or a website, and never reach this repository. Of the AI steps, only planning, writing and the final edit see them, as today. A user can see everything stored about them and delete it in one step.
+
+**Children** are an open point. An age group "under 18" would mean other content rules, consent of parents, and stricter data protection. Until that has had its own look, the app is for adults and the group is not offered.
+
 ### The quick way, the default
 
 1. **The wish.** One text field.
@@ -101,16 +120,17 @@ The sample is **an open point.** The owner doubts that users want it, and it is 
 
 ### Which kind of user
 
-The app does not ask. It notices:
+Nobody has to decide before the first episode how much control they want. The app sees it from the wish, and asks once after the first episode:
 
 | Sign | What the app does |
 | --- | --- |
 | short wish, starts at once | nothing more. One row of taps after listening |
 | long wish, or one that says how it should sound | reads the style wishes out of it, shows them in the proposal, and offers "Details" more visibly |
 | opened details or corrected before | the proposal shows the three most important values, the sample is one tap away |
+| the first episode was heard | asks once: "Passt der Stil, oder willst du ihn anpassen?" A no is remembered and the question does not come back |
 | often taps something other than "fits" | once offers: "Soll ich dir zwei Arten zur Wahl zeigen?" |
 
-Never more than one such offer per order, and none that has to be answered.
+Never more than one such offer per order, and none that has to be answered. "Details" under the proposal stays there for everyone who wants to fine-tune from the start.
 
 ### All questions that exist
 
@@ -122,7 +142,7 @@ Every one has a default. "Derived" means the app fills it and marks it as its gu
 | 2 | Once, a series, regularly? How long? | once, length from the profile | derived | changeable |
 | 3 | What do you already know about this topic? | derived from the profile for this topic area, otherwise "follows it" | derived, corrected by "too simple" or "too hard" | new, I follow it, I work in it, or own words |
 | 4 | What do you want from it? | derived from the wish | derived | changeable |
-| 5 | Education | empty | never asked | optional field |
+| 5 | Background: areas of knowledge, work, field of study, age group | empty | from the first opening, never asked again | changeable |
 | 6 | Style values | from the library profile | chosen by the app | each in words |
 | 7 | Hosts | from the library profile | chosen by the app | changeable |
 | 8 | Structure | from the library profile | chosen by the app | changeable |
@@ -158,7 +178,7 @@ Four kinds of records. Field names are a proposal.
 | Field | Content |
 | --- | --- |
 | `knowledge` | per topic area: level or own words, source, date |
-| `education` | optional, own words |
+| `background` | optional: areas of knowledge, work, field of study, age group, each with its date |
 | `defaults` | length, format, purpose |
 
 **Style profile**, several per user. It starts as a copy of a library profile and changes with feedback. Each has a scope: `everything`, a topic area, or one series. The narrowest that fits an order wins. A user who never changes anything has no profile of their own, only the choice from the library stored with each episode.
@@ -247,9 +267,9 @@ Small, on the Mac, without the app. The selection from the library is tested fir
 
 | # | Step | The owner can then | Paid calls |
 | --- | --- | --- | --- |
-| 1 | **Records and store.** Library profile, user profile, pair, feedback. `ProfileStore` with files, versions, delete. The two style files become library profiles 1 and 7 | open a profile as a file | none |
+| 1 | **Records and store.** Listener with background, library profile, user profile, pair, feedback. `ProfileStore` with files, versions, delete. The two style files become library profiles 1 and 7 | open a profile as a file | none |
 | 2 | **Compose.** The style part of the instructions is built from a profile. With profile 1 the instructions say the same as today | see that nothing changed for the existing style | none |
-| 3 | **The ten profiles on paper** (title, whom it fits, values, hosts, structure, rules) and **the twenty wishes** with the right profiles written down | read ten short descriptions and say which kind is missing | none |
+| 3 | **The ten profiles on paper** (title, whom it fits, values, hosts, structure, rules), **the table from background to values,** and **the twenty wishes,** each with an invented listener and the right profiles written down | read ten short descriptions and say which kind is missing | none |
 | 4 | **Selection.** `main.py choose "..."` reads a wish and names the profile, with the reason. Run over the twenty wishes | see the result: how many of twenty, and every miss. **This is the test whether the quick way holds** | about 20 cents a run |
 | 5 | **Passages and pairs** for the eight new profiles: three passages each, sorted, then one "A or B" per profile for the owner | pick ten times, about ten minutes in all | about $1, once |
 | 6 | **Does it help:** five wishes, each as a passage with the chosen profile and with today's default, blind | pick five times | about 20 cents |
@@ -274,7 +294,8 @@ Pull request 59 is not merged and its last state has not run with a real model. 
 
 ## Open questions for the owner
 
-1. Are these the right ten profiles for a start, and is one missing that you would ask for yourself?
-2. The sample passage: keep it as a quiet offer in the detailed way, or leave it out for users and use it only for making the library?
-3. A limit of its own for the detailed way, proposed $0.25 per profile?
-4. Build steps 1 to 6 on top of pull request 59 without merging it first?
+1. Are the fields of the first opening right, and may the app be for adults only until children have had their own look?
+2. Are these the right ten profiles for a start, and is one missing that you would ask for yourself?
+3. The sample passage: keep it as a quiet offer in the detailed way, or leave it out for users and use it only for making the library?
+4. A limit of its own for the detailed way, proposed $0.25 per profile?
+5. Build steps 1 to 6 on top of pull request 59 without merging it first?

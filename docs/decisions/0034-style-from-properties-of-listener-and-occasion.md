@@ -81,7 +81,7 @@ Cost is no argument either way. The vector search of Firestore bills one read pe
 
 **Effort.** The scales with their sentences, the table and the distance are a few hundred lines and their tests. The real work is the library, and it is reading, not programming.
 
-**A degree counts a little.** The owner's point: someone with an academic education will, as a rule, follow a complex subject faster. So the profile may have an optional field for education. It has a small weight and moves only two scales: pace and how abstract the telling may be. What is assumed as known never comes from it, that is prior knowledge per topic: a physician can be new to defence policy. The field can stay empty, is never asked for in the order, and stays in the private profile. Age and profession are not asked for.
+**A degree counts a little.** The owner's point: someone with an academic education will, as a rule, follow a complex subject faster. So the profile may have an optional field for education. It has a small weight and moves only two scales: pace and how abstract the telling may be. What is assumed as known never comes from it, that is prior knowledge per topic: a physician can be new to defence policy. The field can stay empty, is never asked for in the order, and stays in the private profile. The owner later added work, field of study and an age group as further optional fields of a short profile at the first opening, each with a small or medium weight below knowledge of the topic: [style-profile.md](../style-profile.md#the-first-opening-a-short-profile-of-the-user).
 
 ## Consequences
 
