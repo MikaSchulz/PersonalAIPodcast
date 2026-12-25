@@ -5,7 +5,9 @@ from collections.abc import Callable
 from datetime import date
 
 from podcast import costs, material, optout, planning, research
-from podcast.ai import MAX_ADDRESS, AIError, Claude
+from podcast.ai import AI, MAX_ADDRESS, AIError
+from podcast.claude_api import ClaudeAPI
+from podcast.claude_code import ClaudeCode
 from podcast.episode_store import EpisodeStore
 from podcast.optout import OptOutCheck
 from podcast.order import Order, OrderError, load_order, with_prior_knowledge
@@ -14,6 +16,10 @@ from podcast.steps import run_steps
 DECLINED = ("", "n", "no", "nein")
 ACCEPTED = ("y", "yes", "j", "ja", "ok", "passt")
 
+# Who answers the AI calls of an episode: docs/decisions/0028
+API, PLAN = "api", "plan"
+WAYS = (API, PLAN)
+
 TOO_EXPENSIVE = "the rest of the episode would no longer fit below the cost limit"
 
 
@@ -21,7 +27,7 @@ class PlanNotApproved(Exception):
     """The listener did not accept the plan, so nothing more is paid."""
 
 
-def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
+def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API) -> int:
     settings = config["episode"]
     try:
         order = load_order(order_path, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
@@ -35,6 +41,8 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
 
     limit = settings["limit_usd"]
     print(summary(order, lowest, highest, limit))
+    if way == PLAN:
+        print("\nThis is a test on your Claude plan. Only searching and reading pages cost API credit.")
     if not os.path.exists(settings["profile_path"]):
         print(f"\nNo profile found at {settings['profile_path']}, so the episode is not tailored to one.")
     if highest > limit:
@@ -47,12 +55,13 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
     store = EpisodeStore(settings["episodes_dir"])
     episode_id = store.create(order.topic)
     store.save(episode_id, "order", order.to_dict())
+    store.save(episode_id, "ai", {"way": way})
     print(f"\nOrder saved: {store.path(episode_id)}")
     return _produce(store, episode_id, settings, assume_yes)
 
 
-def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
-    """Goes on with an episode after its last finished step."""
+def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | None = None) -> int:
+    """Goes on with an episode after its last finished step, and with the same AI access unless `way` changes it."""
     settings = config["episode"]
     store = EpisodeStore(settings["episodes_dir"])
     if store.load(episode_id, "order") is None:
@@ -63,7 +72,24 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
     if (draft and "headlines" not in draft) or (not draft and searched):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
+    if way:
+        store.save(episode_id, "ai", {"way": way})
     return _produce(store, episode_id, settings, assume_yes)
+
+
+def _connect(store: EpisodeStore, episode_id: str, meter: costs.CostMeter) -> AI:
+    """The AI for this episode. The steps do not know which one it is."""
+
+    def api() -> AI:
+        return ClaudeAPI(meter)
+
+    way = (store.load(episode_id, "ai") or {"way": API})["way"]  # older episodes have nothing saved
+    return ClaudeCode(meter, web=api) if way == PLAN else api()
+
+
+def _spent(meter: costs.CostMeter) -> str:
+    covered = f" (${meter.on_plan:.2f} of it covered by your Claude plan)" if meter.on_plan else ""
+    return f"${meter.spent:.2f}{covered}"
 
 
 def _produce(store: EpisodeStore, episode_id: str, settings: dict, assume_yes: bool) -> int:
@@ -73,19 +99,19 @@ def _produce(store: EpisodeStore, episode_id: str, settings: dict, assume_yes: b
     try:
         dossier = _research(store, episode_id, order, settings, meter, assume_yes)
     except PlanNotApproved:
-        print(f"\nStopped before the research. Spent so far: ${meter.spent:.2f}. The plan is saved. {go_on}")
+        print(f"\nStopped before the research. Spent so far: {_spent(meter)}. The plan is saved. {go_on}")
         return 1
     except material.TooFewSources as exc:
         print(f"\n{exc}\n\nWhat was found is saved: {store.path(episode_id) / 'notes.json'}")
-        print(f"Spent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")
+        print(f"Spent: {_spent(meter)}. Try a broader topic or other feeds in a new order.")
         return 1
     except (AIError, costs.LimitReached, OrderError) as exc:
-        print(f"\n{exc}\n\nSpent so far: ${meter.spent:.2f}")
+        print(f"\n{exc}\n\nSpent so far: {_spent(meter)}")
         print(f"Finished steps are saved. {go_on}")
         return 1
 
     print(f"\n{material.describe(dossier)}")
-    print(f"\nSpent so far: ${meter.spent:.2f}. Details: python3 main.py costs {episode_id}")
+    print(f"\nSpent so far: {_spent(meter)}. Details: python3 main.py costs {episode_id}")
     print(f"Dossier: {store.path(episode_id) / 'dossier.json'}")
     print("Writing the script is not built yet.")
     return 0
@@ -99,7 +125,7 @@ def _research(
     never_use = settings["never_use"] + settings["state_media"] + settings["summarisers"]
     sites = OptOutCheck(never_use=never_use, max_address=MAX_ADDRESS)
     known_sites = never_use + settings["check_first"]
-    claude = Claude(meter)
+    claude = _connect(store, episode_id, meter)
 
     def for_planning() -> dict:
         return with_prior_knowledge(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])

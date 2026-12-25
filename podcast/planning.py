@@ -10,7 +10,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from podcast import costs, web
-from podcast.ai import AnswerError, Claude
+from podcast.ai import AI, AnswerError
 from podcast.feeds import read_feeds
 from podcast.prompting import SEARCHES, TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
@@ -45,7 +45,7 @@ BASIS_NAMES = {
 def draft(
     order: dict,
     open_feeds: dict[str, list[str]],
-    claude: Claude,
+    claude: AI,
     model: str,
     today: date,
     may_read: Callable,
@@ -67,7 +67,7 @@ def draft(
     return _ask(order, feeds, claude, model, today) | feeds | {"changes": 0}
 
 
-def change(order: dict, plan: dict, wanted: str, claude: Claude, model: str, today: date) -> dict:
+def change(order: dict, plan: dict, wanted: str, claude: AI, model: str, today: date) -> dict:
     """Returns the plan with the listener's change."""
     searches = [f"{search['terms']} ({search['angle']})" for search in plan["searches"]]
     current = (
@@ -78,7 +78,7 @@ def change(order: dict, plan: dict, wanted: str, claude: Claude, model: str, tod
     return plan | _ask(order, plan, claude, model, today, current) | {"changes": plan["changes"] + 1}
 
 
-def _ask(order: dict, feeds: dict, claude: Claude, model: str, today: date, current: str = "") -> dict:
+def _ask(order: dict, feeds: dict, claude: AI, model: str, today: date, current: str = "") -> dict:
     headlines = feeds["headlines"]
     listed = "\n".join(
         f"[{number}] {entry['title']} | {urlsplit(entry['url']).hostname} | {entry['published'] or 'no date'}"

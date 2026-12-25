@@ -4,8 +4,9 @@ import anthropic
 import httpx2
 import pytest
 
-from podcast import ai
-from podcast.ai import AIError, AnswerError, Claude, Found, ServerTool, SiteRefused
+from podcast import claude_api
+from podcast.ai import AIError, AnswerError, Found, ReadPage, SiteRefused, WebSearch
+from podcast.claude_api import ClaudeAPI, ServerTool
 from podcast.costs import CostMeter, LimitReached
 from podcast.episode_store import EpisodeStore
 
@@ -70,12 +71,12 @@ def meter(tmp_path):
 @pytest.fixture(autouse=True)
 def waits(monkeypatch):
     waited = []
-    monkeypatch.setattr(ai.time, "sleep", waited.append)
+    monkeypatch.setattr(claude_api.time, "sleep", waited.append)
     return waited
 
 
 def ask(meter, sdk, max_written=2_000, tools=(), schema=None):
-    return Claude(meter, sdk).ask("write", SONNET, "system", "prompt", max_written, tools, schema)
+    return ClaudeAPI(meter, sdk).ask("write", SONNET, "system", "prompt", max_written, tools, schema)
 
 
 def test_answer_is_returned_and_measured(meter):
@@ -136,16 +137,26 @@ def test_unusable_answer_is_an_error_but_still_paid_for(meter, reply):
 def test_highest_usage_counts_repeated_reading_and_searches():
     search = ServerTool({"type": "x", "name": "web_search"}, max_uses=2, max_tokens_per_use=10_000, is_search=True)
 
-    highest = ai.highest_usage(1_000, 500, (search,))
+    highest = claude_api.highest_usage(1_000, 500, (search,))
 
     # Three rounds: 1,000, then 11,500, then 22,000 tokens.
     assert (highest.read, highest.written, highest.searches) == (34_500, 500, 2)
 
 
-def test_number_of_tool_uses_is_passed_on(meter):
+def test_rules_for_sites_reach_the_tools_that_run_at_anthropic(meter):
     sdk = FakeSDK(answer())
-    ask(meter, sdk, tools=(ServerTool({"type": "x", "name": "web_search"}, 3, 1_000, True),))
-    assert sdk.requests[0]["tools"] == [{"type": "x", "name": "web_search", "max_uses": 3}]
+    ask(meter, sdk, tools=(WebSearch(("no.org",), max_uses=3), WebSearch(), ReadPage("https://a.org/x?y", 500)))
+    assert sdk.requests[0]["tools"] == [
+        {"type": "web_search_20250305", "name": "web_search", "blocked_domains": ["no.org"], "max_uses": 3},
+        {"type": "web_search_20250305", "name": "web_search", "max_uses": 1},
+        {
+            "type": "web_fetch_20250910",
+            "name": "web_fetch",
+            "max_content_tokens": 500,
+            "allowed_domains": ["a.org"],
+            "max_uses": 1,
+        },
+    ]
 
 
 def test_missing_sign_in_is_explained(meter, monkeypatch):
@@ -159,7 +170,7 @@ def test_missing_sign_in_is_explained(meter, monkeypatch):
 def test_broken_sign_in_is_explained(meter, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_PROFILE", "missing")
     with pytest.raises(AIError, match="ant auth login"):
-        Claude(meter)
+        ClaudeAPI(meter)
 
 
 def refused(text):
@@ -169,13 +180,13 @@ def refused(text):
 def test_a_site_that_shuts_out_claude_is_told_apart(meter):
     problem = refused("The following domains are not accessible to our user agent: ['x.org']. Read more: https://...")
     with pytest.raises(SiteRefused):
-        Claude(meter, FakeSDK(problem)).ask("read", SONNET, "s", "p", 1_000)
+        ClaudeAPI(meter, FakeSDK(problem)).ask("read", SONNET, "s", "p", 1_000)
     assert meter.spent == 0
 
 
 def test_other_refusals_are_general_problems(meter):
     with pytest.raises(AIError) as caught:
-        Claude(meter, FakeSDK(refused("tools.0: unknown field"))).ask("read", SONNET, "s", "p", 1_000)
+        ClaudeAPI(meter, FakeSDK(refused("tools.0: unknown field"))).ask("read", SONNET, "s", "p", 1_000)
     assert not isinstance(caught.value, AnswerError)
 
 
@@ -205,7 +216,7 @@ def test_sign_in_on_this_computer_is_used_without_a_key(meter, monkeypatch, tmp_
 
 
 SCHEMA = {"type": "object", "properties": {"x": {"type": "integer"}}, "required": ["x"], "additionalProperties": False}
-SEARCH = ServerTool({"type": "x", "name": "web_search"}, max_uses=3, max_tokens_per_use=1_000, is_search=True)
+SEARCH = WebSearch(max_uses=3)
 
 
 def block(type_, **values):
@@ -274,4 +285,4 @@ def test_answer_that_never_ends_is_given_up(meter):
 
 def test_sdk_does_not_retry_on_its_own(meter, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
-    assert Claude(meter)._client.max_retries == 0
+    assert ClaudeAPI(meter)._client.max_retries == 0

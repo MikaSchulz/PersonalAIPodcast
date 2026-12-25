@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import date
 
 from podcast import costs, optout, planning
-from podcast.ai import Claude
+from podcast.ai import AI
 from podcast.prompting import SEARCHES, TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
 MIN_SOURCES = 3
@@ -70,7 +70,7 @@ def add_claim(claims: list[dict], text: str, topic: str, kind: str, **origin) ->
     return number
 
 
-def know(order: dict, dossier: dict, claude: Claude, model: str) -> dict:
+def know(order: dict, dossier: dict, claude: AI, model: str) -> dict:
     """Returns the dossier with what the model knows about the topic without looking anything up."""
     system = system_prompt("knowledge", max_claims=MAX_KNOWN)
     answer = claude.ask("knowledge", model, system, _plan(order, dossier), 10_000, schema=KNOWLEDGE_SCHEMA).data
@@ -92,7 +92,7 @@ def require_enough(dossier: dict) -> None:
         raise TooFewSources(f"There is not enough material for a good episode.\n{describe(dossier)}")
 
 
-def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, no_search: str = "") -> dict:
+def check(order: dict, dossier: dict, claude: AI, model: str, today: date, no_search: str = "") -> dict:
     """Looks at the material like an editor. Returns the dossier and the searches it still needs.
 
     `no_search` is the reason why no further search is possible, or empty.

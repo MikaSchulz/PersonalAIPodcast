@@ -67,6 +67,7 @@ The same program in two places, only the parts around it differ. The Mac side ex
 | Program | the same | the same, as a Cloud Run job | [why one program](decisions/0023-one-program-with-saved-steps.md) |
 | Files | folder `private/` | private bucket | [code](../podcast/episode_store.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
 | Sign-in to Claude | browser, with `ant` | Google identity | [why no key](decisions/0014-sign-in-without-a-stored-key.md) |
+| Who answers | the Claude API. For own tests also Claude Code on the owner's plan, with `--ai plan` | only the Claude API | [0028](decisions/0028-ai-access-behind-a-port.md) |
 | Approving the plan | question in the terminal | before the production starts | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
 | New version | `git pull` | automatic after a merge | [checks](../.github/workflows/checks.yml) |
 | Settings | `config.yaml` | the same file | [settings](../config.yaml) |
@@ -94,7 +95,7 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Read | `reading.json`, then `notes.json` | [research](../podcast/research.py) | [read](../podcast/prompts/read.md) |
 | Check | `checked.json`, at the end `dossier.json` | [material](../podcast/material.py) | [check](../podcast/prompts/check.md) |
 
-Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge has only been tested with stand-ins.
+Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge has only been tested with stand-ins.
 
 ## Decisions
 
@@ -110,6 +111,7 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0025](decisions/0025-diagrams-on-github-pages.md) Show the diagrams on GitHub Pages | New question: how to see them without Structurizr |
 | [0026](decisions/0026-remove-the-daily-podcast-now.md) Remove the old daily podcast now | It was planned for M2, but nothing needs it any more |
 | [0027](decisions/0027-no-state-controlled-media-or-summarisers.md) Leave out state-controlled media and summarisers | New question: which sources are reliable enough. Shown by the first complete research run |
+| [0028](decisions/0028-ai-access-behind-a-port.md) Exchangeable access to the AI | New wish: own tests on the Claude plan instead of API credit |
 
 **Accepted, but partly outdated.** Accepted decisions are not rewritten, so this is what applies today:
 
@@ -119,7 +121,7 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0006](decisions/0006-episodes-in-a-private-bucket.md) Private bucket and own app | The choice stands. The Google Drive upload it wanted to keep until then is gone, see [0026](decisions/0026-remove-the-daily-podcast-now.md) |
 | [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
 | [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 chooses Belgium |
-| [0014](decisions/0014-sign-in-without-a-stored-key.md) Sign-in without a key | The choice stands. The program no longer reads a `.env` file, so only a key set in the terminal wins over the sign-in |
+| [0014](decisions/0014-sign-in-without-a-stored-key.md) Sign-in without a key | The choice stands. The program no longer reads a `.env` file, so only a key set in the terminal wins over the sign-in. For own tests there is a second sign-in, see [0028](decisions/0028-ai-access-behind-a-port.md) |
 | [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 keeps them as files until M3. The profile is not mentioned there, 0022 adds it, apart from general knowledge |
 | [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
 

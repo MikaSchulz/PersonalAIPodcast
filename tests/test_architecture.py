@@ -89,9 +89,16 @@ def test_connections_match_the_imports():
     assert drawn == {(user, used) for user in module.values() for used in imports(user)}
 
 
+def test_only_the_start_of_an_episode_knows_who_answers():
+    ways = {"claude_api", "claude_code"}
+    assert {name for name in MODULES if imports(name) & ways} == {"episode"}
+    assert imports("ai") == set()
+
+
 def test_mac_and_cloud_run_the_same_parts():
     places = re.findall(r"= deploymentEnvironment .+?\n        \}", MODEL, re.DOTALL)
     mac, cloud = (re.findall(r"Instance (\S+)", place) for place in places)
+    mac.remove("claudePlan")  # only for tests, and refused in the cloud
     assert len(mac) == 4
     assert mac == cloud
 

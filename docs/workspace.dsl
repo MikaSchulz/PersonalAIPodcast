@@ -31,6 +31,9 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         claude = softwareSystem "Claude API" "Plans, searches, reads and checks. Outside" "Outside" {
             url "{workspace}/decisions#3"
         }
+        claudePlan = softwareSystem "Claude Code" "Answers on the owner's Claude plan, for own tests only. Outside" "Outside" {
+            url "{workspace}/decisions#28"
+        }
         sites = softwareSystem "Websites and feeds" "News and background. Outside" "Outside" {
             url "${CODE}/docs/sources.md"
         }
@@ -101,10 +104,22 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                     }
                 }
                 group "Replaceable connections" {
-                    ai = component "ai" "Talks to Claude" {
+                    ai = component "ai" "What the steps expect from an AI, whoever provides it" {
                         url "${CODE}/podcast/ai.py"
                         properties {
+                            "Why: decision 0028" "${CODE}/docs/decisions/0028-ai-access-behind-a-port.md"
+                        }
+                    }
+                    claudeApi = component "claude_api" "Asks Claude through the API, for real episodes" {
+                        url "${CODE}/podcast/claude_api.py"
+                        properties {
                             "Why: decision 0003" "${CODE}/docs/decisions/0003-claude-api-with-fixed-steps.md"
+                        }
+                    }
+                    claudeCode = component "claude_code" "Asks Claude Code on the owner's plan, for own tests" {
+                        url "${CODE}/podcast/claude_code.py"
+                        properties {
+                            "Why: decision 0028" "${CODE}/docs/decisions/0028-ai-access-behind-a-port.md"
                         }
                     }
                     feeds = component "feeds" "Reads headlines" {
@@ -163,6 +178,8 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.costs
         podcast.program.episode -> podcast.program.optout
         podcast.program.episode -> podcast.program.ai
+        podcast.program.episode -> podcast.program.claudeApi "chooses"
+        podcast.program.episode -> podcast.program.claudeCode "chooses, for tests"
         podcast.program.episode -> podcast.program.store
         podcast.program.planning -> podcast.program.ai
         podcast.program.planning -> podcast.program.feeds
@@ -182,10 +199,14 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.costs -> podcast.program.store
         podcast.program.optout -> podcast.program.web
         podcast.program.feeds -> podcast.program.web
-        podcast.program.ai -> podcast.program.costs "every call"
+        podcast.program.claudeApi -> podcast.program.ai "fulfils"
+        podcast.program.claudeApi -> podcast.program.costs "every call"
+        podcast.program.claudeCode -> podcast.program.ai "fulfils"
+        podcast.program.claudeCode -> podcast.program.costs "every call"
 
         # Relationships that leave the program
-        podcast.program.ai -> claude "steps of an episode"
+        podcast.program.claudeApi -> claude "steps of an episode"
+        podcast.program.claudeCode -> claudePlan "steps without web access"
         podcast.program.web -> sites "feeds, opt-outs"
         claude -> sites "searches, reads articles"
         podcast.program.store -> podcast.files "every step"
@@ -206,7 +227,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         mac = deploymentEnvironment "Now, on the Mac" {
             deploymentNode "Owner's Mac" "For trying out changes. New version: git pull" "macOS" {
                 url "{workspace}/decisions#13"
-                deploymentNode "Terminal" "Sign-in to Claude: browser, with ant" "Python 3.12" {
+                deploymentNode "Terminal" "Sign-in to Claude: browser, with ant. For tests on the plan: Claude Code" "Python 3.12" {
                     url "{workspace}/decisions#14"
                     containerInstance podcast.program
                 }
@@ -216,6 +237,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             }
             deploymentNode "Outside" "Run by someone else" "Internet" {
                 softwareSystemInstance claude
+                softwareSystemInstance claudePlan
                 softwareSystemInstance sites
             }
         }
@@ -267,7 +289,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.feeds podcast.program.prompting podcast.program.speaker
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             autoLayout tb 200 100
@@ -275,8 +297,9 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Safeguards" "What keeps costs, sites and results safe. Not every user of a rule is drawn" {
             title "4 Inside the program: the safeguards"
-            include podcast.program.episode podcast.program.research podcast.program.steps podcast.program.costs podcast.program.optout podcast.program.ai podcast.program.web podcast.program.store claude sites podcast.files
-            exclude "podcast.program.episode -> podcast.program.ai"
+            include podcast.program.episode podcast.program.research podcast.program.steps podcast.program.costs podcast.program.optout podcast.program.claudeApi podcast.program.claudeCode podcast.program.web podcast.program.store claude claudePlan sites podcast.files
+            exclude "podcast.program.episode -> podcast.program.claudeApi"
+            exclude "podcast.program.episode -> podcast.program.claudeCode"
             exclude "podcast.program.episode -> podcast.program.store"
             exclude "podcast.program.episode -> podcast.program.costs"
             exclude "podcast.program.episode -> podcast.program.optout"

@@ -34,7 +34,7 @@ def claude(monkeypatch):
         fake.meter = meter
         return fake
 
-    monkeypatch.setattr(episode, "Claude", connect)
+    monkeypatch.setattr(episode, "ClaudeAPI", connect)
     monkeypatch.setattr(OptOutCheck, "check_site", lambda self, url: allow(url))
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: allow(url))
     fake.feeds, fake.entries = [], []
@@ -401,7 +401,7 @@ def test_sites_that_exclude_us_are_neither_searched_nor_read(start, claude, monk
     monkeypatch.setattr(OptOutCheck, "check_site", refuse)
     start(answer="y")
     [search] = [call for call in claude.calls if call[0] == "search"]
-    assert search[4][0].definition["blocked_domains"] == ["bbc.co.uk", "spiegel.de"]
+    assert search[4][0].without == ("bbc.co.uk", "spiegel.de")
     assert not any("s1.org" in prompt for prompt in claude.prompts("read"))
 
 
@@ -423,7 +423,7 @@ def test_the_paid_search_leaves_out_every_site_that_is_never_used(start, claude,
     start(answer="y")
     settings = main.load_config(str(REPO / "config.yaml"))["episode"]
     (search,) = next(tools for step, *_, tools in claude.calls if step == "search")
-    assert search.definition["blocked_domains"] == [site for key in LISTS[:3] for site in settings[key]]
+    assert search.without == tuple(site for key in LISTS[:3] for site in settings[key])
 
 
 def test_reading_uses_the_full_opt_out_check(start, claude, monkeypatch):
@@ -439,3 +439,57 @@ def test_open_feeds_come_from_the_settings_and_none_is_known_to_exclude_us(start
     assert len(claude.feeds) == len(set(claude.feeds)) > 20
     hosts = [urlsplit(address).hostname for address in claude.feeds]
     assert not [host for host in hosts if any(host == site or host.endswith(f".{site}") for site in closed)]
+
+
+@pytest.fixture
+def on_plan(claude, monkeypatch):
+    """Claude Code with the same prepared answers. Remembers how often each way was connected."""
+    ways = []
+
+    def connect(meter, web):
+        ways.append("plan")
+        claude.meter = meter
+        return claude
+
+    api = episode.ClaudeAPI
+    monkeypatch.setattr(episode, "ClaudeAPI", lambda meter: ways.append("api") or api(meter))
+    monkeypatch.setattr(episode, "ClaudeCode", connect)
+    return ways
+
+
+def go_on(monkeypatch, tmp_path, *flags):
+    (folder,) = (tmp_path / "private/episodes").iterdir()
+    arguments = ["main.py", "--config", str(REPO / "config.yaml"), "continue", folder.name, *flags]
+    monkeypatch.setattr(sys, "argv", arguments)
+    return main.main()
+
+
+def test_the_api_is_used_unless_the_plan_is_asked_for(start, on_plan, capsys):
+    assert start("topic: Heat pumps", "y") == 0
+    assert set(on_plan) == {"api"}
+    assert "Claude plan" not in capsys.readouterr().out
+
+
+def test_an_episode_stays_on_the_plan_until_told_otherwise(start, on_plan, monkeypatch, tmp_path, capsys):
+    assert start("topic: Heat pumps", ["y", "n"], "--ai", "plan") == 1  # stops at the plan of the episode
+    assert "test on your Claude plan" in capsys.readouterr().out
+    assert set(on_plan) == {"plan"}
+
+    on_plan.clear()
+    assert go_on(monkeypatch, tmp_path) == 1
+    assert set(on_plan) == {"plan"}
+
+    on_plan.clear()
+    assert go_on(monkeypatch, tmp_path, "--ai", "api", "--yes") == 0
+    assert set(on_plan) == {"api"}
+
+
+def test_spending_says_what_the_plan_covers(start, claude, on_plan, capsys):
+    def plan(prompt):
+        number = claude.meter.reserve("plan", "claude-sonnet-5-6", costs.Usage(written=4_000), plan="Claude Code 1")
+        claude.meter.settle(number, costs.Usage(written=4_000))
+        return planned()
+
+    claude.replies["plan"] = plan
+    start("topic: Heat pumps", ["y", "n"], "--ai", "plan")
+    assert "Spent so far: $0.04 ($0.04 of it covered by your Claude plan)" in capsys.readouterr().out

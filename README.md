@@ -41,6 +41,24 @@ After that it researches and saves a dossier: claims in our own words, each with
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
+## Try it out on your Claude plan
+
+If you have a paid Claude plan, your own tests can use its limits instead of API credit ([decision 0028](docs/decisions/0028-ai-access-behind-a-port.md)). It needs [Claude Code](https://code.claude.com/docs/en/setup), up to date and signed in with your Claude account:
+
+```
+claude update
+claude auth login
+.venv/bin/python main.py episode private/order.yaml --ai plan
+```
+
+- Searching and reading pages still use the API and cost credit, because only there our rules for sites are certain to hold.
+- `continue` stays on the plan. `--ai api` or `--ai plan` changes that, also for an episode that was started the other way.
+- The program stops if Claude Code is not signed in with a plan, and when the limits of the plan are reached.
+- Switch off usage credits in Claude under Settings > Usage. Otherwise Claude Code goes on for money when the limits are reached.
+- Only for yourself: a plan must not answer for other listeners. Results can differ a little from the API.
+
+**Not tried with a real plan yet**, only with a stand-in for the API.
+
 ## Work on the code
 
 ```
