@@ -23,9 +23,11 @@ CRITERIA = {
     "no_filler": "no repetition and nothing that could be cut",
     "variety": "sections that work differently",
     "audience": "a conversation the listener is part of",
+    "by_ear": "few names, easy to follow by ear",
+    "tact": "serious matters told calmly, without jokes or a moral",
 }
 # These cannot be shown with one passage, because they are about the whole script. They need a reason instead.
-WITHOUT_QUOTE = ("no_filler", "variety")
+WITHOUT_QUOTE = ("no_filler", "variety", "by_ear", "tact")
 KEY_POINTS = 0  # stands for the key points where sections are counted from 1
 NOT_BACKED = "nicht belegt"
 MET, MISSING, UNPROVEN = "met", "missing", "unproven"

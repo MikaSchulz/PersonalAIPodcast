@@ -31,7 +31,7 @@ Invented everyday examples are no facts, as long as they are recognisable as inv
 
 **criteria** has one entry for each named criterion:
 
-- `open_question`: the first few sentences raise a question that matters to this listener, and the answer comes later
+- `open_question`: the first few sentences raise a question that matters to this listener, the answer comes later, and the sections in between lead to it instead of losing sight of it
 - `key_points`: the key points stand out, each said in one memorable sentence
 - `examples`: every key point has a concrete example that fits the listener's knowledge. Links to their background appear only where they help to explain
 - `listener_questions`: at least two questions this listener is likely to have at that moment, one of them critical, each answered right away
@@ -39,11 +39,13 @@ Invented everyday examples are no facts, as long as they are recognisable as inv
 - `closing_question`: near the end, a question about a key point, a pause, then the answer
 - `no_filler`: apart from that, nothing is said twice, and no section could be cut without losing something
 - `variety`: sections differ in how they work
-- `audience`: conversational, the listener is addressed or invited to think along. In a dialogue, the hosts react to each other instead of taking turns reading
+- `audience`: conversational, the listener is addressed or invited to think along. In a dialogue, the hosts react to each other instead of taking turns reading, and they are two different people: the second one also doubts, concludes and tells facts, and does not only ask
+- `by_ear`: easy to follow by ear. A person, office or organisation is named only if the listener knows the name or needs it again, otherwise the role is enough. No section piles up names or figures
+- `tact`: where people died, were hurt or are in danger, it is told calmly and plainly: no joke, no playful everyday comparison, no moral at the end. Met as well if the script has no such passage
 
-In an overview of several stories, only the most important point has to return, and every story has to say what it means for the listener. Judge the latter under `examples`.
+An overview of several stories has a few stories in depth and short news in between, in sections with the form `briefs`. Only the most important point has to return, and every story in depth has to say what it means for the listener. Judge the latter under `examples`. The question of the episode has to carry the stories in depth, not the short news. Short news are two or three plain sentences per story. They need no example, no question and no key point, and they are no filler. They fail `no_filler` if one of them grows into a story of its own, and `variety` if the overview has none or they stand right before the closing. Their facts are compared like all others.
 
-`met` is true only if the whole criterion is met. `quote` is the passage that shows it best, copied exactly from one line, at most 20 words. For `no_filler` and `variety`, which no single passage can show, write one short German sentence instead that says why the criterion is met. `missing` says in one or two German sentences what is missing and in which section, so that a writer can fix it. Empty if met.
+`met` is true only if the whole criterion is met. `quote` is the passage that shows it best, copied exactly from one line, at most 20 words. For `no_filler`, `variety`, `by_ear` and `tact`, which no single passage can show, write one short German sentence instead that says why the criterion is met. `missing` says in one or two German sentences what is missing and in which section, so that a writer can fix it. Empty if met.
 
 Be strict. A dull or shapeless script must not pass because it is correct. But do not invent weaknesses: every one you name leads to a rewrite.
 

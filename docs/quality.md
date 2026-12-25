@@ -10,7 +10,7 @@ The AI checks what can be seen in the script. Whether an episode really grips an
 
 | Criterion | Met when |
 | --- | --- |
-| **Open question** | the first few sentences raise a question that matters to this listener, and the answer comes later in the episode |
+| **Open question** | the first few sentences raise a question that matters to this listener, the answer comes later in the episode, and the sections in between lead to it |
 | **Key points** | there are two to four, each can be said in one sentence, and the script makes them stand out |
 | **Examples** | every key point has a concrete example, from everyday life where possible, that fits the listener's prior knowledge and interests. Links to their background appear only where they help to explain something |
 | **Questions answered** | the script asks at least two questions this listener is likely to have at that point, one of them critical, and answers them right away |
@@ -18,11 +18,13 @@ The AI checks what can be seen in the script. Whether an episode really grips an
 | **Closing question** | the episode ends with a question about a key point, a short pause to think, then the answer. This can be the point's one return |
 | **No filler** | apart from that, no statement appears twice, and no section could be cut without losing something |
 | **Variety** | sections differ in how they work, for example story, question, comparison, objection |
-| **Part of the audience** | the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading |
+| **Part of the audience** | the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading. They are two different people: the second one also doubts, draws conclusions and tells facts, and does not only ask |
+| **Made for the ear** | a person, office or organisation is named only if the listener knows the name or needs it again, otherwise the role is enough. No section piles up names or figures |
+| **Tact** | where people died, were hurt or are in danger, it is told calmly and plainly, whatever tone was ordered: no joke, no playful everyday comparison, no moral at the end |
 
-**In an overview of several stories**, one question across everything and a return to every key point would feel forced. There, each story says what it means for this listener, and only the most important point returns ([why](editorial-work.md#check-against-our-own-concept)).
+**An overview of several stories**, such as the news of the day, tells a few stories in depth and some more as short news in between ([0029](decisions/0029-overviews-go-deep-on-a-few-stories.md)). For 15 minutes that is three stories in depth and about five short news. The key points come from the stories in depth, and the question of the episode carries them. Each of these stories says what it means for this listener, and only the most important point returns, because a return to every key point would feel forced ([why](editorial-work.md#check-against-our-own-concept)). Short news are two or three plain sentences per story, without example or question. Their facts are checked like all others.
 
-For each criterion the check quotes the passage that meets it or names what is missing. "No filler" and "Variety" are about the whole script, so there the check gives a short reason instead of a passage. If something is missing, the script is revised once. What is still missing after that is shown with the script.
+For each criterion the check quotes the passage that meets it or names what is missing. "No filler", "Variety", "Made for the ear" and "Tact" are about the whole script, so there the check gives a short reason instead of a passage. If something is missing, the script is revised once. What is still missing after that is shown with the script.
 
 The fact check comes last, so that it also covers revised passages. Invented everyday examples are allowed if they are recognisable as examples and contain no unsupported facts.
 

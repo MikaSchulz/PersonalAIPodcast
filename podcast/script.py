@@ -15,13 +15,17 @@ from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_
 
 FIRST, SECOND, PAUSE = "a", "b", "pause"
 SPEAKER_NAMES = {FIRST: "A", SECOND: "B"}
-OPENING, CLOSING = "opening", "closing"
-FORMS = (OPENING, "story", "explanation", "example", "question", "comparison", "objection", CLOSING)
+OPENING, CLOSING, BRIEFS = "opening", "closing", "briefs"
+FORMS = (OPENING, "story", "explanation", "example", "question", "comparison", "objection", BRIEFS, CLOSING)
 
 MIN_KEY_POINTS, MAX_KEY_POINTS = 2, 4
 TOLERANCE = 0.2  # how far the length may be off
 CHARACTERS_PER_WORD = 6.3  # spoken German including the space, assumed
 MINUTES_PER_SECTION = 1.5
+# An overview: a few stories in depth and short news in between, see docs/decisions/0029
+MINUTES_PER_DEEP_STORY, MAX_DEEP_STORIES = 5, 4
+MINUTES_PER_BRIEF, MIN_BRIEFS, MAX_BRIEFS = 3, 2, 6
+BRIEF_CHARACTERS = 350  # about 20 seconds
 
 SECTION = {
     "title": TEXT,
@@ -41,7 +45,7 @@ CHANGE_SCHEMA = object_of(sections=list_of(object_of(number={"type": "integer"},
 def write(order: dict, dossier: dict, claude: AI, model: str, today: date, chars_per_minute: int) -> dict:
     """Returns the script. `order` must include what the profile says about the listener."""
     target = round(order["length_minutes"] * chars_per_minute)
-    system = _instructions(order, target)
+    system = _instructions(order, target, dossier["kind"])
     answer = claude.ask(
         "write", model, system, briefing(order, dossier, today), _max_written(order), schema=SCRIPT_SCHEMA
     ).data
@@ -55,7 +59,13 @@ def write(order: dict, dossier: dict, claude: AI, model: str, today: date, chars
     if not key_points or not sections:
         raise AnswerError("The script has no key points or no text.")
     return _complete(
-        {"title": answer["title"], "format": order["format"], "key_points": key_points, "sections": sections},
+        {
+            "title": answer["title"],
+            "format": order["format"],
+            "kind": dossier["kind"],
+            "key_points": key_points,
+            "sections": sections,
+        },
         dossier,
         target,
     )
@@ -99,7 +109,7 @@ def _rewrite(
         "Return only the sections you change, complete and with their number. Do not add or remove sections. "
         "Keep the opening question, the key points and the closing question."
     )
-    system = _instructions(order, script["target_characters"])
+    system = _instructions(order, script["target_characters"], dossier["kind"])
     answer = claude.ask(step, model, system, prompt, _max_written(order), schema=CHANGE_SCHEMA).data
     known = {claim["id"] for claim in usable_claims(dossier)}
     sections, changed = list(script["sections"]), set()
@@ -194,8 +204,18 @@ def _correction(entry: dict) -> str:
     return f"- {place}: „{entry['before']}“ → {after}. Grund: {entry['reason']}"
 
 
-def _instructions(order: dict, target: int) -> str:
-    sections = max(4, round(order["length_minutes"] / MINUTES_PER_SECTION))
+def _instructions(order: dict, target: int, kind: str) -> str:
+    minutes = order["length_minutes"]
+    sections = max(4, round(minutes / MINUTES_PER_SECTION))
+    overview = ""
+    if kind == planning.OVERVIEW:
+        deep = max(1, min(MAX_DEEP_STORIES, round(minutes / MINUTES_PER_DEEP_STORY)))
+        overview = system_prompt(
+            "write_overview",
+            deep_stories="one story" if deep == 1 else f"{deep} stories",
+            briefs=max(MIN_BRIEFS, min(MAX_BRIEFS, round(minutes / MINUTES_PER_BRIEF))),
+            brief_characters=BRIEF_CHARACTERS,
+        )
     return system_prompt(
         "write",
         characters=f"{target:,}",
@@ -204,6 +224,7 @@ def _instructions(order: dict, target: int) -> str:
         per_section=f"{round(target / sections, -2):,}",
         min_key_points=MIN_KEY_POINTS,
         max_key_points=MAX_KEY_POINTS,
+        overview=overview,
     )
 
 
@@ -292,6 +313,11 @@ def _missing(script: dict) -> list[str]:
         frame = section["form"] in (OPENING, CLOSING)
         if not section["claims"] and (section["key_points"] or not frame):
             gaps.append(f"section {number} names no claim")
+        if section["form"] == BRIEFS and section["key_points"]:
+            gaps.append(f"section {number} is short news and covers a key point")
+    # Scripts written before overviews had short news do not say what kind they are
+    if script.get("kind") == planning.OVERVIEW and not any(section["form"] == BRIEFS for section in sections):
+        gaps.append("an overview without short news")
     if sections[-1]["form"] != CLOSING or not any(line["speaker"] == PAUSE for line in sections[-1]["lines"]):
         gaps.append("no closing question with a pause to think")
     speakers = {line["speaker"] for section in sections for line in section["lines"]} - {PAUSE}

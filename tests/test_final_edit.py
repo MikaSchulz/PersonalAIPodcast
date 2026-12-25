@@ -147,7 +147,7 @@ def test_after_a_revision_everything_it_may_have_broken_is_judged_again(given):
     revised = written(given, "Ganz anders", "Ja")
     final, prompt = check(given, first, revised, [2], edited(compared("2.1"), compared("1.1", "unsupported", ())))
     judged = prompt.partition("<judge_criteria>")[2].partition("</judge_criteria>")[0]
-    assert judged == "examples, no_filler, variety, audience"
+    assert judged == "examples, no_filler, variety, audience, by_ear, tact"
     assert final["quality"]["examples"]["status"] == "met"
     assert texts(final, 1) == texts(draft, 1)  # only the changed sections can be corrected
     assert [fact["section"] for fact in final["facts"]] == [0, 1, 3, 2]

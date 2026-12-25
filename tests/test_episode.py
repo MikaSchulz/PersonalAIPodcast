@@ -521,7 +521,7 @@ def test_script_is_saved_for_the_next_step_and_for_reading(start, tmp_path, caps
     [text] = tmp_path.glob("private/episodes/*/script.md")
     assert "1. Punkt 1" in text.read_text(encoding="utf-8")
     output = capsys.readouterr().out
-    assert "100% of the target" in output and "9 of 9 quality criteria met" in output
+    assert "100% of the target" in output and "11 of 11 quality criteria met" in output
     assert "Noch nicht geprüft" not in text.read_text(encoding="utf-8")
 
 

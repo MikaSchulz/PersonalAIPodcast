@@ -154,3 +154,45 @@ def test_sources_on_a_list_disappear_with_everything_that_rests_on_them():
     assert [claim["id"] for claim in result["claims"]] == ["c2", "c3", "c4"]
     assert [source["id"] for source in result["sources"]] == ["s2"]
     assert (result["contradictions"], [entry["id"] for entry in result["questions"]]) == ([], ["q2"])
+
+
+def overview(*forms):
+    sections = scripted()["sections"]
+    briefs = [section("Kurz", form, key_points=()) for form in forms]
+    return scripted(sections=[*sections[:2], *briefs, sections[2]])
+
+
+SPLITS = [(5, "one story", 2), (15, "3 stories", 5), (60, "4 stories", 6)]
+
+
+@pytest.mark.parametrize(("minutes", "stories", "briefs"), SPLITS)
+def test_an_overview_has_a_few_stories_in_depth_and_short_news(minutes, stories, briefs):
+    claude = FakeClaude(write=overview("briefs"))
+    result = write(given=filled(kind="overview"), claude=claude, length_minutes=minutes)
+    system = claude.calls[0][2]
+    assert f"**Stories in depth:** {stories}," in system and f"about {briefs} other stories" in system
+    assert "an overview without short news" not in result["gaps"]
+
+
+def test_an_episode_on_one_topic_is_not_told_about_short_news():
+    claude = FakeClaude(write=scripted())
+    assert "an overview without short news" not in write(claude=claude)["gaps"]
+    assert "Short news" not in claude.calls[0][2] and "{" not in claude.calls[0][2]
+
+
+def test_an_overview_without_short_news_is_named():
+    assert "an overview without short news" in write(scripted(), given=filled(kind="overview"))["gaps"]
+
+
+def test_short_news_cover_no_key_point():
+    answer = overview("briefs")
+    answer["sections"][2]["key_points"] = [1]
+    assert "section 3 is short news and covers a key point" in write(answer, given=filled(kind="overview"))["gaps"]
+
+
+def test_a_revision_of_an_overview_gets_the_same_instructions():
+    given = filled(kind="overview")
+    first = write(overview("briefs"), given=given)
+    claude = FakeClaude(revise={"sections": []})
+    script.revise(ORDER, given, first, ["Fehlt"], claude, "writer", TODAY)
+    assert "**Short news:**" in claude.calls[0][2]
