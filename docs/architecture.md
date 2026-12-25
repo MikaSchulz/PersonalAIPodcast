@@ -118,6 +118,7 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0006](decisions/0006-episodes-in-a-private-bucket.md) Private bucket and own app | The choice stands. The Google Drive upload it wanted to keep until then is gone, see [0026](decisions/0026-remove-the-daily-podcast-now.md) |
 | [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
 | [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 chooses Belgium |
+| [0014](decisions/0014-sign-in-without-a-stored-key.md) Sign-in without a key | The choice stands. The program no longer reads a `.env` file, so only a key set in the terminal wins over the sign-in |
 | [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 keeps them as files until M3. The profile is not mentioned there, 0022 adds it, apart from general knowledge |
 | [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
 

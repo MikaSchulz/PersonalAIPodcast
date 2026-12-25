@@ -24,4 +24,4 @@ Workflow, headlines, script and Google Drive upload go, together with their sett
 - The last state with the daily podcast is [f25d9d0](https://github.com/MikaSchulz/PersonalAIPodcast/tree/f25d9d0).
 - The program no longer reads a `.env` file. An API key left there can no longer win over the sign-in without notice, which [0014](0014-sign-in-without-a-stored-key.md) warned about. A key set in the terminal still wins.
 - How the first audio episodes of M2 get to the phone before the app exists is decided in M2.
-- The access tokens stored for the old workflow on GitHub are no longer needed. Only the owner can delete them.
+- Two secrets stored for the old workflow on GitHub are no longer needed: `CLAUDE_CODE_OAUTH_TOKEN` and `GOOGLE_OAUTH_TOKEN_JSON`. Only the owner can delete them. `GOOGLE_SERVICE_ACCOUNT_JSON` stays until the listening sample ([#15](https://github.com/MikaSchulz/PersonalAIPodcast/issues/15)) is done.
