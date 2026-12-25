@@ -8,7 +8,7 @@ from podcast import choose, profiles, styles
 
 REPO = Path(__file__).resolve().parent.parent
 WISHES = yaml.safe_load((REPO / "examples" / "wishes.yaml").read_text(encoding="utf-8"))
-REST = {"topic": "Thema", "style_wishes": [], "reason": "weil"}
+REST = {"topic": "Thema", "style_wishes": [], "reason": "weil", "knowledge_said_in_wish": False}
 NEWS = {
     "area": "politics",
     "material": "events_of_day",
@@ -61,13 +61,43 @@ def test_a_grave_subject_is_never_told_lightly():
     assert choose.target(fun | {"gravity": "light"})["lightness"] == 5
 
 
-def test_what_the_listener_knows_moves_how_much_is_explained_and_nothing_else():
-    newcomer = NEWS | {"knowledge": "new", "shape": "story"}
-    profile = styles.load("story")
+def test_a_profile_follows_a_listener_it_was_not_made_for_in_how_much_is_explained_and_nothing_else():
+    newcomer = NEWS | {"knowledge": "new", "shape": "dispute", "purpose": "decide"}
+    profile = styles.load("deep_dive")  # made for people in the field
     values = choose.adapted(profile, choose.target(newcomer), newcomer)
     assert values["explanation"] == profile["values"]["explanation"] + 1
-    changed = {scale for scale in values if values[scale] != profile["values"][scale]}
-    assert changed <= {"explanation", "density"}
+    assert {scale for scale in values if values[scale] != profile["values"][scale]} == {"explanation", "density"}
+
+
+def test_a_profile_made_for_this_listener_stays_as_it_is():
+    newcomer = NEWS | {"knowledge": "new", "material": "timeless", "purpose": "understand"}
+    profile = styles.load("from_the_start")
+    assert choose.adapted(profile, choose.target(newcomer), newcomer) == profile["values"]
+
+
+@pytest.mark.parametrize("material", choose.MATERIAL)
+@pytest.mark.parametrize("purpose", choose.PURPOSE)
+@pytest.mark.parametrize("knowledge", profiles.LEVELS)
+def test_whatever_profile_a_grave_subject_gets_it_is_told_seriously(material, purpose, knowledge):
+    grave = NEWS | {"material": material, "purpose": purpose, "knowledge": knowledge, "gravity": "grave"}
+    chosen = choose.decide(grave | REST)
+    assert chosen["values"]["lightness"] == 1
+    if styles.load(chosen["profile"])["ready"]:
+        composed = styles.compose(styles.load(chosen["profile"]), {"values": chosen["values"]}, grave=True)
+        usual = styles.load(chosen["profile"])["values"]["lightness"]
+        assert (usual == 1) or "- lightness: serious throughout, no humour" in composed["write"]
+
+
+def test_between_two_profiles_a_grave_subject_takes_the_more_serious_one():
+    light = styles.load("conversation") | {"values": styles.load("conversation")["values"] | {"lightness": 5}}
+    sober = styles.load("conversation") | {"values": styles.load("conversation")["values"] | {"lightness": 1}}
+    grave = NEWS | {"material": "timeless", "gravity": "grave"}
+    wanted = choose.target(grave)
+    assert choose.distance(light, grave, wanted) - choose.distance(sober, grave, wanted) > 3
+    calm = grave | {"gravity": "normal"}
+    assert (
+        abs(choose.distance(light, calm, choose.target(calm)) - choose.distance(sober, calm, choose.target(calm))) < 1
+    )
 
 
 def test_a_field_of_study_counts_a_little_and_assumes_nothing_as_known():
@@ -89,12 +119,19 @@ def test_the_ai_only_describes_the_wish_and_sees_no_age():
     assert "{" not in system and "You do not pick it" in system
 
 
-def test_what_the_listener_said_about_an_area_outweighs_the_guess():
-    claude = FakeClaude(style=NEWS | REST | {"knowledge": "new"})
-    known = listener() | {"knowledge": {"politics": {"level": "works_in_it", "source": "set by user"}}}
-    assert choose.describe("Was ist heute passiert?", known, claude, "m")["knowledge"] == "works_in_it"
-    guessed = listener() | {"knowledge": {"politics": {"level": "works_in_it", "source": "derived"}}}
-    assert choose.describe("Was ist heute passiert?", guessed, claude, "m")["knowledge"] == "new"
+@pytest.mark.parametrize(
+    ("source", "said_in_wish", "level"),
+    [
+        ("set by user", False, "works_in_it"),
+        ("feedback", False, "works_in_it"),
+        ("derived", False, "new"),  # a guess of ours does not outweigh a new guess
+        ("set by user", True, "new"),  # the wish itself comes first
+    ],
+)
+def test_the_wish_counts_first_then_what_the_listener_said_then_the_guess(source, said_in_wish, level):
+    claude = FakeClaude(style=NEWS | REST | {"knowledge": "new", "knowledge_said_in_wish": said_in_wish})
+    known = listener() | {"knowledge": {"politics": {"level": "works_in_it", "source": source}}}
+    assert choose.describe("Was ist heute passiert?", known, claude, "m")["knowledge"] == level
 
 
 def test_a_very_long_wish_is_cut_before_it_is_sent():

@@ -747,6 +747,7 @@ STYLE = {
     "purpose": "keep_up",
     "shape": "none",
     "gravity": "normal",
+    "knowledge_said_in_wish": False,
     "style_wishes": ["kurz"],
     "reason": "fragt nach heute",
 }
@@ -786,3 +787,18 @@ def test_choosing_stops_at_its_own_limit(claude, tmp_path, monkeypatch, capsys):
 def test_choose_needs_one_wish_or_a_file(monkeypatch, capsys):
     assert run_command(monkeypatch, "choose") == 2
     assert "either one wish or --wishes" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "{wish: x, profiles: [news]}",
+        "{wish: x, listener: {shoe_size: 44}, profiles: [news]}",
+        "{wish: x, listener: {}, profiles: [radio]}",
+    ],
+)
+def test_a_file_of_wishes_that_does_not_fit_is_refused_before_anything_is_paid(claude, tmp_path, monkeypatch, entry):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "wishes.yaml").write_text(f"- {entry}\n")
+    assert run_command(monkeypatch, "choose", "--wishes", "wishes.yaml") == 2
+    assert claude.calls == []

@@ -87,6 +87,9 @@ def test_feedback_is_kept_in_order(store):
     store.save_feedback({"episode": "e1", "said": "too dense"})
     store.save_feedback({"episode": "e2", "said": "fits"})
     assert [entry["episode"] for entry in store.feedback()] == ["e1", "e2"]
+    (store.root / "feedback" / "0001.yaml").unlink()
+    store.save_feedback({"episode": "e3", "said": "fits"})  # a file deleted by hand leads to no overwrite
+    assert [entry["episode"] for entry in store.feedback()] == ["e2", "e3"]
 
 
 def test_one_event_is_no_taste_but_what_was_said_outright_counts_at_once():

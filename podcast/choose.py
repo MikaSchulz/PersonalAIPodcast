@@ -23,6 +23,7 @@ SCHEMA = object_of(
     purpose=one_of(*PURPOSE),
     shape=one_of(*SHAPE),
     gravity=one_of(*GRAVITY),
+    knowledge_said_in_wish={"type": "boolean"},
     style_wishes=list_of(TEXT),
     reason=TEXT,
 )
@@ -33,6 +34,8 @@ MAX_WISH = 4_000  # characters. A wish may be long, and it is still one call
 MISFIT = {"shape": 7.0, "material": 3.0, "knowledge": 3.0, "purpose": 2.0, "occasion": 1.0}
 PER_STEP_ON_A_SCALE = 0.2
 TOO_CLOSE_TO_CALL = 1.0  # below this distance between the two best, the listener is given the choice
+FROM_THE_LISTENER = ("set by user", "feedback")
+PER_STEP_OF_LIGHTNESS_WHEN_GRAVE = 1.0
 SMALL = 0.5  # the weight of education in general: half a step on two scales
 
 
@@ -51,8 +54,8 @@ def describe(wish: str, listener: dict, claude: AI, model: str) -> dict:
     )
     found = dict(claude.ask("style", model, system_prompt("style"), prompt, MAX_WRITTEN, schema=SCHEMA).data)
     said = (listener.get("knowledge") or {}).get(found["area"], {})
-    if said.get("source") == "set by user":
-        found["knowledge"] = said["level"]
+    if said.get("source") in FROM_THE_LISTENER and not found["knowledge_said_in_wish"]:
+        found["knowledge"] = said["level"]  # the wish itself comes first, then what they said before, then a guess
     return found
 
 
@@ -102,6 +105,8 @@ def distance(profile: dict, properties: dict, wanted: dict[str, float]) -> float
         for key, weight in MISFIT.items()
         if key in profile["fits_when"] and properties[key] not in profile["fits_when"][key]
     )
+    if properties["gravity"] == "grave":  # a profile that is light by its nature is the wrong start
+        misfit += PER_STEP_OF_LIGHTNESS_WHEN_GRAVE * (profile["values"]["lightness"] - styles.LOWEST)
     return misfit + PER_STEP_ON_A_SCALE * sum(abs(wanted[scale] - profile["values"][scale]) for scale in wanted)
 
 
@@ -114,10 +119,12 @@ def nearest(properties: dict, wanted: dict[str, float], count: int = 3) -> list[
 def adapted(profile: dict, wanted: dict[str, float], properties: dict) -> dict[str, float]:
     """The values of a profile, moved towards this listener where they differ by a step or more.
 
-    Only how much is explained and how dense it is follow the listener. The rest is what makes the profile.
+    Only how much is explained and how dense it is follow the listener, and only if the profile was not made
+    for someone who knows as much as they do. The rest is what makes the profile.
     """
     values = {scale: float(value) for scale, value in profile["values"].items()}
-    for scale in ("explanation", "density"):
+    made_for_them = properties["knowledge"] in profile["fits_when"].get("knowledge", [])
+    for scale in () if made_for_them else ("explanation", "density"):
         if abs(wanted[scale] - values[scale]) >= 1:
             values[scale] += 1 if wanted[scale] > values[scale] else -1
     if properties["gravity"] == "grave":

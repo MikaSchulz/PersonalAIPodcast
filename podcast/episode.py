@@ -415,8 +415,12 @@ def choose_style(wish: str | None, wishes_path: str | None, config: dict, way: s
 def _wishes(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         entries = yaml.safe_load(f)
-    known = set(styles.library())
+    known, fields = set(styles.library()), set(profiles.new_listener()["background"])
     for entry in entries:
+        if not isinstance(entry, dict) or not {"wish", "listener", "profiles"} <= set(entry):
+            raise ValueError(f"{path}: every entry needs a wish, a listener and the profiles that would be right")
+        if set(entry["listener"]) - fields:
+            raise ValueError(f"{path}: '{entry['wish']}' has a listener with more than {', '.join(sorted(fields))}")
         unknown = set(entry["profiles"]) - known
         if unknown:
             raise ValueError(f"{path}: '{entry['wish']}' names profiles there are none of: {', '.join(unknown)}")

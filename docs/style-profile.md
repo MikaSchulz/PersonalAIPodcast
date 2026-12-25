@@ -88,7 +88,7 @@ The first time the app is opened, one screen asks who is listening. It is the st
 
 **The order of what counts,** strongest first: what the user says in the wish, feedback after episodes, what they said they know about this topic, work and field of study where the topic lies in them, education in general, age group. A later source never loses against an earlier guess: someone in a bank who taps "too hard" on an episode about interest rates gets it easier.
 
-**Data protection.** An age group, not an age or a date of birth. No name is needed, and a sign-in only once there are several users. These details stay in the user's private profile ([0009](decisions/0009-guardrails-for-stored-data.md)). They are never sent to a search, a feed or a website, and never reach this repository. Of the AI steps, only planning, writing and the final edit see them, as today. A user can see everything stored about them and delete it in one step.
+**Data protection.** An age group, not an age or a date of birth. No name is needed, and a sign-in only once there are several users. These details stay in the user's private profile ([0009](decisions/0009-guardrails-for-stored-data.md)). They are never sent to a search, a feed or a website, and never reach this repository. Of the AI steps, only the choice of the style, planning, writing and the final edit see them. The choice gets areas, work, field of study and the notes, not the age group. A user can see everything stored about them and delete it in one step.
 
 **Children** are an open point. An age group "under 18" would mean other content rules, consent of parents, and stricter data protection. Until that has had its own look, the app is for adults and the group is not offered.
 
@@ -274,7 +274,7 @@ Calculated with Sonnet 5.6 at $2 and $10 per million tokens. All are estimates u
 
 | Step | Reads | Writes | Cost |
 | --- | --- | --- | --- |
-| **Quick way, per order:** read the wish, fill the properties | 1,500 | 400 | **under 1 cent** |
+| **Quick way, per order:** read the wish, fill the properties | 900 | 400 | **under 1 cent** |
 | **Per episode:** the composed style in four steps, about 1,000 tokens each instead of about 700 today | | | **well under 1 cent more** |
 | Feedback in words after an episode, with the check of guard 2 | 2,500 | 700 | about 1 cent |
 | Detailed way: one sample passage | 2,500 | 1,200 | about 2 cents |
@@ -310,7 +310,10 @@ What the build showed and changed against the design above:
 - **The AI does not choose the profile.** It only describes the wish with a few properties. Code picks the nearest profile, so the reason can be read and the choice is tested without an AI. With the properties written down by hand, the code picks a right profile for all twenty wishes. That proves little, since wishes, profiles and table have one author. Whether the AI reads wishes right is what the paid run measures.
 - **Scales alone do not tell the profiles apart.** A story, a course and a dispute differ in their build more than in their values. So a profile also says when it fits (material, occasion, knowledge, purpose, the shape someone asks for), and not fitting costs more than a distance on the scales.
 - **Only two scales follow the listener** when a profile is adapted: how much is explained and how dense it is. The rest is what makes the profile.
-- An episode still takes its style from the setting `style`. The choice reaches the episode in step 7.
+- An episode still takes its style from the setting `style`. Its instructions are composed from the profile already, with nothing of a listener added. The choice, a listener's own profile and how grave the subject is reach the episode in step 7.
+- The order of what counts is: the wish itself, then what the listener said or fed back about an area, then the guess. A field of study counts as knowledge in its own field. Outside it, it only adds half a step of pace and sentence length and assumes nothing as known.
+- A grave subject is told seriously whatever profile it gets: the value is capped in the choice and again when the instructions are composed, and a lighter profile costs distance. A newcomer who wants to understand a grave subject still gets the profile for newcomers, told seriously.
+- Not solved: a field of study can tip the choice between two profiles that are close, and the program prints the count against the bar without a verdict.
 
 Later, not in these steps: the app screens ([M4](plan.md)), Firestore, a vector search, pairs offered by users.
 

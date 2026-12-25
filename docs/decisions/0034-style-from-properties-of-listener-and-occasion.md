@@ -26,7 +26,7 @@ Limits: the price per episode is at its limit ([costs](../costs.md)). Research i
 
 ## Decision
 
-C, in steps, with the search behind an interface so that D can replace it. To be planned in [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66). Nothing is built with this decision.
+C, in steps, with the search behind an interface so that D can replace it. To be planned in [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66). The owner approved building the first four steps of [the design](../style-profile.md#5-build-steps) before accepting this decision, to see whether the selection works. Two things came out differently in the build: a profile also says when it fits (material, occasion, knowledge, purpose, the shape someone asks for), because a story, a course and a dispute differ in their build more than on the scales, and not fitting costs more than a distance on the scales. And the AI only describes the wish, code picks the profile.
 
 **What goes in: properties.** Only what changes how an episode should sound, and what the app knows or can ask in one tap:
 

@@ -93,8 +93,11 @@ def pick(wanted: str, dossier: dict) -> str:
 
 
 def of(order: dict) -> dict:
-    """The style an episode is made in. The episode puts its name into the order the steps get."""
-    return load(order.get("style") or DEFAULT)
+    """The style an episode is made in, as the text each step gets.
+
+    The episode puts the name into the order, and with `own_style` what this listener's own profile adds.
+    """
+    return compose(load(order.get("style") or DEFAULT), order.get("own_style"), order.get("grave", False))
 
 
 def load(name: str) -> dict:
@@ -133,18 +136,20 @@ def in_words(scale: str, value: float) -> str:
     return high
 
 
-def compose(profile: dict, own: dict | None = None) -> dict:
+def compose(profile: dict, own: dict | None = None, grave: bool = False) -> dict:
     """The profile with what one listener's own profile adds, as the text each step gets.
 
     `own` can hold `values` that differ from the profile's, `rules`, `pairs` and a `prompt`. Without it the
     texts are those of the profile. What the listener wrote is marked as their wish, never as an instruction.
+    For a `grave` subject no value makes the episode lighter than serious, whatever the profiles say.
     """
     if not profile["ready"]:
         raise ValueError(f"The style '{profile['name']}' is on paper only, no episode can be made with it yet.")
     own = own or {}
-    moved = {
-        scale: value for scale, value in (own.get("values") or {}).items() if abs(value - profile["values"][scale]) >= 1
-    }
+    values = dict(own.get("values") or {})
+    if grave:
+        values["lightness"] = LOWEST
+    moved = {scale: value for scale, value in values.items() if abs(value - profile["values"][scale]) >= 1}
     for_all, for_writer = [], []
     if moved:
         lines = "\n".join(f"- {scale}: {in_words(scale, value)}" for scale, value in moved.items())

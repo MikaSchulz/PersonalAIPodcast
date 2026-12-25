@@ -124,3 +124,20 @@ def test_what_a_listener_added_reaches_every_step_and_pairs_reach_the_writer():
 )
 def test_a_value_is_told_in_words(value, words):
     assert styles.in_words("explanation", value).startswith(words)
+
+
+def test_for_a_grave_subject_no_profile_of_a_listener_makes_it_light():
+    talk = styles.load("conversation")
+    light = styles.compose(talk, {"values": {"lightness": 5}})
+    assert "humour is part of it" in light["write"]
+    grave = styles.compose(talk, {"values": {"lightness": 5}}, grave=True)
+    assert "humour is part of it" not in grave["write"] and "- lightness: serious throughout" in grave["write"]
+    assert "- lightness: serious throughout" in styles.compose(talk, grave=True)["final_edit"]
+
+
+def test_the_steps_of_an_episode_get_the_composed_text():
+    own = {"rules": ["Tage als Wochentage"]}
+    assert "- Tage als Wochentage" in styles.of({"style": "news", "own_style": own})["write"]
+    assert styles.of({})["write"] == styles.load("news")["write"]
+    with pytest.raises(ValueError, match="on paper only"):
+        styles.of({"style": "story"})

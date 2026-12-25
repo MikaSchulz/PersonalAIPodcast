@@ -171,7 +171,8 @@ class FileProfiles:
         return {path.stem: self._read(path) for path in sorted((self.root / "pairs").glob("*.yaml"))}
 
     def save_pair(self, pair: dict) -> str:
-        name = f"pair-{len(self.pairs()) + 1}"
+        numbers = [int(name.rpartition("-")[2]) for name in self.pairs()]
+        name = f"pair-{max(numbers, default=0) + 1}"
         self._write(self.root / "pairs" / f"{name}.yaml", check_pair(pair))
         return name
 
@@ -179,7 +180,8 @@ class FileProfiles:
         return [self._read(path) for path in sorted((self.root / "feedback").glob("*.yaml"))]
 
     def save_feedback(self, entry: dict) -> None:
-        self._write(self.root / "feedback" / f"{len(self.feedback()) + 1:04}.yaml", entry)
+        numbers = [int(path.stem) for path in (self.root / "feedback").glob("*.yaml")]
+        self._write(self.root / "feedback" / f"{max(numbers, default=0) + 1:04}.yaml", entry)
 
     def delete_everything(self) -> None:
         if self.root.exists():

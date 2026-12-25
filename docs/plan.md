@@ -59,7 +59,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 - **Answer questions:** an episode answers a specific question or teaches a topic step by step instead of summarising news.
 - **Choose hosts:** which voices and personalities speak.
 - **A concept per episode:** the planning step proposes two or three concepts for a wish, the user picks one or writes their own ([0033](decisions/0033-a-concept-per-episode-fixed-craft.md), [#65](https://github.com/MikaSchulz/PersonalAIPodcast/issues/65)). Proposed, not built.
-- **Style from properties:** what is known about listener, topic and occasion becomes values on a few scales, and rated example passages near these values reach the writer ([0034](decisions/0034-style-from-properties-of-listener-and-occasion.md), [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66)). Proposed, not built. Until then an episode gets one of the style files in `podcast/styles/`. How a user builds such a profile by correcting samples, what is stored and in which steps it is built: [style-profile.md](style-profile.md), a design that waits for approval.
+- **Style from properties:** what is known about listener, topic and occasion becomes values on a few scales, and rated example passages near these values reach the writer ([0034](decisions/0034-style-from-properties-of-listener-and-occasion.md), [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66)). The decision is proposed. The first four build steps of [style-profile.md](style-profile.md) are built: the records, a library of ten profiles of which two can make an episode, and the choice of a profile for a wish. The choice has not run with a real model and does not reach an episode yet, which still takes its style from a setting.
 - **Feedback after listening:** too long, too simple or more of this, with one tap. It goes into the private profile and shapes the next episode. Fits M4, once there is a player.
 - **Very recent news:** reports from the last few hours, possibly including posts from X. Likely costs more, because of access to X and more frequent updates. To be checked first.
 - **More users:** every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
@@ -74,7 +74,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 | How editorial teams work, and what we take from it | [editorial work](editorial-work.md) |
 | Which news sites can be used | [sources](sources.md) |
 | Cost per episode, assumptions and measured values | [costs](costs.md) |
-| How a user gets their own style: from a wish to a style profile (design, proposed) | [style profile](style-profile.md) |
+| How a wish gets its way of telling: the library, the listener's profile, the build steps and what is built | [style profile](style-profile.md) |
 | How it is built, today and on Google Cloud | [architecture](architecture.md) |
 | Key decisions and their reasons | [docs/decisions](decisions/README.md) |
 | Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
