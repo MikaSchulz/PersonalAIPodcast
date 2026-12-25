@@ -14,7 +14,13 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 | **Who does what** | The human decides and accepts. Claude plans, builds, tests and reviews. |
 | **Done when** | All milestones are accepted and a three-episode series has been produced without manual work. |
 
-**Out of scope:** publishing to other listeners, multiple user accounts, an app store app.
+**How episodes reach the listener:** they are stored in a private bucket and played in our own app, see [decision 0006](decisions/0006-episodes-in-a-private-bucket.md).
+
+**Out of scope for now:** publishing to other listeners, multiple user accounts, an app store release.
+
+**Open:** whether the app stays a web app or is also installed on the iPhone through Xcode. Settled before M4 starts; M1 to M3 do not depend on it.
+
+**Possible later:** more users. Every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
 ## Milestones
 
@@ -26,8 +32,8 @@ The order settles the biggest uncertainty first: whether the content is actually
 | **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics convince, and ten spot-checked claims per script are backed by sources |
 | **M2 Voice** | Finished audio episodes | a full episode has been listened to and sounds right |
 | **M3 Series** | Episodes that build on earlier ones | three episodes of a series repeat nothing needlessly and each adds something new |
-| **M4 Web app** | Request episodes, manage series and feeds, switch voice and model | an episode has been created entirely on a phone |
-| **M5 Delivery and schedule** | Private podcast feed, the daily episode as one series among many | new episodes appear in the podcast app on their own for seven days |
+| **M4 App** | Request and play episodes, manage series and feeds, switch voice and model | an episode has been created and listened to entirely on a phone, including with the screen locked |
+| **M5 Schedule** | Series produce new episodes on a schedule, the daily episode is one of them | new episodes appear in the app on their own for seven days |
 | **M6 Template** | Way of working separated from the podcast and reusable | a second, small project has been started with it |
 
 Only the current and the next milestone are broken down into tasks. Later ones are broken down when their turn comes, because much will become clearer by then.
