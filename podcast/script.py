@@ -21,10 +21,9 @@ OPENING, CLOSING, BRIEFS = "opening", "closing", "briefs"
 FORMS = (OPENING, "story", "explanation", "example", "question", "comparison", "objection", BRIEFS, CLOSING)
 
 MIN_KEY_POINTS, MAX_KEY_POINTS = 2, 4
-TOLERANCE = 0.1  # how far the length may be off
-# In both measured runs the writer delivered 82 to 83% of the length it was asked for, section by section.
-# It is asked for more, so that it lands near the length that was ordered.
-ASK_FOR = 1.15
+# How far the length may be off. A script that says everything in less is fine: filling it up is worse than
+# ending early. In both measured runs the writer delivered 82 to 83% of the length.
+TOO_LONG, TOO_SHORT = 0.1, 0.3
 # Without this, "not given" is read as "knows nothing", and the episode explains everything.
 NO_PRIOR_KNOWLEDGE = "not given. Assume an informed adult who follows the news and knows its common terms"
 CHARACTERS_PER_WORD = 6.3  # spoken German including the space, assumed
@@ -57,7 +56,7 @@ def write(order: dict, dossier: dict, storyboard: str, claude: AI, model: str, t
     answer = claude.ask(
         "write",
         model,
-        _instructions(round(target * ASK_FOR / 100) * 100),
+        _instructions(target),
         prompt,
         _max_written(order),
         schema=SCRIPT_SCHEMA,
@@ -85,7 +84,8 @@ def write(order: dict, dossier: dict, storyboard: str, claude: AI, model: str, t
 
 
 def length_is_off(script: dict) -> bool:
-    return abs(script["characters"] - script["target_characters"]) > TOLERANCE * script["target_characters"]
+    target = script["target_characters"]
+    return not (1 - TOO_SHORT) * target <= script["characters"] <= (1 + TOO_LONG) * target
 
 
 def findings(script: dict) -> list[str]:
@@ -96,8 +96,8 @@ def findings(script: dict) -> list[str]:
         found[-1] = (  # the last gap is the length
             f"The script has {current:,} characters instead of {target:,}. Make it about "
             f"{abs(target - current):,} characters {'shorter' if current > target else 'longer'}. Shorten where "
-            "the listener would miss least. Lengthen by telling a scene more fully or with a claim that is not "
-            "used yet, never with repetition."
+            "the listener would miss least. Lengthen only with a claim that is not "
+            "used yet or with assessment the claims carry, never with repetition."
         )
     return found
 
@@ -152,10 +152,10 @@ def repair(
         "The script exists already. An editor who does not know how it came about, and a program, marked this:\n"
         f"{bullets(marked)}\n\n"
         "Rewrite the sections concerned, each as a whole, so that the conversation still joins: every question "
-        "gets its answer, nobody is mentioned who was not introduced, and the hosts still take turns. "
+        "gets its answer and nobody is mentioned who was not introduced. Keep the way the section is delivered. "
         "For a marked statement: say it as the claim has it, weaken it, name who says it, or leave it out and "
-        "tell something else from the claims instead. Keep what is lively and was not marked: scenes, examples "
-        "and exchanges stay. Keep the length of a section unless the length is marked. "
+        "tell something else from the claims instead. Leave alone what was not marked, and add no reactions, "
+        "confirmations or repetitions. A section may get shorter, and gets longer only if the length is marked. "
         "Where a program counted a habit of speech: delete or simplify, and put no other flourish in its place. "
         "Return only the sections you change, complete and with their number, and do not add or remove "
         "sections. Return a key point only if it is marked, with its number, otherwise leave `key_points` empty."
@@ -285,7 +285,7 @@ def briefing(order: dict, dossier: dict, today: date) -> str:
     questions = [f"{entry['question']} {entry['answer']} ({', '.join(entry['claims'])})" for entry in answered]
     contradictions = [f"{', '.join(entry['claims'])}: {entry['note']}" for entry in dossier["contradictions"]]
     return (
-        f"Today is {today}. The research is from {dossier['researched']}.\n\n{wish(order)}\n"
+        f"<day>{_day(dossier, today)}</day>\nThe research is from {dossier['researched']}.\n\n{wish(order)}\n"
         f"<format>{order['format']}</format>\n<tone>{order['tone']}</tone>\n"
         f"<language_style>{order['language_style']}</language_style>\n\n"
         f"<listener>\nprior knowledge: {order.get('prior_knowledge') or NO_PRIOR_KNOWLEDGE}\n"
@@ -297,6 +297,17 @@ def briefing(order: dict, dossier: dict, today: date) -> str:
         f"<contradictions>\n{bullets(contradictions)}\n</contradictions>\n"
         f"<not_found>\n{bullets(still_open + dossier['missing'])}\n</not_found>"
     )
+
+
+def _day(dossier: dict, today: date) -> str:
+    """The day the episode is made for, with its weekday, and whether days can be told from it."""
+    current = dossier.get("basis") != planning.KNOWLEDGE
+    kind = (
+        "It is about current events and is heard on this day or shortly after."
+        if current
+        else "It is not tied to a day and may be heard much later."
+    )
+    return f"The episode is made for {today:%A}, {today}. {kind}"
 
 
 def usable_claims(dossier: dict) -> list[dict]:

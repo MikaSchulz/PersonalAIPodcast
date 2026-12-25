@@ -10,6 +10,8 @@ Whether an episode really grips and sticks, only a human can say. The criteria b
 
 **The listener comes first.** The storyboard begins by writing down what this listener knows and at what level the hosts talk, and lists the few things that need an explanation. Everything else is used without one. Without details about the listener, an informed adult who follows the news is assumed. Unless the order asks for something else, the tone is serious and calm. Talking down to the listener is the most serious weakness the final edit can name: explaining what they know, a host who plays ignorant, a cute comparison, a quip in a serious episode. The first real script of the new steps had exactly this weakness.
 
+**How it is told.** News and everything serious is told in connected blocks: the news first, sentences that link facts, everything said once, one attribution per thought, an exchange only where a question is really open, an ending on what is open. A lighter subject may be a conversation. The storyboard decides this per section. The length is an upper mark: ending early is right, filling up is wrong. An episode about current events tells days as people say them ("am Mittwoch", "gestern"), counted from the day it is made for.
+
 **No effect is asked for.** The instructions do not tell the writer to sound gripping or vivid. They say what the hosts do: say the concrete thing, say what is at stake, take a position, leave open what is open. The storyboard decides how each host reads the material and where they differ. A program counts habits of speech, such as lines that begin by agreeing, and the writer removes them in sections that are repaired anyway.
 
 | Criterion | Met when |
@@ -22,7 +24,7 @@ Whether an episode really grips and sticks, only a human can say. The criteria b
 | **Closing question** | the episode ends with a question about a key point, a short pause to think, then the answer. This can be the point's one return |
 | **No filler** | apart from that, no statement appears twice, and no section could be cut without losing something |
 | **Variety** | sections differ in how they work, for example story, question, comparison, objection |
-| **Part of the audience** | the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading. They are two different people: the second one also doubts, draws conclusions and tells facts, and does not only ask |
+| **Part of the audience** | it sounds spoken to someone, not read out. Where a section is a conversation: the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading. They are two different people: the second one also doubts, draws conclusions and tells facts, and does not only ask |
 | **Made for the ear** | a person, office or organisation is named only if the listener knows the name or needs it again, otherwise the role is enough. No section piles up names or figures |
 | **Tact** | where people died or were hurt, there is no joke and no example that makes it look small. An example that shows a scale or how something works is fine there too |
 

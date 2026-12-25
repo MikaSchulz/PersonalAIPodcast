@@ -12,14 +12,15 @@ Decide:
 - **sections**: about {sections} of them, in an order in which each one makes the listener want the next. For each:
   - `title`: a few German words
   - `form`: the first is `opening`, the last is `closing`. In between `story`, `explanation`, `example`, `question`, `comparison` or `objection`, never the same twice in a row
+  - `delivery`: `blocks` or `conversation`. In `blocks` one host tells a connected part and the other takes over with the next, with at most one exchange where a question is really open. This is the way for news and for everything serious. In `conversation` the two talk with each other, which suits a lighter subject or a section that weighs two readings. Decide by the subject, section by section
   - `idea`: the one thought the listener takes from it, in one German sentence
   - `scene`: what carries the section, in German: a moment told as it happened, a real tension or contradiction in the material, the point where the two hosts differ according to `views`, a consequence followed through, or a question this listener would really ask at their level. An invented example or a comparison only where it makes something hard clearer for this listener, never for something they know. Not every section needs one: leave it empty where the facts carry themselves, and for short news. Where people died or were hurt, nothing that makes it look small
   - `key_points`: the numbers of the key points it covers, 1 for the first. Each key point gets a section where it is said in one memorable sentence, and one later section that comes back to it in a new way
   - `claims`: the numbers of the claims the writer needs for it, for example c12. Few and well chosen: the ear keeps one or two figures and names per section, not ten
-  - `characters`: how long it is. Together the sections have about {characters} characters, which is the length the listener ordered
+  - `characters`: how long it is at most. Together the sections have about {characters} characters, which is the length the listener ordered. Give a section only as much as its claims carry without repeating anything
 - **left_out**: what the research found and the episode does not use, in a few German words each. Leaving out is the most important decision here: an episode that tells everything explains nothing.
 
-The opening raises the angle with a concrete scene, a surprise or a contradiction and does not answer it. The closing asks the listener one question about a key point that makes them think, and answers it after a pause.
+The opening says the most important thing first and then what the episode looks into, the angle, without answering it. For a lighter subject it may begin with a scene or a contradiction instead. The closing asks the listener one question about a key point that makes them think, and answers it after a pause.
 
 Skip what the listener knows and start where it ends. What they gain is context and consequences: why it happened, what follows, what is disputed. Definitions are rarely it. Use their background or interests only where it really explains something.
 {overview}

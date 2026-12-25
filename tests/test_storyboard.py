@@ -72,15 +72,16 @@ def test_an_episode_on_one_topic_is_not_planned_with_short_news():
 def test_the_writer_gets_the_storyboard_as_a_plan_for_every_section():
     text = storyboard.listing(draw())
     assert "<angle>Dreh</angle>" in text and "1. Punkt 1 (c1)" in text and "- Nebensache" in text
-    assert '<section number="2" form="explanation" characters="5,500" key_points="1, 2" claims="c1">' in text
+    assert '<section number="2" form="explanation" delivery="blocks" characters="5,500" key_points="1, 2" ' in text
     assert "idea: Gedanke\nscene: Szene" in text
 
 
-def test_the_writer_can_be_asked_for_longer_sections_than_planned():
-    board = {"angle": "Dreh", "left_out": [], **boarded()}
-    board["sections"][0]["characters"] = 1_000
-    assert 'characters="1,150"' in storyboard.listing(board, 1.15)
-    assert 'characters="1,000"' in storyboard.listing(board)
+def test_the_writer_is_told_how_each_section_is_delivered():
+    board = boarded()
+    board["sections"][1]["delivery"] = "conversation"
+    told = storyboard.listing(board)
+    assert 'number="1" form="opening" delivery="blocks"' in told
+    assert 'number="2" form="explanation" delivery="conversation"' in told
 
 
 def test_the_writer_is_told_who_listens_and_what_alone_needs_explaining():

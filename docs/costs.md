@@ -63,23 +63,23 @@ Sonnet plans, chooses, checks and writes, because everything else builds on that
 | Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
 | Check the material, find contradictions, ask and answer questions | Sonnet 5.6 | 12,000 | 4,000 | $0.064 |
 | Storyboard: angle, order, one idea per section | Sonnet 5.6 | 14,500 | 7,000 | $0.099 |
-| Write the script | Sonnet 5.6 | 19,000 | 15,500 | $0.193 |
+| Write the script | Sonnet 5.6 | 19,000 | 13,600 | $0.174 |
 | Final edit: marks unsupported statements, gives advice | Sonnet 5.6 | 24,000 | 13,700 | $0.185 |
 | Repair what was marked | Sonnet 5.6 | 29,000 | 8,500 | $0.143 |
 | Check the repaired sections | Sonnet 5.6 | 24,000 | 5,300 | $0.101 |
-| **Total with current sources** | | | | **about $0.97** |
+| **Total with current sources** | | | | **about $0.95** |
 
 What the episode is based on decides how much is searched and read. If the model writes down what it knows, that costs $0.062.
 
-| Based on | Searches | Pages | Own knowledge | 15 minutes | with one extra round | 10 minutes | 12 minutes |
+| Based on | Searches | Pages | Own knowledge | 15 minutes | with one extra round | 10 minutes | 8 minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Current sources | 5 | 15 | no | **$0.97** | $1.08 | $0.73 | $0.82 |
-| Both | 3 | 10 | yes | **$0.98** | $1.09 | $0.74 | $0.83 |
-| Own knowledge | 2 | 5 | yes | **$0.95** | $1.06 | $0.71 | $0.80 |
+| Current sources | 5 | 15 | no | **$0.95** | $1.06 | $0.71 | $0.62 |
+| Both | 3 | 10 | yes | **$0.96** | $1.07 | $0.72 | $0.63 |
+| Own knowledge | 2 | 5 | yes | **$0.93** | $1.04 | $0.69 | $0.60 |
 
-**What the limit of $1.00 allows:** an order whose estimate is above the limit is refused, so the longest episode is now 15 minutes. An extra research round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. For 15 minutes that is the case only if the research so far cost clearly less than estimated, about $0.16 instead of $0.25, so an extra round will rarely start. Whether to raise the limit, keep episodes short or save further ([#61](https://github.com/MikaSchulz/PersonalAIPodcast/issues/61)) is the owner's decision.
+**What the limit of $1.00 allows:** an order whose estimate is above the limit is refused, so the longest episode is now 16 minutes. An extra research round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. For 15 minutes that is the case only if the research so far cost clearly less than estimated, about $0.18 instead of $0.25, so an extra round will rarely start. Whether to raise the limit, keep episodes short or save further ([#61](https://github.com/MikaSchulz/PersonalAIPodcast/issues/61)) is the owner's decision.
 
-Daily episodes of 15 minutes come to about $29 per month. The program scales the steps from the storyboard on with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.05. Planning includes the titles from [open feeds](sources.md), up to 350 lines, which add about 3 cents.
+Daily episodes of 15 minutes come to about $28 per month, of 8 minutes to about $19. The program scales the steps from the storyboard on with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.05. Planning includes the titles from [open feeds](sources.md), up to 350 lines, which add about 3 cents.
 
 **Corrected on 25 December 2026, when the loop was built:** the design estimated $0.49 for a timeless topic and $0.09 per extra round. Both were too low, because the design had left out part of the work: choosing the pages in an extra round, and searching and choosing for a timeless topic. A timeless topic is therefore hardly cheaper, but needs far fewer pages.
 
@@ -91,7 +91,7 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **Feeds instead of searches** would save a cent per search. They only help with current topics and cover only a limited set of sites, so they stay an addition.
 
-**The length is part of the repair.** A script that is more than 10% too short or too long is not corrected in a call of its own any more. The repair after the final edit brings it to its length together with everything else that was marked. The storyboard gives every section its length, so that the first draft comes closer.
+**The length is part of the repair.** A script that is more than 10% too long or more than 30% too short is not corrected in a call of its own any more. The repair after the final edit brings it to its length together with everything else that was marked. The storyboard gives every section its length, so that the first draft comes closer.
 
 **What writing can cost at most:** the answer may use up to 20,000 tokens for 15 minutes, including the thinking, so $0.20 plus about 3 cents for reading.
 
@@ -154,7 +154,7 @@ From real runs in M1.
 
 **What was changed because of it** ([0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md)): the length is part of the repair, the final edit only marks, the last check only compares the repaired sections, and the research goes back once at most. The estimate above uses the measured token counts where the step stayed the same. The storyboard, the shorter final edit and the shorter last check were measured in the run after it.
 
-**The run with the new order of steps** cost $0.675 for the script steps instead of $0.844, and $1.11 with the same research. The estimate above now uses its token counts. Two things it showed about the length: the writer delivered 83% of the length again, as in the run before, section by section, and because up to 20% were allowed, nobody asked for more. So the writer is now asked for 15% more than ordered, and the repair brings a script to its length if it is more than 10% off. Both make the script steps a little dearer than measured, which is in the estimate (write 15,500 tokens instead of 13,580, repair 8,500 instead of 5,887). Whether it lands at the length is not measured yet.
+**The run with the new order of steps** cost $0.675 for the script steps instead of $0.844, and $1.11 with the same research. The estimate above now uses its token counts. About the length it showed: the writer delivered 83% of the length again, section by section, and nobody asked for more. After the owner read the script and chose a denser style of telling, that is no longer treated as a fault: the length is an upper mark, a script may end up to 30% early, and only one that is more than 10% too long or more than 30% too short is brought to its length by the repair. Filling up is worse than ending early.
 
 **The final edit comes first.** It can only start if its highest possible cost is still left, about $0.31 for 15 minutes. So an extra research round only starts if that amount stays free.
 

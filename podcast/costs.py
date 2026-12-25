@@ -52,7 +52,7 @@ ASSUMPTIONS = {
     "read": StepAssumption(read=14_500, written=1_600),
     "check": StepAssumption(read=12_000, written=4_000),
     "storyboard": StepAssumption(read=14_500, written=7_000, grows_with_length=True),
-    "write": StepAssumption(read=19_000, written=15_500, grows_with_length=True),
+    "write": StepAssumption(read=19_000, written=13_600, grows_with_length=True),
     "final_edit": StepAssumption(read=24_000, written=13_700, grows_with_length=True),
     "revise": StepAssumption(read=29_000, written=8_500, grows_with_length=True),
     "check_changes": StepAssumption(read=24_000, written=5_300, grows_with_length=True),

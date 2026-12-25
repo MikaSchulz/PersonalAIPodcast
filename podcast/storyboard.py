@@ -15,6 +15,7 @@ MINUTES_PER_SECTION = 1.5
 MINUTES_PER_DEEP_STORY, MAX_DEEP_STORIES = 5, 4
 MINUTES_PER_BRIEF, MIN_BRIEFS, MAX_BRIEFS = 3, 2, 6
 BRIEF_CHARACTERS = 350  # about 20 seconds
+DELIVERIES = ("blocks", "conversation")
 
 SCHEMA = object_of(
     listener=TEXT,
@@ -26,6 +27,7 @@ SCHEMA = object_of(
         object_of(
             title=TEXT,
             form=one_of(*script.FORMS),
+            delivery=one_of(*DELIVERIES),
             idea=TEXT,
             scene=TEXT,
             key_points=list_of({"type": "integer"}),
@@ -96,14 +98,15 @@ def max_written(length_minutes: float) -> int:
     return round(6_000 + 200 * length_minutes)
 
 
-def listing(board: dict, stretch: float = 1.0) -> str:
-    """The storyboard for the writer. `stretch` asks for longer sections than planned."""
+def listing(board: dict) -> str:
+    """The storyboard for the writer."""
     points = "\n".join(
         f"{number}. {point['text']} ({', '.join(point['claims'])})"
         for number, point in enumerate(board["key_points"], 1)
     )
     sections = "\n".join(
-        f'<section number="{number}" form="{section["form"]}" characters="{_stretched(section, stretch)}" '
+        f'<section number="{number}" form="{section["form"]}" delivery="{section.get("delivery", DELIVERIES[0])}" '
+        f'characters="{section["characters"]:,}" '
         f'key_points="{", ".join(map(str, section["key_points"]))}" claims="{", ".join(section["claims"])}">\n'
         f"{section['title']}\nidea: {section['idea']}\nscene: {section['scene'] or 'none'}\n</section>"
         for number, section in enumerate(board["sections"], 1)
@@ -119,7 +122,3 @@ def listing(board: dict, stretch: float = 1.0) -> str:
 
 def describe(board: dict) -> str:
     return f"Storyboard: {len(board['sections'])} sections, {len(board['key_points'])} key points"
-
-
-def _stretched(section: dict, stretch: float) -> str:
-    return f"{round(section['characters'] * stretch, -1):,.0f}"

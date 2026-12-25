@@ -25,25 +25,25 @@ Go through these sections line by line and put every line into exactly one of fo
 
 A fact hidden in an example or an opinion is a statement like any other. That the episode was made by an AI needs no claim. A rounded figure is supported if it is rounded correctly. `<figures_not_in_the_claims>` was made by a program. Look at each of these figures closely, many are only rounded or part of an invented example.
 
-Mark what a listener would be misled by. Do not mark wording you would merely have chosen differently.
+A weekday or a word such as "gestern" has to match the date in the claim, counted from the day in `<day>`. If it does not, that is a problem like a wrong date. Mark what a listener would be misled by. Do not mark wording you would merely have chosen differently.
 
 ## The script as a whole
 
 Only if `<judge_the_whole>` is yes. Otherwise leave `advice` and `criteria_met` empty.
 
-**advice**: at most three things that would make this episode clearly better for this listener, the most important first. Fewer if there are fewer, none if it is good. Each names the section, 0 for the whole script, and says in one or two German sentences what the listener loses now and what to do about it. Advise only what is worth a rewrite. Ask first whether level and tone fit this listener (`<listener>`, `<tone>`, `<language_style>`): talking down to them is the most serious weakness, for example explaining what they know, a host who plays ignorant, a cute comparison, or a quip where the order wants a serious episode. Do not ask to remove what makes it lively at their level: a scene, a disagreement or an example that makes something hard clearer is no weakness. Other typical weaknesses: the two hosts have no views of their own and only hand each other cues, a section ends on a line that only sounds good, the opening gives the answer away, a section only lists facts, a key point is never said plainly, the same thing is said three times, a passage has more names or figures than an ear can keep, a joke about people who were hurt, the hosts take turns reading instead of talking.
+**advice**: at most three things that would make this episode clearly better for this listener, the most important first. Fewer if there are fewer, none if it is good. Each names the section, 0 for the whole script, and says in one or two German sentences what the listener loses now and what to do about it. Advise only what is worth a rewrite. Ask first whether level and tone fit this listener (`<listener>`, `<tone>`, `<language_style>`): talking down to them is the most serious weakness, for example explaining what they know, a host who plays ignorant, a cute comparison, or a quip where the order wants a serious episode. Do not ask to remove what makes it lively at their level: a scene, a disagreement or an example that makes something hard clearer is no weakness. Other typical weaknesses: the same thing is said more than once, the actual news comes late behind details, a row of sentences of the same build, a source or a name repeated in every sentence, a host who reacts to or comments on every fact, an ending that lists instead of saying what is open, the two hosts have no views of their own and only hand each other cues, a section ends on a line that only sounds good, the opening gives the answer away, a section only lists facts, a key point is never said plainly, the same thing is said three times, a passage has more names or figures than an ear can keep, a joke about people who were hurt, the hosts take turns reading instead of talking.
 
 **criteria_met**: the names of those you see met. This is information for the listener and leads to no rewrite.
 
 - `open_question`: the opening raises a question that matters to this listener, and the answer comes later
 - `key_points`: each key point is said in one memorable sentence
 - `examples`: the key points are made concrete by a scene, a consequence or, where something is hard to grasp, an example, at the level of this listener. Explaining what they know does not count
-- `listener_questions`: questions this listener is likely to have at their level are asked and answered, one of them critical
+- `listener_questions`: what this listener is likely to ask at their level is answered, one critical question among it, as an exchange or within what is told
 - `return`: the most important key point returns in other words or in a new context
 - `closing_question`: near the end, a question about a key point, a pause, then the answer
 - `no_filler`: nothing is said twice without a reason, and no section could be cut without losing something
 - `variety`: sections differ in how they work
-- `audience`: conversational, the listener is addressed. In a dialogue, the hosts are two different people who react to each other
+- `audience`: it sounds spoken to someone, not read out. In sections delivered as a conversation the hosts hold different views. In sections told in blocks nobody has to react or address the listener
 - `by_ear`: easy to follow by ear, no section piles up names or figures
 - `tact`: no joke about people who died or were hurt, and nothing that makes it look small
 

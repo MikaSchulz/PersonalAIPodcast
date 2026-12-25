@@ -78,10 +78,23 @@ Not built, each needs a decision and a real run:
 - **A stronger model for writing only**: Opus 5.6 at $4 and $20 per million tokens doubles the writing step from about $0.19 to about $0.39, which puts 15 minutes at about $1.16, above the limit. For the storyboard only it adds about $0.10.
 - **Lines the owner marks as bad** become our own collection of examples over time.
 
+## Added: news is told in blocks
+
+The owner read four versions of one section and liked none: still as if talking to someone slow, and the speakers change after every sentence or two, which does not suit serious subjects. The model named was a short television news bulletin. Two more versions in that style followed, and the one with connected blocks and a single exchange was chosen, with five faults still to mend: it said things more than once, the actual news came late behind details, every sentence had the same build, every sentence named its source, and it ended on a list.
+
+- Every section has a delivery, decided in the storyboard by the subject. In `blocks`, one host tells a connected part and the other takes over with the next, for example the assessment. Nobody reacts to a fact. At most one exchange, where a question is really open, with an answer that adds something. In `conversation`, the hosts talk with each other and hold their views. News and everything serious is told in blocks.
+- The craft for both: the news first, sentences that link facts, everything said once, one attribution per thought, an ending on what is open.
+- The instructions that produced the old tone are gone: react, interrupt, lines from one word on, a second host who comments on everything. The repair is told not to bring them back.
+- The length is an upper mark. The writer is not asked for more than ordered, and a script may end up to 30% early.
+- Days are told as people say them. An episode about current events names its day once in the opening and then says "am Mittwoch", "gestern", "morgen", counted from the day it is made for. What is more than about a week away, and every episode that is not tied to a day, gets dates. Key points keep the full date. The final edit compares such words with the dates in the claims. A program does not check this yet.
+- The final edit knows the five faults as typical weaknesses.
+
+The style stays one of several: which delivery fits is decided per section, and [0033](0033-a-concept-per-episode-fixed-craft.md) will let the concept decide more.
+
 ## Consequences
 
 - Before the first run, the estimate for 15 minutes was $0.65 for the script steps and $0.89 for the episode. The measured values follow in the next point. Calculated cost for 15 minutes, from the measured token counts of the first complete run where a step stayed the same: storyboard $0.08, write $0.18, check $0.14, repair $0.16, check of the repair $0.09, together about $0.65 instead of $0.84. With the research as estimated without an extra round ($0.25), an episode costs about $0.89, and about $1.01 with one. The run that was measured cost $1.28 with two. These are estimates until a run is measured ([costs](../costs.md)).
-- The first run with this order of steps measured $0.675 for the script steps. With its token counts, and with the writer asked for 15% more because it wrote 83% of the length twice, the estimate for 15 minutes is $0.97. With the limit of $1.00, the longest episode is 15 minutes, and an extra research round only fits if the research was clearly cheaper than estimated. Whether the limit rises or episodes stay short is the owner's decision. A lower thinking effort and the prompt cache could save more ([#61](https://github.com/MikaSchulz/PersonalAIPodcast/issues/61)).
+- The first run with this order of steps measured $0.675 for the script steps. With its token counts, the estimate for 15 minutes is $0.95 and for 8 minutes $0.62. With the limit of $1.00, the longest episode is 16 minutes, and an extra research round only fits if the research was clearly cheaper than estimated. Whether the limit rises or episodes stay short is the owner's decision. A lower thinking effort and the prompt cache could save more ([#61](https://github.com/MikaSchulz/PersonalAIPodcast/issues/61)).
 - The check lets more through: background from the model's knowledge can be wrong. It is limited to timeless explanations, and episodes say that an AI made them.
 - Fewer rewrites mean that a weak draft stays weaker than before. The storyboard has to carry more.
 - The storyboard is not shown to the listener. Showing the choice of stories in the plan already is [#60](https://github.com/MikaSchulz/PersonalAIPodcast/issues/60).

@@ -154,7 +154,7 @@ def _write(
     def write(results: dict) -> dict:
         material.require_enough(usable)
         print("Writing the script ...")
-        board = storyboard.listing(results["storyboard"], script.ASK_FOR)
+        board = storyboard.listing(results["storyboard"])
         return script.write(for_writing(), usable, board, claude, models["write"], today, target)
 
     draft = run_steps(store, episode_id, {"storyboard": plan, "written": write})["written"]

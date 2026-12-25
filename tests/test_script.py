@@ -60,7 +60,7 @@ def test_the_writer_knows_the_listener_and_the_wanted_length():
     _, _, system, prompt, _ = claude.calls[0]
     for part in ("prior knowledge: Beginner", "about: Carpenter", "interests: cooking", "relaxed", "dialogue"):
         assert part in prompt
-    assert "about 12,600 characters" in system and "Carpenter" not in system
+    assert "about 11,000 characters" in system and "Carpenter" not in system
 
 
 def test_sections_record_key_points_and_claims_but_no_made_up_ones():
@@ -94,7 +94,7 @@ def test_a_complete_script_has_no_gaps():
 @pytest.mark.parametrize(
     "answer, gap",
     [
-        (scripted(12_000), "12,000 characters instead of 16,500"),
+        (scripted(11_000), "10,998 characters instead of 16,500"),
         (scripted(21_000), "21,000 characters instead of 16,500"),
         (scripted(key_points=[{"text": "Nur einer", "claims": ["c1"]}]), "fewer than 2 key points"),
         (scripted(key_points=[{"text": "P", "claims": ["c1"]}] * 3), "no section covers key point k3"),
@@ -113,8 +113,8 @@ def test_what_is_visibly_wrong_is_named(answer, gap):
     assert gap in script.describe(result) and gap in script.readable(result)
 
 
-@pytest.mark.parametrize("characters, off", [(14_850, False), (14_844, True), (18_150, False), (18_156, True)])
-def test_the_length_may_be_off_by_a_tenth(characters, off):
+@pytest.mark.parametrize("characters, off", [(11_550, False), (11_544, True), (18_150, False), (18_156, True)])
+def test_a_script_may_end_early_but_not_run_long(characters, off):
     assert script.length_is_off(write(scripted(characters))) == off
 
 
@@ -249,3 +249,9 @@ def test_a_program_counts_habits_of_speech_but_one_of_each_is_fine():
 def test_an_objection_that_starts_with_ja_is_no_agreement():
     pattern = next(iter(script.HABITS.values()))[0]
     assert pattern.search("Ja. Das stimmt.") and not pattern.search("Ja, aber wer bezahlt das?")
+
+
+def test_the_writer_knows_the_day_and_whether_the_episode_is_tied_to_it():
+    assert f"is made for {TODAY:%A}, {TODAY}. It is about current events" in script.briefing(ORDER, filled(), TODAY)
+    timeless = filled() | {"basis": "knowledge"}
+    assert "It is not tied to a day" in script.briefing(ORDER, timeless, TODAY)

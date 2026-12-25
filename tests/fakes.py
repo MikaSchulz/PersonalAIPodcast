@@ -100,7 +100,14 @@ def scripted(characters=16_500, **fields):
 
 def boarded(characters=16_500, **fields):
     """An answer of the storyboard step that fits `scripted`."""
-    part = {"idea": "Gedanke", "scene": "Szene", "key_points": [1, 2], "claims": ["c1"], "characters": characters // 3}
+    part = {
+        "delivery": "blocks",
+        "idea": "Gedanke",
+        "scene": "Szene",
+        "key_points": [1, 2],
+        "claims": ["c1"],
+        "characters": characters // 3,
+    }
     sections = [{"title": "Titel", "form": form} | part for form in ("opening", "explanation", "closing")]
     key_points = [{"text": f"Punkt {number}", "claims": ["c1"]} for number in (1, 2)]
     board = {
