@@ -78,6 +78,39 @@ episode:
   max_minutes: 30
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
+  # Sites that forbid automated or AI use in words, in the comments of their robots.txt (read on
+  # 25 December 2026). The automatic check cannot understand that. Subdomains are included.
+  never_use:
+    - bbc.co.uk
+    - bbc.com
+    - bbci.co.uk
+    - dw.com
+  # Large news sites whose rules are checked before each search, which is free. Those that exclude
+  # us are left out of the paid search. A site that is missing here is still checked before reading.
+  check_first:
+    - aljazeera.com
+    - apnews.com
+    - cnn.com
+    - faz.net
+    - france24.com
+    - handelsblatt.com
+    - heise.de
+    - n-tv.de
+    - nbcnews.com
+    - npr.org
+    - nytimes.com
+    - reuters.com
+    - rnd.de
+    - spiegel.de
+    - stern.de
+    - sueddeutsche.de
+    - tagesschau.de
+    - tagesspiegel.de
+    - theguardian.com
+    - washingtonpost.com
+    - welt.de
+    - wiwo.de
+    - zeit.de
   # Why which model does what: docs/decisions/0012-stronger-model-where-it-counts.md
   models:
     find: "claude-sonnet-5-6"

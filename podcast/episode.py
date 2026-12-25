@@ -54,13 +54,14 @@ def resume(episode_id: str, config: dict) -> int:
 def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
     order, models, today = store.load(episode_id, "order"), settings["models"], date.today()
     meter = costs.CostMeter(store, episode_id, settings["limit_usd"])
-    check = OptOutCheck()
+    check = OptOutCheck(never_use=settings["never_use"])
     try:
         claude = Claude(meter)
 
         def find(results: dict) -> dict:
             print("\nLooking for sources ...")
-            return research.find(order, claude, models["find"], today, check.check_site)
+            known_sites = settings["never_use"] + settings["check_first"]
+            return research.find(order, claude, models["find"], today, check.check_site, known_sites)
 
         def read(results: dict) -> dict:
             print("Reading the pages one by one ...")

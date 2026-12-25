@@ -100,6 +100,6 @@ It is **done** when all criteria are met, the checks are green, the documentatio
 | Costs run away | Limit per episode, credit without auto-reload, visible usage |
 | A provider changes prices or disappears | Voice, AI and delivery behind stable interfaces |
 | Stored third-party content infringes copyright | Guardrails in decision 0009; legal check before sharing with others |
-| Many news sites exclude automated use | Measure in M1 how many sources drop out, name gaps in the episode |
+| Many news sites exclude automated use | Leave them out before the paid search and prefer open sites, see [which sites can be used](sources.md). Name gaps in the episode |
 | Paywalls block full articles | Prefer free sources, name gaps openly in the episode |
 | More process than podcast | Each milestone retrospective drops what did not help |

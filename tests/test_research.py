@@ -48,7 +48,7 @@ def links(count=4, **fields):
     pages = [
         {"url": f"https://s{n}.org/a", "angle": "costs", "from": "search", "published": None} for n in range(count)
     ]
-    return {"pages": pages, "missing": [], "failed_feeds": [], **fields}
+    return {"pages": pages, "missing": [], "failed_feeds": [], "excluded_sites": [], **fields}
 
 
 def allow(url):
@@ -67,7 +67,7 @@ def test_sources_come_from_own_feeds_and_from_web_search():
     picked = [{"url": u, "angle": "a"} for u in ("https://feed.example.org/2", "https://found.org", "https://made-up.org")]
     claude = FakeClaude(find=Answer("x", {"pages": picked, "missing": ["critics"]}, found=("https://found.org",)))
 
-    result = research.find(order(feeds=[FEED, "https://down.org"]), claude, "finder", TODAY, allow, feed_server)
+    result = research.find(order(feeds=[FEED, "https://down.org"]), claude, "finder", TODAY, allow, [], feed_server)
 
     assert [(p["url"], p["from"], p["published"]) for p in result["pages"]] == [
         ("https://feed.example.org/2", "feed", "2026-12-24"),
@@ -86,20 +86,35 @@ def test_entries_of_sites_that_exclude_us_never_reach_the_paid_search():
     def check_site(url):
         return optout.Result(optout.OPTED_OUT if url.endswith("/2") else optout.ALLOWED, url)
 
-    research.find(order(feeds=[FEED]), claude, "finder", TODAY, check_site, feed_server)
+    research.find(order(feeds=[FEED]), claude, "finder", TODAY, check_site, [], feed_server)
     assert "Older" in claude.calls[0][3] and "Newer" not in claude.calls[0][3]
 
     result = research.find(
-        order(feeds=[FEED]), claude, "finder", TODAY, lambda url: optout.Result(optout.OPTED_OUT, url), feed_server
+        order(feeds=[FEED]), claude, "finder", TODAY, lambda url: optout.Result(optout.OPTED_OUT, url), [], feed_server
     )
     assert "opts out" in result["failed_feeds"][0]["detail"]
+
+
+def test_sites_that_exclude_us_are_left_out_of_the_search():
+    claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}))
+    status = {"https://www.no.org/": optout.OPTED_OUT, "https://www.unclear.org/": optout.UNCLEAR}
+
+    def check_site(url):
+        return optout.Result(status.get(url, optout.ALLOWED), url)
+
+    result = research.find(order(), claude, "finder", TODAY, check_site, ["no.org", "yes.org", "unclear.org"])
+    assert claude.calls[0][4][0].definition["blocked_domains"] == ["no.org", "unclear.org"]
+    assert result["excluded_sites"] == ["no.org", "unclear.org"]
+
+    research.find(order(), claude, "finder", TODAY, check_site, ["yes.org"])
+    assert "blocked_domains" not in claude.calls[1][4][0].definition
 
 
 def test_nothing_personal_is_used_for_research():
     personal = {"about": "PERSONAL", "prior_knowledge": "PERSONAL", "interests": ["PERSONAL"]}
     claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
 
-    research.find(order(**personal), claude, "finder", TODAY, allow)
+    research.find(order(**personal), claude, "finder", TODAY, allow, [])
     read(claude, **personal)
 
     assert "PERSONAL" not in str(claude.calls)
@@ -236,7 +251,7 @@ def test_contradictions_need_known_claims_from_different_sources():
 
 def test_prompts_are_complete():
     claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
-    research.find(order(), claude, "finder", TODAY, allow)
+    research.find(order(), claude, "finder", TODAY, allow, [])
     research.compare(order(), read(claude), claude, "comparer")
     systems = {call[0]: call[2] for call in claude.calls}
     assert set(systems) == {"find", "read", "compare"}

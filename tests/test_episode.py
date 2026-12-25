@@ -14,7 +14,8 @@ from podcast.optout import OptOutCheck
 REPO = Path(__file__).resolve().parent.parent
 
 
-DOSSIER = {"sources": [], "claims": [], "contradictions": [], "skipped": [], "missing": [], "failed_feeds": []}
+DOSSIER = {"sources": [], "claims": [], "contradictions": [], "skipped": []}
+DOSSIER |= {"missing": [], "failed_feeds": [], "excluded_sites": []}
 
 
 @pytest.fixture(autouse=True)

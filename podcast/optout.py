@@ -35,16 +35,17 @@ class Result:
 class OptOutCheck:
     """Remembers the rules of each site, so they are fetched once per run."""
 
-    def __init__(self, fetch=web.fetch):
+    def __init__(self, fetch=web.fetch, never_use: list[str] = ()):
         self._fetch = fetch
+        self._never_use = tuple(never_use)
         self._files: dict[str, web.Response | web.WebError] = {}
 
     def check(self, url: str) -> Result:
         try:
             for _ in range(web.MAX_REDIRECTS + 1):
                 # A redirect can lead to another site, so every stop is checked.
-                if not self._robots_allow(url):
-                    return Result(OPTED_OUT, url, "robots.txt")
+                if not self._site_allows(url):
+                    return Result(OPTED_OUT, url, "robots.txt or terms")
                 reserved = self._reserved_by_file(url)
                 page = self._fetch(url)
                 if not page.redirect:
@@ -57,14 +58,18 @@ class OptOutCheck:
     def check_site(self, url: str) -> Result:
         """Only looks at the rule files, not at the page. Quick, for sorting out many addresses."""
         try:
-            if not self._robots_allow(url):
-                return Result(OPTED_OUT, url, "robots.txt")
+            if not self._site_allows(url):
+                return Result(OPTED_OUT, url, "robots.txt or terms")
             self._reserved_by_file(url)  # not final, the page itself can still say otherwise
             return Result(ALLOWED, url)
         except web.WebError as exc:
             return Result(UNCLEAR, url, str(exc))
 
-    def _robots_allow(self, url: str) -> bool:
+    def _site_allows(self, url: str) -> bool:
+        """Also says no to sites that exclude us in words, which the rules for bots do not show."""
+        host = (urlsplit(url).hostname or "").rstrip(".")
+        if any(host == domain or host.endswith(f".{domain}") for domain in self._never_use):
+            return False
         text = self._site_file(url, "/robots.txt")
         if text is None or _is_web_page(text):
             return True

@@ -7,6 +7,7 @@ because search queries leave our hands. Rules: docs/decisions/0008, 0009 and 001
 
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -25,8 +26,15 @@ MAX_CLAIM_LENGTH = 500
 
 # The basic versions of both tools. The newer ones run extra code at Anthropic to filter results.
 # Nobody knows the length of search results in advance, so 10,000 tokens is a generous guess.
-SEARCH = ServerTool({"type": "web_search_20250305", "name": "web_search"}, 5, 10_000, is_search=True)
+SEARCH_TOKENS = 10_000
 PAGE_TOKENS = 12_000
+
+
+def _search_without(domains: list[str]) -> ServerTool:
+    definition = {"type": "web_search_20250305", "name": "web_search"}
+    if domains:
+        definition["blocked_domains"] = domains
+    return ServerTool(definition, max_uses=5, max_tokens_per_use=SEARCH_TOKENS, is_search=True)
 
 
 def _fetch_only(url: str) -> ServerTool:
@@ -75,6 +83,7 @@ def find(
     model: str,
     today: date,
     check_site: Callable[[str], optout.Result],
+    check_first: list[str],
     fetch=web.fetch,
 ) -> dict:
     """Returns candidates for reading, most important first."""
@@ -83,10 +92,13 @@ def find(
         order["feeds"], fetch, allowed=lambda url: check_site(url).status == optout.ALLOWED
     )
     listed = "\n".join(f"- {e['title']} ({e['published'] or 'no date'}) {e['url']}" for e in entries)
+    # The rules come from different sites, so asking for them at the same time bothers nobody.
+    with ThreadPoolExecutor(8) as pool:
+        results = pool.map(check_site, [f"https://www.{domain}/" for domain in check_first])
+        excluded = [domain for domain, result in zip(check_first, results) if result.status != optout.ALLOWED]
     prompt = f"Today is {today}.\n\n{_wish(order)}\n\n<feed_entries>\n{listed or 'none'}\n</feed_entries>"
-    answer = claude.ask(
-        "find", model, _prompt("find", max_pages=MAX_CANDIDATES), prompt, 6_000, (SEARCH,), schema=FIND_SCHEMA
-    )
+    system = _prompt("find", max_pages=MAX_CANDIDATES)
+    answer = claude.ask("find", model, system, prompt, 6_000, (_search_without(excluded),), schema=FIND_SCHEMA)
 
     # Addresses the model did not get from a feed or a search may be made up.
     feed_dates = {entry["url"]: entry["published"] for entry in entries}
@@ -105,6 +117,7 @@ def find(
         "pages": list(pages.values())[:MAX_CANDIDATES],
         "missing": answer.data["missing"],
         "failed_feeds": failed_feeds,
+        "excluded_sites": excluded,
     }
 
 
@@ -163,6 +176,7 @@ def read(
         "skipped": skipped,
         "missing": links["missing"],
         "failed_feeds": links["failed_feeds"],
+        "excluded_sites": links["excluded_sites"],
     }
     return dossier
 
@@ -202,6 +216,9 @@ def describe(dossier: dict) -> str:
         f"Skipped: {reasons[optout.OPTED_OUT]} opted out, {reasons[optout.UNCLEAR]} opt-out could not be checked, "
         f"{reasons[optout.UNREADABLE]} not readable",
     ]
+    if dossier["excluded_sites"]:
+        sites = ", ".join(dossier["excluded_sites"])
+        rows.append(f"Left out of the search, because they opt out or cannot be checked: {sites}")
     rows += [f"Feed not usable: {feed['url']} ({feed['detail']})" for feed in dossier["failed_feeds"]]
     rows += [f"No good page found for: {angle}" for angle in dossier["missing"]]
     return "\n".join(rows)
