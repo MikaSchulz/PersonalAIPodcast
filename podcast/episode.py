@@ -58,7 +58,9 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
     if store.load(episode_id, "order") is None:
         print(f"No episode '{episode_id}' in {store.root}.")
         return 2
-    if store.load(episode_id, "draft") is None and any(store.load(episode_id, name) for name in ("hits", "links")):
+    draft = store.load(episode_id, "draft")
+    searched = store.load(episode_id, "hits") or store.load(episode_id, "links")
+    if (draft and "headlines" not in draft) or (not draft and searched):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
     return _produce(store, episode_id, settings, assume_yes)
@@ -103,9 +105,12 @@ def _research(
 
     def draft(results: dict) -> dict:
         print("\nPlanning ...")
-        return planning.draft(
-            for_planning(), claude, models["plan"], today, lambda url: sites.check_site(url).status == optout.ALLOWED
-        )
+        open_feeds = [address for addresses in settings["open_feeds"].values() for address in addresses]
+
+        def may_read(url: str) -> bool:
+            return sites.check_site(url).status == optout.ALLOWED
+
+        return planning.draft(for_planning(), open_feeds, claude, models["plan"], today, may_read)
 
     def approve(results: dict) -> dict:
         def change(plan: dict, wanted: str) -> dict:
@@ -230,7 +235,7 @@ def summary(order: Order, lowest: float, highest: float, limit: float) -> str:
 
 
 def _confirmed() -> bool:
-    return _ask("\nPlan this episode? Planning costs about $0.02, then you see the plan. [y/N] ").lower() in ACCEPTED
+    return _ask("\nPlan this episode? Planning costs about $0.03, then you see the plan. [y/N] ").lower() in ACCEPTED
 
 
 def _ask(question: str) -> str:

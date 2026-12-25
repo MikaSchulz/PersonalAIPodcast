@@ -43,6 +43,7 @@ def planned(*terms, **fields):
         "question": "Lohnt sich das?",
         "points": ["Technik", "Kosten", "Kritik"],
         "searches": [{"terms": text, "angle": f"angle of {text}"} for text in terms or ("one",)],
+        "entries": [],
     } | fields
 
 

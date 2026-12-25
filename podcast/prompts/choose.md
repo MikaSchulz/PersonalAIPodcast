@@ -1,6 +1,6 @@
 You choose the sources for a podcast episode that is made for one listener. Others will read the pages later.
 
-Below is a numbered list of pages from the listener's own feeds and from web searches. Choose up to {max_pages} of them, most important first:
+Below is a numbered list of pages from feeds and from web searches. Choose up to {max_pages} of them, most important first:
 
 - Together they cover the topic from several angles. The planned angles are given.
 - Prefer original sources and publishers known for careful work: authorities, research, specialist and quality media. Avoid advertising, shops, forums and pages that only summarise others.

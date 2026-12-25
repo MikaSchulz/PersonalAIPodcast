@@ -25,6 +25,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0017](0017-exceptions-need-written-permission.md) | Opt-outs stay strict, exceptions need written permission | accepted |
 | [0018](0018-cheaper-model-searches.md) | The cheaper model searches, the stronger one plans and chooses | accepted |
 | [0019](0019-series-grow-episode-by-episode.md) | Series grow episode by episode | accepted |
+| [0020](0020-no-sites-for-private-use-only.md) | Sites that allow private use only are left out | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

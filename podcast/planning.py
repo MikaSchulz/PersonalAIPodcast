@@ -7,6 +7,7 @@ they leave our hands. Searches of extra rounds are shown, but not asked about. R
 
 from collections.abc import Callable
 from datetime import date
+from urllib.parse import urlsplit
 
 from podcast import costs, web
 from podcast.ai import AnswerError, Claude
@@ -17,6 +18,8 @@ OVERVIEW, DEEP = "overview", "deep"
 CURRENT, MIXED, KNOWLEDGE = costs.CURRENT, costs.MIXED, costs.KNOWLEDGE
 
 MAX_POINTS = 5
+MAX_PICKED = 30  # feed entries that go on to the choice of pages
+MAX_PER_OPEN_FEED = 4
 MAX_CHANGES = 3
 MAX_CHANGE_LENGTH = 500
 
@@ -25,6 +28,7 @@ PLAN_SCHEMA = object_of(
     basis=one_of(CURRENT, MIXED, KNOWLEDGE),
     question=TEXT,
     points=list_of(TEXT),
+    entries=list_of({"type": "integer"}),
     searches=SEARCHES,
 )
 
@@ -36,10 +40,17 @@ BASIS_NAMES = {
 }
 
 
-def draft(order: dict, claude: Claude, model: str, today: date, may_read: Callable, fetch=web.fetch) -> dict:
+def draft(
+    order: dict, open_feeds: list[str], claude: Claude, model: str, today: date, may_read: Callable, fetch=web.fetch
+) -> dict:
     """Returns a first plan, together with the feed entries it is based on."""
-    entries, failed_feeds, left_out = read_feeds(order["feeds"], fetch, allowed=may_read)
-    feeds = {"entries": entries, "failed_feeds": failed_feeds, "excluded_entries": left_out}
+    entries, failed_feeds, left_out = read_feeds(order["feeds"], fetch, may_read)
+    others = [address for address in open_feeds if address not in order["feeds"]]
+    more, failed_open, _ = read_feeds(others, fetch, may_read, MAX_PER_OPEN_FEED)
+    known = {entry["url"] for entry in entries}
+    headlines = [entry | {"from": "feed"} for entry in entries]
+    headlines += [entry | {"from": "open"} for entry in more if entry["url"] not in known]
+    feeds = {"headlines": headlines, "failed_feeds": failed_feeds + failed_open, "excluded_entries": left_out}
     return _ask(order, feeds, claude, model, today) | feeds | {"changes": 0}
 
 
@@ -55,24 +66,31 @@ def change(order: dict, plan: dict, wanted: str, claude: Claude, model: str, tod
 
 
 def _ask(order: dict, feeds: dict, claude: Claude, model: str, today: date, current: str = "") -> dict:
-    listed = bullets([f"{entry['title']} ({entry['published'] or 'no date'})" for entry in feeds["entries"]])
+    headlines = feeds["headlines"]
+    listed = "\n".join(
+        f"[{number}] {entry['title']} | {urlsplit(entry['url']).hostname} | {entry['published'] or 'no date'}"
+        f"{' | own feed' if entry['from'] == 'feed' else ''}"
+        for number, entry in enumerate(headlines, 1)
+    )
     prompt = (
         f"Today is {today}.\n\n{wish(order)}\n"
         f"<prior_knowledge>{order.get('prior_knowledge') or 'not given'}</prior_knowledge>\n"
         f"<length>{order['length_minutes']:g} minutes</length>\n\n"
-        f"<feed_entries>\n{listed}\n</feed_entries>"
+        f"<feed_entries>\n{listed or 'none'}\n</feed_entries>"
     )
     limits = {f"{basis}_searches": size.searches for basis, size in costs.RESEARCH.items()}
-    system = system_prompt("plan", max_points=MAX_POINTS, **limits)
+    system = system_prompt("plan", max_points=MAX_POINTS, max_entries=MAX_PICKED, **limits)
     answer = claude.ask(
         "plan", model, system, "\n\n".join(filter(None, (prompt, current))), 5_000, schema=PLAN_SCHEMA
     ).data
     searches = answer["searches"][: costs.RESEARCH[answer["basis"]].searches]
     if not answer["question"].strip() or not answer["points"]:
         raise AnswerError("The plan has no driving question or no points.")
-    if not searches and answer["basis"] != KNOWLEDGE:
-        raise AnswerError("The plan needs current sources, but has no searches.")
-    return answer | {"points": answer["points"][:MAX_POINTS], "searches": searches}
+    numbers = [number for number in dict.fromkeys(answer["entries"]) if 1 <= number <= len(headlines)]
+    entries = [headlines[number - 1] for number in numbers[:MAX_PICKED]]
+    if not searches and not entries and answer["basis"] != KNOWLEDGE:
+        raise AnswerError("The plan needs current sources, but has no searches and no feed entries.")
+    return answer | {"points": answer["points"][:MAX_POINTS], "searches": searches, "entries": entries}
 
 
 def describe(plan: dict) -> str:
@@ -88,4 +106,5 @@ def describe(plan: dict) -> str:
             *(f"  - {search['terms']}" for search in plan["searches"]),
         ]
         + ([] if plan["searches"] else ["  none"])
+        + [f"Fitting articles from feeds: {len(plan['entries'])}"]
     )

@@ -2,12 +2,13 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from fakes import FakeClaude, allow, checked, found, note, planned, question
 
 import main
-from podcast import costs, episode, optout
+from podcast import costs, episode, optout, planning
 from podcast.ai import AIError, AnswerError
 from podcast.costs import LimitReached
 from podcast.optout import OptOutCheck
@@ -35,6 +36,13 @@ def claude(monkeypatch):
     monkeypatch.setattr(episode, "Claude", connect)
     monkeypatch.setattr(OptOutCheck, "check_site", lambda self, url: allow(url))
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: allow(url))
+    fake.feeds, fake.entries = [], []
+
+    def read_feeds(addresses, *args):
+        fake.feeds.extend(addresses)
+        return fake.entries, [], {}
+
+    monkeypatch.setattr(planning, "read_feeds", read_feeds)
     return fake
 
 
@@ -70,7 +78,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.55 to $0.58" in output
+    assert "about $0.56 to $0.59" in output
     assert "Stops at $1.00" in output
 
 
@@ -171,7 +179,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.570" in output
+    assert "$0.120" in output and "$0.578" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -234,6 +242,15 @@ def test_a_timeless_topic_is_only_checked_with_a_few_pages(start, tmp_path, clau
     assert start(answer="y") == 0
     assert claude.steps() == ["plan", "knowledge", "search", "search", "check"]
     assert [claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]] == ["model"]
+
+
+def test_only_the_picked_entries_are_looked_at_further(start, claude, capsys):
+    claude.entries = [{"url": f"https://f{n}.org/a", "title": f"Title {n}", "published": None} for n in range(1, 4)]
+    claude.replies["plan"] = planned(entries=[2])
+    assert start(answer="y") == 0
+    assert "Title 2" in claude.prompts("choose")[0]
+    assert "Title 1" not in claude.prompts("choose")[0] and "Title 3" not in claude.prompts("choose")[0]
+    assert "(1 from own feeds, 0 from open feeds, 3 from web search)" in capsys.readouterr().out
 
 
 def test_a_mixed_topic_uses_both(start, tmp_path, claude):
@@ -347,11 +364,12 @@ def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert "No episode 'missing'" in capsys.readouterr().out
 
 
-def test_episode_from_an_older_version_is_not_continued(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("name", ["hits", "links", "draft"])
+def test_episode_from_an_older_version_is_not_continued(tmp_path, monkeypatch, capsys, name):
     folder = tmp_path / "private/episodes/old"
     folder.mkdir(parents=True)
-    for name in ("order", "links"):
-        (folder / f"{name}.json").write_text('{"topic": "x"}', encoding="utf-8")
+    for saved_name in ("order", name):
+        (folder / f"{saved_name}.json").write_text('{"topic": "x"}', encoding="utf-8")
     assert run_command(monkeypatch, "continue", "old") == 2
     assert "older version" in capsys.readouterr().out
 
@@ -388,3 +406,12 @@ def test_reading_uses_the_full_opt_out_check(start, claude, monkeypatch):
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: optout.Result(optout.OPTED_OUT, url))
     assert start(answer="y") == 1
     assert "read" not in claude.steps()
+
+
+def test_open_feeds_come_from_the_settings_and_none_is_known_to_exclude_us(start, claude):
+    start(answer="y")
+    settings = main.load_config(str(REPO / "config.yaml"))["episode"]
+    closed = settings["never_use"] + settings["check_first"]
+    hosts = [urlsplit(address).hostname for address in claude.feeds]
+    assert len(hosts) == len(set(hosts)) > 20
+    assert not [host for host in hosts if any(host == site or host.endswith(f".{site}") for site in closed)]
