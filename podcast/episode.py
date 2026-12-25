@@ -58,7 +58,8 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
     if store.load(episode_id, "order") is None:
         print(f"No episode '{episode_id}' in {store.root}.")
         return 2
-    if store.load(episode_id, "draft") is None and any(store.load(episode_id, name) for name in ("hits", "links")):
+    draft = store.load(episode_id, "draft")
+    if (draft and "headlines" not in draft) or (not draft and store.load(episode_id, "links")):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
     return _produce(store, episode_id, settings, assume_yes)

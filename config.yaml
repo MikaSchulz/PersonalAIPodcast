@@ -78,13 +78,21 @@ episode:
   max_minutes: 30
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
-  # Sites that forbid automated or AI use in words, in the comments of their robots.txt (read on
-  # 25 December 2026). The automatic check cannot understand that. Subdomains are included.
+  # Sites that forbid our use in words, in the comments of their robots.txt or in their terms (read on
+  # 25 December 2026, reasons in docs/sources.md). The automatic check cannot understand that.
+  # Subdomains are included.
   never_use:
     - bbc.co.uk
     - bbc.com
     - bbci.co.uk
     - dw.com
+    - cbsnews.com
+    - eurekalert.org
+    - idw-online.de
+    - news.un.org
+    - quantamagazine.org
+    - sciencedaily.com
+    - watson.ch
   # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
   # cannot be checked are left out of the paid search. Every page is still checked before it is read.
   check_first:

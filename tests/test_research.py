@@ -228,9 +228,10 @@ def test_link_leads_to_where_the_page_really_is():
 def test_gaps_from_the_search_are_kept_and_shown():
     given = links(missing=["critics"])
     given["pages"][0]["from"] = "feed"
+    given["pages"][1]["from"] = "open"
     result = read(FakeClaude(read=note()), given)
     text = material.describe(result)
-    assert "4 (1 from own feeds, 0 from open feeds, 3 from web search)" in text
+    assert "4 (1 from own feeds, 1 from open feeds, 2 from web search)" in text
     assert "No good page found for: critics" in text
 
 

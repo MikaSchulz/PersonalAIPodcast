@@ -40,11 +40,13 @@ Their rules for bots would let us in.
 | eurekalert.org | personal use only without written permission |
 | voanews.com | its own texts are free, those of news agencies are not, and a program cannot tell them apart reliably |
 
-These sites are not searched for on purpose, but a web search can still return them. Then only the rules for bots decide.
+All except voanews.com are listed under `never_use` in `config.yaml`, so the web search leaves them out too. For VOA, only the rules for bots decide.
 
 ## Could be added later
 
-- **No feed found, home page open:** bundesregierung.de, umweltbundesamt.de, rki.de, bsi.bund.de, bpb.de, who.int, mpg.de, dlr.de, ifo.de, diw.de, verbraucherzentrale.de and others. The web search can still find them.
+- **Home page open, but no feed found:** bundesregierung.de, umweltbundesamt.de, rki.de, bsi.bund.de, bpb.de, who.int, nato.int, wissenschaft.de, mpg.de, dlr.de, sciencemediacenter.de, icij.org, rtve.es, ifo.de, diw.de, iwkoeln.de, finanztip.de, verbraucherzentrale.de, dfb.de, en.wikinews.org. The web search can still find them.
+- **Home page open, but the feed does not work:** deutschlandfunkkultur.de (empty), sport1.de (status 403).
+- **Wikipedia:** the home page is open, the feed links that were tried are not. Articles found by the web search are checked one by one.
 - **News APIs.** Not needed as long as feeds and web search bring enough. They mostly list articles, and reading those still needs the permission of each site.
 
 | API | Free plan | Paid from | Source |
@@ -68,7 +70,7 @@ Also checked on 25 December 2026, by reading `robots.txt` and `/.well-known/tdmr
 | **Only ClaudeBot excluded** | orf.at, srf.ch, rnd.de, tagesspiegel.de, chip.de, darkreading.com, tagesschau.de*, sportschau.de*, mdr.de* |
 | **ClaudeBot and others excluded, but not Claude-User** | n-tv.de, t3n.de, techcrunch.com, aljazeera.com, handelsblatt.com, wiwo.de |
 | **Claude-User or every bot excluded too** | apnews.com, faz.net, france24.com, heise.de, nbcnews.com, npr.org, spiegel.de, theguardian.com, theverge.com, wired.com, zeit.de, theregister.com |
-| **At least one kind of bot excluded, details not noted** | ndr.de, wdr.de, br.de, swr.de, rbb24.de, hessenschau.de, swissinfo.ch (these seven with an exemption like the Tagesschau), nd-aktuell.de, fr.de, freitag.de, lto.de, klimareporter.de, thelocal.de, golem.de, kicker.de, sueddeutsche.de, derstandard.at, diepresse.com, nzz.ch, csmonitor.com, abcnews.go.com, politico.eu, rfi.fr, ansa.it, theconversation.com, restofworld.org, arstechnica.com, phys.org |
+| **At least one kind of bot excluded, details not noted** | ndr.de, wdr.de, br.de, swr.de, rbb24.de, hessenschau.de, swissinfo.ch (these seven with an exemption like the Tagesschau), nd-aktuell.de, fr.de, freitag.de, lto.de, klimareporter.de, thelocal.de, golem.de, kicker.de, sueddeutsche.de, dosb.de, derstandard.at, diepresse.com, nzz.ch, csmonitor.com, abcnews.go.com, politico.eu, rfi.fr, ansa.it, theconversation.com, restofworld.org, arstechnica.com, phys.org |
 | **Rules could not be read** | netzpolitik.org, welt.de, capital.de, stern.de, spektrum.de, fortune.com, euractiv.com, nature.com, journals.plos.org, oecd.org, worldbank.org, imf.org, esa.int, fraunhofer.de, helmholtz.de, consilium.europa.eu, europarl.europa.eu, ec.europa.eu |
 | **Excluded in words** | bbc.co.uk, dw.com |
 

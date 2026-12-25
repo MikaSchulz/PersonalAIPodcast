@@ -13,7 +13,7 @@ RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel>
 
 
 def feed_server(url):
-    return web.Response(url, 200 if url == FEED else 500, {}, RSS)
+    return web.Response(url, 200 if url.startswith(FEED) else 500, {}, RSS)
 
 
 def draft(claude, may_read=lambda url: True, open_feeds=(), **fields):
@@ -35,6 +35,21 @@ def test_open_feeds_are_offered_in_addition():
     assert "[1] Newer | feed.example.org | 2026-12-24\n" in claude.calls[0][3]
     assert [entry["from"] for entry in plan["entries"]] == ["open"]
     assert plan["failed_feeds"] == [{"url": "https://down.org", "detail": "status 500"}]
+
+
+def test_open_feed_entries_that_may_not_be_read_are_not_planned_with():
+    plan = draft(FakeClaude(plan=planned()), lambda url: not url.endswith("/2"), [FEED])
+    assert [entry["title"] for entry in plan["headlines"]] == ["Older"]
+
+
+def test_no_more_entries_are_picked_than_can_be_used(monkeypatch):
+    monkeypatch.setattr(planning, "MAX_PICKED", 1)
+    assert len(draft(FakeClaude(plan=planned(entries=[1, 2])), open_feeds=[FEED])["entries"]) == 1
+
+
+def test_an_article_in_own_and_open_feeds_is_listed_once():
+    plan = draft(FakeClaude(plan=planned()), feeds=[FEED], open_feeds=[f"{FEED}?all"])
+    assert [entry["from"] for entry in plan["headlines"]] == ["feed", "feed"]
 
 
 def test_a_feed_that_is_both_own_and_open_is_the_listeners_and_listed_once():

@@ -36,8 +36,13 @@ def claude(monkeypatch):
     monkeypatch.setattr(episode, "Claude", connect)
     monkeypatch.setattr(OptOutCheck, "check_site", lambda self, url: allow(url))
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: allow(url))
-    monkeypatch.setattr(planning, "read_feeds", lambda addresses, *args: fake.feeds.extend(addresses) or ([], [], {}))
-    fake.feeds = []
+    fake.feeds, fake.entries = [], []
+
+    def read_feeds(addresses, *args):
+        fake.feeds.extend(addresses)
+        return fake.entries, [], {}
+
+    monkeypatch.setattr(planning, "read_feeds", read_feeds)
     return fake
 
 
@@ -239,6 +244,15 @@ def test_a_timeless_topic_is_only_checked_with_a_few_pages(start, tmp_path, clau
     assert [claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]] == ["model"]
 
 
+def test_only_the_picked_entries_are_looked_at_further(start, claude, capsys):
+    claude.entries = [{"url": f"https://f{n}.org/a", "title": f"Title {n}", "published": None} for n in range(1, 4)]
+    claude.replies["plan"] = planned(entries=[2])
+    assert start(answer="y") == 0
+    assert "Title 2" in claude.prompts("choose")[0]
+    assert "Title 1" not in claude.prompts("choose")[0] and "Title 3" not in claude.prompts("choose")[0]
+    assert "(1 from own feeds, 0 from open feeds, 3 from web search)" in capsys.readouterr().out
+
+
 def test_a_mixed_topic_uses_both(start, tmp_path, claude):
     claude.replies["plan"] = planned(basis="mixed")
     assert start(answer="y") == 0
@@ -350,11 +364,12 @@ def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert "No episode 'missing'" in capsys.readouterr().out
 
 
-def test_episode_from_an_older_version_is_not_continued(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("name", ["links", "draft"])
+def test_episode_from_an_older_version_is_not_continued(tmp_path, monkeypatch, capsys, name):
     folder = tmp_path / "private/episodes/old"
     folder.mkdir(parents=True)
-    for name in ("order", "links"):
-        (folder / f"{name}.json").write_text('{"topic": "x"}', encoding="utf-8")
+    for saved_name in ("order", name):
+        (folder / f"{saved_name}.json").write_text('{"topic": "x"}', encoding="utf-8")
     assert run_command(monkeypatch, "continue", "old") == 2
     assert "older version" in capsys.readouterr().out
 

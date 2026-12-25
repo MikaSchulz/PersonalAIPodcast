@@ -86,7 +86,7 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
-**Feeds instead of searches** would save a cent per search. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
+**Feeds instead of searches** would save a cent per search. They only help with current topics and cover only a limited set of sites, so they stay an addition.
 
 ## Later: series
 
@@ -94,20 +94,20 @@ Planned for M3, see [decision 0019](decisions/0019-series-grow-episode-by-episod
 
 | When | What | Cost |
 | --- | --- | --- |
-| Start | Overview episode with full research | $0.57 |
+| Start | Overview episode with full research | $0.58 |
 | Start | Rough plan for three to six more episodes | $0.05 |
 | Changing the plan | One short call | about $0.03 |
-| Each further episode | Plan and check of the stored research ($0.05), two searches ($0.02), choice ($0.02), five pages ($0.01), then writing and final edit as usual ($0.35) | **$0.46** |
+| Each further episode | Plan and check of the stored research ($0.06), two searches ($0.02), choice ($0.02), five pages ($0.01), then writing and final edit as usual ($0.35) | **$0.47** |
 
 | Episodes made | Series in total | Per episode | As single episodes | Saved |
 | --- | --- | --- | --- | --- |
-| 1 | $0.62 | $0.62 | $0.57 | 5 cents more |
-| 2 | $1.08 | $0.54 | $1.14 | 5% |
-| 3 | $1.54 | $0.51 | $1.71 | 10% |
-| 5 | $2.46 | $0.49 | $2.85 | 14% |
-| 10 | $4.75 | $0.48 | $5.70 | 17% |
+| 1 | $0.63 | $0.63 | $0.58 | 5 cents more |
+| 2 | $1.10 | $0.55 | $1.16 | 5% |
+| 3 | $1.57 | $0.52 | $1.74 | 10% |
+| 5 | $2.51 | $0.50 | $2.90 | 13% |
+| 10 | $4.86 | $0.49 | $5.80 | 16% |
 
-Each further episode saves 20%, the average stays a little below because of the overview. All values are for 15 minutes and are assumptions, without extra research rounds.
+Each further episode saves about 19%, the average stays a little below because of the overview. All values are for 15 minutes and are assumptions, without extra research rounds.
 
 ## How the limit works
 
