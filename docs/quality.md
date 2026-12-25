@@ -20,6 +20,8 @@ The AI checks what can be seen in the script. Whether an episode really grips an
 | **Variety** | sections differ in how they work, for example story, question, comparison, objection |
 | **Part of the audience** | the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading |
 
+**In an overview of several stories**, one question across everything and a return to every key point would feel forced. There, each story says what it means for this listener, and only the most important point returns ([why](editorial-work.md#check-against-our-own-concept)).
+
 For each criterion the check quotes the passage that meets it or names what is missing. If something is missing, the script is revised once. What is still missing after that is shown with the script.
 
 The fact check comes last, so that it also covers revised passages. Invented everyday examples are allowed if they are recognisable as examples and contain no unsupported facts.

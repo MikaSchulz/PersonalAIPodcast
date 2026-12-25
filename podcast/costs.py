@@ -56,6 +56,8 @@ ASSUMPTIONS = {
     "check_changes": StepAssumption(read=12_000, written=1_500, grows_with_length=True),
 }
 AFTER_RESEARCH = ("write", "final_edit", "revise", "check_changes")
+# Only paid if the script missed the wanted length, so it is not part of the estimate.
+FIT_LENGTH = StepAssumption(read=25_000, written=5_000, grows_with_length=True)
 
 
 def estimate(models: dict[str, str], length_minutes: float, basis: str = CURRENT, rounds: int = 0) -> dict[str, float]:
@@ -100,6 +102,14 @@ def round_fits(
     extra = sum(with_round.values()) - sum(without.values())
     check = without["check"] if before_check else 0
     return spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) <= limit
+
+
+def length_fix_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
+    """Says whether correcting the length and everything after the script are likely to stay below the limit."""
+    steps = estimate(models, length_minutes)
+    usage = Usage(FIT_LENGTH.read, FIT_LENGTH.written)
+    fix = cost(models["write"], usage) * length_minutes / REFERENCE_MINUTES
+    return spent + fix + sum(steps[step] for step in AFTER_RESEARCH if step != "write") <= limit
 
 
 @dataclass(frozen=True)

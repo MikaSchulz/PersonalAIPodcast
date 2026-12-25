@@ -25,6 +25,8 @@ CHARS_PER_TOKEN = 2
 OWN_INSTRUCTIONS = 2_000  # tokens that Claude Code adds
 # The model has to hand over its answer in the wanted form as a tool call, which it can forget.
 ATTEMPTS = 2
+MISSED = "error_max_structured_output_retries"  # as Claude Code calls it
+UNUSABLE = ("max_tokens", "refusal")
 TEXT_SCHEMA = {
     "type": "object",
     "properties": {"text": {"type": "string"}},
@@ -96,6 +98,7 @@ class ClaudeCode:
         limits = {
             "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(max_written),
             "CLAUDE_CODE_MAX_RETRIES": "3",  # if Claude is busy
+            "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1",  # an @path in a web page would add that file from this computer
             "MAX_STRUCTURED_OUTPUT_RETRIES": "0",  # we repeat ourselves, so that every request is counted
         }
         done = _run(arguments, prompt, limits)
@@ -107,18 +110,25 @@ class ClaudeCode:
         except (ValueError, KeyError, TypeError) as exc:
             detail = (done.stderr or done.stdout).strip()[:300]
             raise AIError(f"The answer of Claude Code could not be read: {detail or 'it is empty'}") from exc
-        if read or written:
-            self._meter.settle(number, Usage(read, written))
-        else:
+        if not read and not written:
             self._meter.release(number)
+        elif result.get("is_error") and not _ended(result):
+            pass  # it broke off, so the usage is too low and the highest cost stays
+        else:
+            self._meter.settle(number, Usage(read, written))
         return _data(result)
+
+
+def _ended(result: dict) -> bool:
+    """Whether Claude finished its answer, even if we cannot use it."""
+    return result.get("stop_reason") in UNUSABLE or result.get("subtype") == MISSED
 
 
 def _data(result: dict) -> dict:
     stop_reason = result.get("stop_reason")
-    if stop_reason in ("max_tokens", "refusal"):
+    if stop_reason in UNUSABLE:
         raise AnswerError(f"Claude's answer is incomplete (reason: {stop_reason}).")
-    if result.get("subtype") == "error_max_structured_output_retries":
+    if result.get("subtype") == MISSED:
         raise FormMissed("Claude's answer is not in the wanted form.")
     if result.get("is_error"):  # for example the limit of the plan is reached
         detail = result.get("result") or "; ".join(result.get("errors") or ()) or "no reason given"

@@ -181,6 +181,7 @@ def test_nothing_from_this_computer_reaches_the_call(meter, program, monkeypatch
         assert not dangerous.keys() & environment.keys()
         assert environment["ANTHROPIC_CONFIG_DIR"] != os.environ["ANTHROPIC_CONFIG_DIR"]
     assert fake.environments[-1]["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "2000"
+    assert fake.environments[-1]["CLAUDE_CODE_DISABLE_ATTACHMENTS"] == "1"  # or @path adds a file
 
 
 @pytest.mark.parametrize(
@@ -262,6 +263,13 @@ def test_the_limit_of_the_plan_is_explained_and_nothing_else_is_tried(meter, pro
 def test_an_unclear_end_counts_with_the_highest_cost(meter, program, problem):
     program(problem)
     with pytest.raises(AIError):
+        ask(ClaudeCode(meter, no_web))
+    assert meter.spent > 0.02
+
+
+def test_an_answer_that_broke_off_counts_with_the_highest_cost(meter, program):
+    program(result(is_error=True, result="Connection closed", written=1, stop_reason=None))
+    with pytest.raises(AIError, match="Connection closed"):
         ask(ClaudeCode(meter, no_web))
     assert meter.spent > 0.02
 

@@ -2,7 +2,7 @@
 
 Makes podcast episodes on the topics you want, fitted to what you already know. Episodes are in German.
 
-**Being built.** Today the program plans an episode and researches it, up to a dossier with sources. Script, voice, series and an iPhone app follow.
+**Being built.** Today the program plans an episode, researches it and writes the script. The final check of facts and quality, voice, series and an iPhone app follow.
 
 | Read on | |
 | --- | --- |
@@ -37,7 +37,9 @@ Change your copies in `private/` and start:
 
 The program shows the order with its estimated cost and asks before it starts. Then it plans the episode for about 4 cents and shows the plan: the question it answers, its points, whether it needs current sources, and the searches. Accept it with `y`, or write what should be different.
 
-After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Writing the script comes next. Planning, searching and reading have been tried with the real Claude API, checking and the extra rounds have not.
+After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Writing has not been tried with the real Claude API yet, the research has.
+
+Then it writes the script and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. If the length is off by more than a fifth, it is corrected once. **Facts and quality of the script are not checked yet**, that is the next step to be built.
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
@@ -56,8 +58,9 @@ claude auth login
 - The program stops if Claude Code is not signed in with a plan, and when the limits of the plan are reached.
 - Switch off usage credits in Claude under Settings > Usage. Otherwise Claude Code goes on for money when the limits are reached.
 - Only for yourself: a plan must not answer for other listeners. Results can differ a little from the API.
+- Claude Code adds the email address of your account to every call. Nothing else from your computer gets in, apart from its system and folder names.
 
-**Not tried with a real plan yet**, only with a stand-in for the API.
+**Tried with a real plan only once**, with one short question. A whole episode has not run this way yet.
 
 ## Work on the code
 

@@ -5,6 +5,7 @@ knowledge, which is never presented as a source. Rules: docs/decisions/0008, 001
 """
 
 from collections import Counter
+from collections.abc import Container
 from datetime import date
 
 from podcast import costs, optout, planning
@@ -99,7 +100,7 @@ def check(order: dict, dossier: dict, claude: AI, model: str, today: date, no_se
     """
     require_enough(dossier)
     publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
-    listed = "\n".join(f"[{claim['id']}] ({_origin(claim, publishers)}) {claim['text']}" for claim in dossier["claims"])
+    listed = "\n".join(f"[{claim['id']}] ({origin(claim, publishers)}) {claim['text']}" for claim in dossier["claims"])
     still_open, answered = [], []
     for entry in dossier["questions"]:
         if entry["based_on"] == OPEN:
@@ -122,8 +123,8 @@ def check(order: dict, dossier: dict, claude: AI, model: str, today: date, no_se
     claims = list(dossier["claims"])
     questions = {entry["id"]: entry for entry in dossier["questions"]}  # what the answer leaves out stays open
     for entry in answer["questions"]:
-        based_on, known = entry["based_on"], _known(entry["claims"], source_of)
-        if based_on == FROM_MATERIAL and not known:
+        based_on, ids = entry["based_on"], known(entry["claims"], source_of)
+        if based_on == FROM_MATERIAL and not ids:
             based_on = FROM_MODEL  # says that it is in the material, but not where
         if not entry["answer"].strip():
             based_on = OPEN
@@ -131,19 +132,19 @@ def check(order: dict, dossier: dict, claude: AI, model: str, today: date, no_se
         if earlier and earlier["based_on"] != OPEN and based_on != FROM_MATERIAL:
             continue  # an answer that was already found is only replaced by one with a source
         if based_on == FROM_MODEL:
-            known = [add_claim(claims, entry["answer"], "Nachfrage", "basic", origin=MODEL, sure=False)]
+            ids = [add_claim(claims, entry["answer"], "Nachfrage", "basic", origin=MODEL, sure=False)]
         number = earlier["id"] if earlier else f"q{len(questions) + 1}"
         questions[number] = {
             "id": number,
             "question": earlier["question"] if earlier else entry["question"],
             "answer": "" if based_on == OPEN else entry["answer"][:MAX_CLAIM_LENGTH],
             "based_on": based_on,
-            "claims": [] if based_on == OPEN else known,
+            "claims": [] if based_on == OPEN else ids,
         }
     covered = {number.strip("[] ") for number in answer["covered"]}
     contradictions = []
     for entry in answer["contradictions"]:
-        ids = _known(entry["claims"], source_of)
+        ids = known(entry["claims"], source_of)
         if len({source_of[number] for number in ids}) > 1:
             contradictions.append({"claims": ids, "note": entry["note"]})
     is_open = any(entry["based_on"] == OPEN for entry in questions.values())
@@ -152,7 +153,7 @@ def check(order: dict, dossier: dict, claude: AI, model: str, today: date, no_se
         "questions": list(questions.values()),
         "missing": [angle for number, angle in gaps.items() if number not in covered],
         "contradictions": contradictions,
-        "irrelevant": _known(answer["irrelevant"], source_of),
+        "irrelevant": known(answer["irrelevant"], source_of),
         "points": answer["points"][: planning.MAX_POINTS] or dossier["points"],
         "stopped": no_search if is_open else "",
     }
@@ -195,12 +196,13 @@ def _plan(order: dict, dossier: dict) -> str:
     )
 
 
-def _origin(claim: dict, publishers: dict[str, str]) -> str:
+def origin(claim: dict, publishers: dict[str, str]) -> str:
+    """Where a claim comes from, as the AI sees it."""
     if claim["origin"] == MODEL:
         return f"own knowledge, {'sure' if claim['sure'] else 'not sure'}"
     return f"source {claim['source']}, {publishers[claim['source']]}, {claim['published'] or 'no date'}"
 
 
-def _known(numbers: list[str], existing: dict) -> list[str]:
+def known(numbers: list[str], existing: Container[str]) -> list[str]:
     """The numbers without repetitions and without made-up ones."""
     return [number for number in dict.fromkeys(number.strip("[] ") for number in numbers) if number in existing]

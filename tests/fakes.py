@@ -77,5 +77,21 @@ def question(based_on, answer="", claims=(), text="Warum?", earlier=""):
     return {"earlier": earlier, "question": text, "answer": answer, "based_on": based_on, "claims": list(claims)}
 
 
+def section(text="Text", form="explanation", key_points=(1,), claims=("c1",), speakers="ab", pause=False):
+    """A section of a script, with the text spread over the speakers."""
+    lines = [{"speaker": speaker, "text": text} for speaker in speakers]
+    if pause:
+        lines.insert(1, {"speaker": "pause", "text": ""})
+    return {"title": "Titel", "form": form, "key_points": list(key_points), "claims": list(claims), "lines": lines}
+
+
+def scripted(characters=16_500, **fields):
+    """An answer of the writing step, with three sections and about this many characters."""
+    text = "x" * (characters // 6)
+    sections = [section(text, "opening"), section(text, key_points=(1, 2)), section(text, "closing", pause=True)]
+    key_points = [{"text": f"Punkt {number}", "claims": ["c1"]} for number in (1, 2)]
+    return {"title": "Folge", "key_points": key_points, "sections": sections} | fields
+
+
 def allow(url):
     return optout.Result(optout.ALLOWED, url)
