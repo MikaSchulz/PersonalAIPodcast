@@ -1,31 +1,25 @@
 """Research for an episode: search, choose pages, read each one on its own, note claims.
 
-The result is a dossier with claims in our own words and links. Texts of pages are never saved.
+The claims are added to the dossier in our own words and with links. Texts of pages are never saved.
 Research only learns the topic and the note from the order, nothing personal from the profile,
-because search queries leave our hands. Rules: docs/decisions/0008, 0009 and 0010.
+because search queries leave our hands. Rules: docs/decisions/0008, 0009, 0010 and 0018.
 """
 
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
-from pathlib import Path
 from urllib.parse import urlsplit
 
-from podcast import optout, web
+from podcast import optout
 from podcast.ai import AnswerError, Claude, ServerTool
-from podcast.feeds import read_feeds
+from podcast.material import SOURCE, add_claim
+from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
-PROMPTS = Path(__file__).parent / "prompts"
-
-MAX_SEARCHES = 5
 MAX_RESULTS = 10  # per search
 MAX_TEXT = 200  # characters per title or note in the list to choose from
-MAX_CANDIDATES = 25  # more than we read, because some pages cannot be used
-MAX_READ = 15
-MIN_SOURCES = 3
+SPARE_PAGES = 10  # chosen in addition to those we read, because some cannot be used
 MAX_CLAIMS_PER_PAGE = 10
-MAX_CLAIM_LENGTH = 500
 
 # The basic versions of both tools. The newer ones run extra code at Anthropic to filter results.
 # Nobody knows the length of search results in advance, so 10,000 tokens is a generous guess.
@@ -50,103 +44,75 @@ def _fetch_only(url: str) -> ServerTool:
     return ServerTool(definition, max_uses=1, max_tokens_per_use=PAGE_TOKENS)
 
 
-def _object(**properties) -> dict:
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": list(properties),
-        "additionalProperties": False,
-    }
-
-
-def _list(items: dict) -> dict:
-    return {"type": "array", "items": items}
-
-
-TEXT = {"type": "string"}
-PLAN_SCHEMA = _object(searches=_list(_object(terms=TEXT, angle=TEXT)))
-SEARCH_SCHEMA = _object(results=_list(_object(url=TEXT, note=TEXT)))
-CHOOSE_SCHEMA = _object(pages=_list(_object(number={"type": "integer"}, angle=TEXT)), missing=_list(TEXT))
-READ_SCHEMA = _object(
+SEARCH_SCHEMA = object_of(results=list_of(object_of(url=TEXT, note=TEXT)))
+CHOOSE_SCHEMA = object_of(pages=list_of(object_of(number={"type": "integer"}, angle=TEXT)), missing=list_of(TEXT))
+READ_SCHEMA = object_of(
     readable={"type": "boolean"},
     problem=TEXT,
     title=TEXT,
     publisher=TEXT,
     published=TEXT,
-    claims=_list(_object(text=TEXT, topic=TEXT, type={"type": "string", "enum": ["fast-moving", "development"]})),
+    claims=list_of(object_of(text=TEXT, topic=TEXT, type=one_of("fast-moving", "development"))),
 )
-COMPARE_SCHEMA = _object(contradictions=_list(_object(claims=_list(TEXT), note=TEXT)))
-
-
-class TooFewSources(Exception):
-    """An episode from this material would not be worth listening to."""
 
 
 def search(
     order: dict,
+    searches: list[dict],
     claude: Claude,
-    models: dict[str, str],
-    today: date,
+    model: str,
     check_site: Callable[[str], optout.Result],
     check_first: list[str],
-    fetch=web.fetch,
+    entries: list[dict] = (),
+    known: set[str] = frozenset(),
 ) -> dict:
-    """Returns pages from the listener's feeds and from web searches. Only those that may be read, as far as known.
+    """Returns the feed entries and the results of the planned searches, as far as they may be read.
 
-    One model plans the searches, a cheaper one runs each of them in its own call. In a single call,
-    all earlier results would be read and paid for again after every search.
+    Each search runs in its own call. In a single call, all earlier results would be read and paid for
+    again after every search. `known` are pages that were already looked at.
     """
-    entries, failed_feeds, left_out = read_feeds(order["feeds"], fetch, allowed=lambda url: _may_read(url, check_site))
     homes = [f"https://www.{domain}/" for domain in check_first]
     excluded = [domain for domain, is_open in zip(check_first, _may_read_all(homes, check_site)) if not is_open]
-
-    listed = "\n".join(f"- {entry['title']} ({entry['published'] or 'no date'})" for entry in entries)
-    prompt = f"Today is {today}.\n\n{_wish(order)}\n\n<feed_entries>\n{listed or 'none'}\n</feed_entries>"
-    system = _prompt("plan", max_searches=MAX_SEARCHES)
-    planned = claude.ask("plan", models["plan"], system, prompt, 4_000, schema=PLAN_SCHEMA).data["searches"]
-
     pages = {
         entry["url"]: {**entry, "from": "feed", "age": entry["published"] or "", "note": ""} for entry in entries
     }
-    failed_searches, closed = [], set()
-    for wanted in planned[:MAX_SEARCHES]:
+    failed, closed, left_out = [], set(), Counter()
+    for wanted in searches:
         try:
-            results = _run_search(order, wanted["terms"], claude, models["search"], excluded)
+            results = _run_search(order, wanted["terms"], claude, model, excluded)
         except AnswerError as exc:  # one failed search must not stop the others
-            failed_searches.append({"terms": wanted["terms"], "detail": str(exc)})
+            failed.append({"terms": wanted["terms"], "detail": str(exc)})
             continue
-        new = [page for page in results if page["url"] not in pages and page["url"] not in closed]
+        new = [page for page in results if page["url"] not in pages.keys() | closed | known]
         for page, is_open in zip(new, _may_read_all([page["url"] for page in new], check_site)):
             if is_open:
                 pages[page["url"]] = page
             else:
                 closed.add(page["url"])
-                site = urlsplit(page["url"]).hostname
-                left_out[site] = left_out.get(site, 0) + 1
-    if not pages and len(failed_searches) == len(planned[:MAX_SEARCHES]):
-        raise AnswerError("No search worked, and there are no usable feed entries.")  # so it can be tried again
+                left_out[urlsplit(page["url"]).hostname] += 1
     return {
-        "angles": [wanted["angle"] for wanted in planned[:MAX_SEARCHES]],
+        "angles": [wanted["angle"] for wanted in searches],
         "pages": list(pages.values()),
-        "failed_searches": failed_searches,
-        "failed_feeds": failed_feeds,
+        "failed_searches": failed,
         "excluded_sites": excluded,
-        "excluded_entries": left_out,
+        "excluded_entries": dict(left_out),
     }
 
 
-def choose(order: dict, hits: dict, claude: Claude, model: str, today: date) -> dict:
+def choose(order: dict, hits: dict, claude: Claude, model: str, today: date, max_read: int) -> dict:
     """Returns candidates for reading, most important first."""
-    pages, chosen, missing = hits["pages"], {}, hits["angles"]
+    pages, chosen, missing, limit = hits["pages"], {}, hits["angles"], max_read + SPARE_PAGES
     if pages:
         listed = "\n".join(
             f"[{number}] {page['title']} | {urlsplit(page['url']).hostname} | {page['age'] or 'no date'} | "
             f"{page['note'] or 'from the own feeds'}"
             for number, page in enumerate(pages, 1)
         )
-        angles = "\n".join(f"- {angle}" for angle in hits["angles"])
-        prompt = f"Today is {today}.\n\n{_wish(order)}\n\n<angles>\n{angles}\n</angles>\n\n<pages>\n{listed}\n</pages>"
-        system = _prompt("choose", max_pages=MAX_CANDIDATES)
+        prompt = (
+            f"Today is {today}.\n\n{wish(order)}\n\n<angles>\n{bullets(hits['angles'])}\n</angles>\n\n"
+            f"<pages>\n{listed}\n</pages>"
+        )
+        system = system_prompt("choose", max_pages=limit)
         answer = claude.ask("choose", model, system, prompt, 6_000, schema=CHOOSE_SCHEMA).data
         missing = answer["missing"]
         for picked in answer["pages"]:
@@ -155,29 +121,30 @@ def choose(order: dict, hits: dict, claude: Claude, model: str, today: date) -> 
     return {
         "pages": [
             {key: pages[number - 1][key] for key in ("url", "from", "published")} | {"angle": angle}
-            for number, angle in list(chosen.items())[:MAX_CANDIDATES]
+            for number, angle in list(chosen.items())[:limit]
         ],
         "missing": missing,
-        **{key: hits[key] for key in ("failed_searches", "failed_feeds", "excluded_sites", "excluded_entries")},
+        **{key: hits[key] for key in ("failed_searches", "excluded_sites", "excluded_entries")},
     }
 
 
 def read(
     order: dict,
     links: dict,
+    dossier: dict,
     claude: Claude,
     model: str,
     today: date,
     check: Callable[[str], optout.Result],
+    max_read: int,
     progress: Callable[[str], None] = print,
 ) -> dict:
-    """Reads the pages one by one and returns the dossier, still without contradictions.
-
-    Claim numbers are unique within the episode.
-    """
-    sources, claims, skipped, seen = [], [], [], set()
+    """Reads the pages one by one and returns the dossier with what they say. No page is read twice."""
+    sources, claims, skipped = (list(dossier[key]) for key in ("sources", "claims", "skipped"))
+    seen = looked_at(dossier)
+    enough = len(sources) + max_read
     for page in links["pages"]:
-        if len(sources) == MAX_READ:
+        if len(sources) == enough:
             break
         allowed = check(page["url"])
         if allowed.url in seen:
@@ -195,85 +162,32 @@ def read(
         published = _valid_date(result["published"], today) or page["published"]
         source = {"id": f"s{len(sources) + 1}", "url": allowed.url, "angle": page["angle"], "from": page["from"]}
         sources.append(source | {"title": result["title"], "publisher": result["publisher"], "published": published})
+        origin = {"origin": SOURCE, "published": published, "source": source["id"], "link": allowed.url}
         for claim in result["claims"][:MAX_CLAIMS_PER_PAGE]:
-            claims.append(
-                {
-                    "id": f"c{len(claims) + 1}",
-                    "text": claim["text"][:MAX_CLAIM_LENGTH],
-                    "topic": claim["topic"],
-                    "type": claim["type"],
-                    "published": published,
-                    "source": source["id"],
-                    "link": allowed.url,
-                }
-            )
+            add_claim(claims, claim["text"], claim["topic"], claim["type"], **origin)
         progress(f"  read: {allowed.url}")
 
-    dossier = {
-        "researched": today.isoformat(),
+    left_out = Counter(dossier["excluded_entries"])
+    left_out.update(links["excluded_entries"])
+    return dossier | {
         "sources": sources,
         "claims": claims,
-        "contradictions": [],
         "skipped": skipped,
         "missing": links["missing"],
-        "failed_feeds": links["failed_feeds"],
-        "failed_searches": links["failed_searches"],
+        "failed_searches": dossier["failed_searches"] + links["failed_searches"],
         "excluded_sites": links["excluded_sites"],
-        "excluded_entries": links["excluded_entries"],
+        "excluded_entries": dict(left_out),
     }
-    return dossier
 
 
-def require_enough(dossier: dict) -> None:
-    """Stops before anything is written if there is too little to write about."""
-    if len(dossier["sources"]) < MIN_SOURCES or not dossier["claims"]:
-        raise TooFewSources(f"There is not enough material for a good episode.\n{describe(dossier)}")
-
-
-def compare(order: dict, dossier: dict, claude: Claude, model: str) -> dict:
-    """Returns the dossier with the contradictions between its sources."""
-    require_enough(dossier)
-    claims = dossier["claims"]
-    listed = "\n".join(
-        f"[{c['id']}] (source {c['source']}, {c['published'] or 'no date'}) {c['text']}" for c in claims
-    )
-    prompt = f"{_wish(order)}\n\n<claims>\n{listed}\n</claims>"
-    answer = claude.ask("compare", model, _prompt("compare"), prompt, 6_000, schema=COMPARE_SCHEMA)
-    source_of = {claim["id"]: claim["source"] for claim in claims}
-    contradictions = []
-    for entry in answer.data["contradictions"]:
-        ids = [number for number in dict.fromkeys(entry["claims"]) if number in source_of]
-        if len({source_of[number] for number in ids}) > 1:
-            contradictions.append({"claims": ids, "note": entry["note"]})
-    return dossier | {"contradictions": contradictions}
-
-
-def describe(dossier: dict) -> str:
-    """Says in a few lines what the research found and what is missing."""
-    origins = Counter(source["from"] for source in dossier["sources"])
-    reasons = Counter(page["reason"] for page in dossier["skipped"])
-    rows = [
-        f"Sources read: {len(dossier['sources'])} "
-        f"({origins['feed']} from own feeds, {origins['search']} from web search)",
-        f"Claims noted: {len(dossier['claims'])}, contradictions: {len(dossier['contradictions'])}",
-        f"Skipped: {reasons[optout.OPTED_OUT]} opted out, {reasons[optout.UNCLEAR]} opt-out could not be checked, "
-        f"{reasons[optout.UNREADABLE]} not readable",
-    ]
-    if dossier["excluded_entries"]:
-        sites = ", ".join(f"{site} ({count})" for site, count in sorted(dossier["excluded_entries"].items()))
-        rows.append(f"Found, but the site opts out or cannot be checked: {sites}")
-    if dossier["excluded_sites"]:
-        sites = ", ".join(dossier["excluded_sites"])
-        rows.append(f"Left out of the search, because they opt out or cannot be checked: {sites}")
-    rows += [f"Search failed: {search['terms']} ({search['detail']})" for search in dossier["failed_searches"]]
-    rows += [f"Feed not usable: {feed['url']} ({feed['detail']})" for feed in dossier["failed_feeds"]]
-    rows += [f"No good page found for: {angle}" for angle in dossier["missing"]]
-    return "\n".join(rows)
+def looked_at(dossier: dict) -> set[str]:
+    """Pages that were read or skipped."""
+    return {page["url"] for page in dossier["sources"] + dossier["skipped"]}
 
 
 def _run_search(order: dict, terms: str, claude: Claude, model: str, excluded: list[str]) -> list[dict]:
-    prompt = f"{_wish(order)}\n\n<search_terms>{terms}</search_terms>"
-    system = _prompt("search", max_results=MAX_RESULTS)
+    prompt = f"{wish(order)}\n\n<search_terms>{terms}</search_terms>"
+    system = system_prompt("search", max_results=MAX_RESULTS)
     answer = claude.ask("search", model, system, prompt, 3_000, (_search_without(excluded),), schema=SEARCH_SCHEMA)
     if not answer.found:
         raise AnswerError("no results")
@@ -293,19 +207,15 @@ def _run_search(order: dict, terms: str, claude: Claude, model: str, excluded: l
     ]
 
 
-def _may_read(url: str, check_site: Callable[[str], optout.Result]) -> bool:
-    return check_site(url).status == optout.ALLOWED
-
-
 def _may_read_all(urls: list[str], check_site: Callable[[str], optout.Result]) -> list[bool]:
     """The rules mostly come from different sites, so asking for them at the same time bothers nobody."""
     with ThreadPoolExecutor(8) as pool:
-        return list(pool.map(lambda url: _may_read(url, check_site), urls))
+        return list(pool.map(lambda url: check_site(url).status == optout.ALLOWED, urls))
 
 
 def _read_page(order: dict, url: str, claude: Claude, model: str) -> dict:
-    prompt = f"{_wish(order)}\n\n<address>{url}</address>"
-    system = _prompt("read", max_claims=MAX_CLAIMS_PER_PAGE)
+    prompt = f"{wish(order)}\n\n<address>{url}</address>"
+    system = system_prompt("read", max_claims=MAX_CLAIMS_PER_PAGE)
     try:
         answer = claude.ask("read", model, system, prompt, 4_000, (_fetch_only(url),), schema=READ_SCHEMA)
     except AnswerError as exc:  # one bad page must not stop the others
@@ -330,14 +240,6 @@ def _same(url: str) -> str:
 
 def _skip(reason: str, detail: str) -> dict:
     return {"reason": reason, "detail": detail}
-
-
-def _prompt(name: str, **values) -> str:
-    return (PROMPTS / f"{name}.md").read_text(encoding="utf-8").format(**values)
-
-
-def _wish(order: dict) -> str:
-    return f"<topic>{order['topic']}</topic>\n<listener_note>{order['note'] or 'none'}</listener_note>"
 
 
 def _valid_date(text: str, today: date) -> str | None:

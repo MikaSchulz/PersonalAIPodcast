@@ -82,6 +82,14 @@ def load_order(order_path: str, profile_path: str, min_minutes: float, max_minut
     return Order(**merged, from_profile=from_profile)
 
 
+def with_prior_knowledge(saved: dict, profile_path: str, min_minutes: float, max_minutes: float) -> dict:
+    """The saved order, completed from the profile. Planning needs it, but it is not copied into the episode."""
+    if "prior_knowledge" in saved or not os.path.exists(profile_path):
+        return saved
+    profile = _read(profile_path, PROFILE_FIELDS, min_minutes, max_minutes)
+    return saved | {"prior_knowledge": profile.get("prior_knowledge", "")}
+
+
 def _read(path: str, allowed: tuple[str, ...], min_minutes: float, max_minutes: float) -> dict:
     """Returns the filled-in fields of a YAML file. Empty fields count as not given."""
     try:

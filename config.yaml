@@ -124,17 +124,18 @@ episode:
     - wired.com
     - wiwo.de
     - zeit.de
-  # Why which model does what: docs/decisions/0012 and 0018
+  # Why which model does what: docs/decisions/0012, 0016 and 0018
   models:
-    plan: "claude-sonnet-5-6"  # decides what to search for
+    plan: "claude-sonnet-5-6"  # question, points and searches
+    knowledge: "claude-sonnet-5-6"  # writes down what it knows without looking it up
     search: "claude-haiku-5-5"
     choose: "claude-sonnet-5-6"  # decides which pages are read
     read: "claude-haiku-5-5"
-    compare: "claude-haiku-5-5"  # finds contradictions between sources
+    check: "claude-sonnet-5-6"  # finds contradictions and gaps in the material
     write: "claude-sonnet-5-6"
-    check_quality: "claude-sonnet-5-6"
+    final_edit: "claude-sonnet-5-6"  # quality and facts
     revise: "claude-sonnet-5-6"
-    check_facts: "claude-sonnet-5-6"
+    check_changes: "claude-sonnet-5-6"
 
 tts:
   language_code: "de-DE"

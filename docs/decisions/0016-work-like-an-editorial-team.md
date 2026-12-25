@@ -37,10 +37,10 @@ How this compares with real editorial work, and what does not carry over to an A
 
 ## Consequences
 
-The estimate for a 15-minute episode is about $0.57 with current sources and $0.49 for a timeless topic. Each extra round adds about $0.09. A 30-minute episode costs about $0.92, so it has no room for an extra round.
+The estimate for a 15-minute episode is about $0.57 with current sources and $0.55 for a timeless topic. Each extra round adds about $0.11. A 30-minute episode costs about $0.92, so it hardly has room for an extra round. (Corrected when it was built. At approval, the estimate was $0.49 for a timeless topic and $0.09 per round, see [costs](../costs.md).)
 
 **One model checks itself.** A fresh call helps, because [answers to checking questions are not biased by the draft](https://arxiv.org/abs/2309.11495) if they are given independently. It does not catch what the model has learned wrongly. That is why important facts are looked up and episodes say that they were made by AI and can contain mistakes. A second provider for checking is possible later, because the model is set per step.
 
-**Search queries leave our hands.** Planning and the loop may see the wishes and prior knowledge of the listener, but queries must only contain the topic. Searching gets nothing else.
+**Search queries leave our hands.** Planning may see the wishes and prior knowledge of the listener, but queries must only contain the topic, and the listener sees them in the plan. The loop works from the approved plan and does not see the prior knowledge. Searching gets nothing else.
 
 This replaces the step order in [0003](0003-claude-api-with-fixed-steps.md) and in #17. We decide again after three scripts in M1, if the loop finds nothing useful or the final edit lets planted errors through.
