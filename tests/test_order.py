@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from podcast.order import OrderError, load_order
+from podcast.order import OrderError, load_order, with_profile
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -136,3 +136,12 @@ def test_committed_examples_are_valid():
     order = load_order(str(REPO / "examples/order.yaml"), str(REPO / "examples/profile.yaml"), 3, 30)
 
     assert order.topic and order.note and order.about and order.interests
+
+
+def test_a_saved_order_is_completed_from_the_profile_but_wins_over_it(tmp_path):
+    path = tmp_path / "profile.yaml"
+    path.write_text("about: Carpenter\nprior_knowledge: general\ntone: serious", encoding="utf-8")
+    saved = {"topic": "x", "prior_knowledge": "expert"}
+    assert with_profile(saved, str(path), 3, 30) == saved | {"about": "Carpenter"}
+    assert with_profile(saved, str(path), 3, 30, fields=("prior_knowledge",)) == saved
+    assert with_profile(saved, str(tmp_path / "missing.yaml"), 3, 30) == saved

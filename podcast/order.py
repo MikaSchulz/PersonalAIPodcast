@@ -82,12 +82,14 @@ def load_order(order_path: str, profile_path: str, min_minutes: float, max_minut
     return Order(**merged, from_profile=from_profile)
 
 
-def with_prior_knowledge(saved: dict, profile_path: str, min_minutes: float, max_minutes: float) -> dict:
-    """The saved order, completed from the profile. Planning needs it, but it is not copied into the episode."""
-    if "prior_knowledge" in saved or not os.path.exists(profile_path):
+def with_profile(
+    saved: dict, profile_path: str, min_minutes: float, max_minutes: float, fields: tuple[str, ...] = PERSONAL_FIELDS
+) -> dict:
+    """The saved order with these personal fields from the profile. They are not copied into the saved order."""
+    if all(name in saved for name in fields) or not os.path.exists(profile_path):
         return saved
     profile = _read(profile_path, PROFILE_FIELDS, min_minutes, max_minutes)
-    return saved | {"prior_knowledge": profile.get("prior_knowledge", "")}
+    return {name: profile[name] for name in fields if name in profile} | saved
 
 
 def _read(path: str, allowed: tuple[str, ...], min_minutes: float, max_minutes: float) -> dict:

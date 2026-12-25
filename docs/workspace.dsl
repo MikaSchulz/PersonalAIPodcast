@@ -6,7 +6,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
     !identifiers hierarchical
     !adrs decisions madr
     !const CODE "https://github.com/MikaSchulz/PersonalAIPodcast/blob/main"
-    !const ISSUES "https://github.com/MikaSchulz/PersonalAIPodcast/issues"
 
     # Rules of Structurizr's own "Inspections" that do not fit here, so that new hints stand out:
     # - technology: left out on purpose, the arrows only say what flows. The boxes name the technology
@@ -28,7 +27,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             url "${CODE}/docs/plan.md"
         }
 
-        claude = softwareSystem "Claude API" "Plans, searches, reads and checks. Outside" "Outside" {
+        claude = softwareSystem "Claude API" "Plans, searches, reads, checks and writes. Outside" "Outside" {
             url "{workspace}/decisions#3"
         }
         sites = softwareSystem "Websites and feeds" "News and background. Outside" "Outside" {
@@ -38,8 +37,8 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             url "{workspace}/decisions#4"
         }
 
-        podcast = softwareSystem "Personal AI podcast" "Makes episodes to order. Exists up to the research" {
-            program = container "Podcast program" "Plans, researches and later writes an episode" "Python 3.12" {
+        podcast = softwareSystem "Personal AI podcast" "Makes episodes to order. Exists up to the script" {
+            program = container "Podcast program" "Plans, researches and writes an episode" "Python 3.12" {
                 url "${CODE}/main.py"
 
                 episode = component "episode" "Runs the steps in order and asks for approval" {
@@ -73,8 +72,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "Why: decision 0008" "${CODE}/docs/decisions/0008-structured-knowledge-rag-later.md"
                         }
                     }
-                    script = component "script" "Writes the script. Planned" "" "Planned" {
-                        url "${ISSUES}/8"
+                    script = component "script" "Writes the script, notes the claims behind it" {
+                        url "${CODE}/podcast/script.py"
+                        properties {
+                            "Why: decision 0016" "${CODE}/docs/decisions/0016-work-like-an-editorial-team.md"
+                            "What makes a good episode" "${CODE}/docs/quality.md"
+                        }
                     }
                     finalEdit = component "final edit" "Checks quality and facts. Planned" "" "Planned" {
                         url "{workspace}/decisions#16"
@@ -139,7 +142,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                     }
                 }
             }
-            files = container "Episode files" "Results of every step, later scripts and audio" "Files" "Storage" {
+            files = container "Episode files" "Results of every step, later audio" "Files" "Storage" {
                 url "{workspace}/decisions#6"
             }
             database = container "Database" "Orders, profile, series, claims, listening history. Planned for M3" "Firestore" "Storage,Planned" {
@@ -159,6 +162,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.planning
         podcast.program.episode -> podcast.program.research
         podcast.program.episode -> podcast.program.material
+        podcast.program.episode -> podcast.program.script
         podcast.program.episode -> podcast.program.steps
         podcast.program.episode -> podcast.program.costs
         podcast.program.episode -> podcast.program.optout
@@ -178,6 +182,10 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.material -> podcast.program.optout
         podcast.program.material -> podcast.program.planning
         podcast.program.material -> podcast.program.prompting
+        podcast.program.script -> podcast.program.ai
+        podcast.program.script -> podcast.program.material
+        podcast.program.script -> podcast.program.planning
+        podcast.program.script -> podcast.program.prompting
         podcast.program.steps -> podcast.program.store
         podcast.program.costs -> podcast.program.store
         podcast.program.optout -> podcast.program.web
@@ -189,7 +197,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.web -> sites "feeds, opt-outs"
         claude -> sites "searches, reads articles"
         podcast.program.store -> podcast.files "every step"
-        podcast.program.episode -> podcast.program.script "" "" "Planned"
         podcast.program.script -> podcast.program.finalEdit "script" "" "Planned"
         podcast.program.finalEdit -> podcast.program.script "weak passages, once" "" "Planned"
         podcast.program.finalEdit -> podcast.program.research "a missing fact" "" "Planned"
@@ -270,6 +277,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
+            exclude "podcast.program.script -> podcast.program.planning"
             autoLayout tb 200 100
         }
 
@@ -289,7 +297,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             podcast.program.episode -> podcast.program.planning "makes the plan, the listener approves it"
             podcast.program.episode -> podcast.program.research "searches, chooses, reads"
             podcast.program.episode -> podcast.program.material "checks, twice back to 3 at most"
-            podcast.program.episode -> podcast.program.script "writes the script (planned)"
+            podcast.program.episode -> podcast.program.script "writes the script, corrects its length once"
             podcast.program.script -> podcast.program.finalEdit "has it checked (planned)"
             autoLayout lr 400 100
         }
