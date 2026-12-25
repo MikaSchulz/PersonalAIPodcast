@@ -31,6 +31,13 @@ This shows the way of telling. The topic is invented, take nothing from it:
 > a: Reicht dieser Plan für eine Brücke dieses Alters?
 > b: Der Landesrechnungshof bezweifelt das. Er hatte schon im vergangenen Jahr kürzere Abstände für Bauwerke aus dieser Zeit verlangt. Die Stadt will darüber erst nach der Untersuchung entscheiden.
 
+The same opening as a first draft tends to come out, and why it is wrong here:
+
+> a: Am 21. Dezember hat die Stadt Altenau, wie ein Sprecher mitteilte, die Rheinbrücke, über die täglich rund 30.000 Fahrzeuge fahren, nach einer Routineprüfung gesperrt. Laut Stadt hat sich ein Hauptträger gesenkt. Laut Stadt bleibt die Brücke bis März zu.
+> b: Die Brücke ist also gesperrt, weil sich ein Träger gesenkt hat. Das ist bemerkenswert.
+
+The news, that the bridge is closed, comes at the end of a nested sentence behind the date and the source. The date is said as a date although it was Monday. The source is named in every sentence. The second host repeats and comments without adding anything.
+
 # final_edit
 
 This episode is meant to sound like a serious news programme followed by assessment, told in connected parts. That one host tells several sentences in a row and nobody replies is intended. Weaknesses in this style: the actual news comes late behind details, nested sentences that pack several facts, a row of sentences of the same build, a source or a name repeated in every sentence, a host who reacts to or comments on a fact, an ending that lists instead of saying what is open, a quip or a cute comparison, a weekday or "gestern" that does not match the date in the claim.
