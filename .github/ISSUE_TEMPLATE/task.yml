@@ -1,0 +1,30 @@
+name: Task
+description: A task with a goal and verifiable acceptance criteria
+body:
+  - type: markdown
+    attributes:
+      value: This repo is public. Please do not enter personal details or credentials.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and benefit
+      description: What should be possible afterwards, and why is it worth it?
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: How can we tell it is done? Every point must be verifiable.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+  - type: textarea
+    id: design
+    attributes:
+      label: Design
+      description: Solution, alternatives, risks. Claude can add this later.

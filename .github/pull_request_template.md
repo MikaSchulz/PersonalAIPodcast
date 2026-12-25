@@ -1,19 +1,19 @@
-## Was und warum
+## What and why
 
 Closes #
 
-## Abnahmekriterien
+## Acceptance criteria
 
-- [ ] (aus dem Issue übernehmen)
+- [ ] (copy from the issue)
 
-## Geprüft
+## Verified
 
-Was getestet wurde und was nicht.
+What was tested and what was not.
 
-## Zum Ansehen
+## How to review
 
-Wie der Mensch das Ergebnis lesen, hören oder ausprobieren kann.
+How the human can read, hear or try the result.
 
-## Entscheidungen
+## Decisions
 
-Neue oder geänderte ADRs, sonst „keine“.
+New or changed ADRs, otherwise "none".

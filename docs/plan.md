@@ -1,71 +1,71 @@
-# Projektplan
+# Project plan
 
-Aus dem täglichen Nachrichten-Podcast wird ein persönlicher Podcast auf Zuruf. Das Repo ist zugleich Vorlage dafür, wie Mensch und KI ein Projekt von der Idee bis zur Abnahme bringen.
+The daily news podcast becomes a personal podcast on demand. The repo also serves as a template for how a human and an AI take a project from idea to acceptance.
 
-## Worum es geht
+## What this is about
 
-| Frage | Antwort |
+| Question | Answer |
 | --- | --- |
-| **Was** | Folgen zu frei gewählten Themen, zugeschnitten auf Wissensstand und Interessen. Aus einem Thema kann eine Serie werden, die tiefer geht und neue Entwicklungen aufgreift. |
-| **Warum** | Heute sieht die KI nur Überschrift und Teaser, Dienste sind fest verbaut, und es gibt nur einen Tageslauf in einem festen Format. |
-| **Für wen** | Zuerst für den Projektinhaber. Die Arbeitsweise soll sich auf andere Projekte übertragen lassen. |
-| **Wie** | In Meilensteinen. Jeder endet mit etwas, das man lesen, hören oder benutzen kann, und mit einer Freigabe. |
-| **Womit** | Web-App auf Cloud Run, Claude API für den Text, Google für die Stimme. Begründungen stehen in den [Entscheidungen](entscheidungen/README.md). |
-| **Wer** | Der Mensch entscheidet und nimmt ab. Claude plant, baut, testet und prüft. |
-| **Wann fertig** | Wenn alle Meilensteine abgenommen sind und eine Serie mit drei Folgen ohne Handarbeit entstanden ist. |
+| **What** | Episodes on any topic, tailored to the listener's knowledge and interests. A topic can become a series that goes deeper and picks up new developments. |
+| **Why** | Today the AI only sees headlines and teasers, services are hard-wired, and there is only one daily run in a fixed format. |
+| **Who for** | The project owner first. The way of working should carry over to other projects. |
+| **How** | In milestones. Each one ends with something to read, hear or use, and with an approval. |
+| **With what** | A web app on Cloud Run, the Claude API for text, Google for the voice. The reasons are in the [decisions](decisions/README.md). |
+| **Who does what** | The human decides and accepts. Claude plans, builds, tests and reviews. |
+| **Done when** | All milestones are accepted and a three-episode series has been produced without manual work. |
 
-**Nicht dabei:** Veröffentlichung für fremde Hörer, mehrere Nutzerkonten, eine App im App Store.
+**Out of scope:** publishing to other listeners, multiple user accounts, an app store app.
 
-## Meilensteine
+## Milestones
 
-Die Reihenfolge klärt zuerst die größte Unsicherheit: ob die Inhalte wirklich gut werden.
+The order settles the biggest uncertainty first: whether the content is actually good.
 
-| Meilenstein | Ergebnis | Abgenommen, wenn |
+| Milestone | Result | Accepted when |
 | --- | --- | --- |
-| **M0 Fundament** | Plan, Entscheidungen, Vorlagen und automatische Prüfungen | eine Aufgabe alle Schritte der Arbeitsweise durchlaufen hat |
-| **M1 Folge als Text** | Thema, Wissensstand und Feeds rein, geprüftes Skript mit Quellen raus | drei Skripte zu eigenen Themen überzeugen und je Skript zehn stichprobenartig geprüfte Aussagen belegt sind |
-| **M2 Stimme** | Fertige Audiofolgen | eine ganze Folge gehört wurde und der Klang passt |
-| **M3 Serien** | Folgen, die auf den vorigen aufbauen | drei Folgen einer Serie nichts unnötig wiederholen und jede etwas Neues bringt |
-| **M4 Bedienung** | Web-App: Folgen anstoßen, Serien und Feeds verwalten, Stimme und Modell wechseln | eine Folge ganz am Handy erstellt wurde |
-| **M5 Ausgabe und Zeitplan** | Privater Podcast-Feed, Tagesfolge als eine Serie unter vielen | neue Folgen sieben Tage lang von selbst in der Podcast-App erscheinen |
-| **M6 Vorlage** | Arbeitsweise vom Podcast gelöst und wiederverwendbar | ein zweites, kleines Projekt damit gestartet ist |
+| **M0 Foundation** | Plan, decisions, templates and automated checks | one task has gone through every step of the way of working |
+| **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics convince, and ten spot-checked claims per script are backed by sources |
+| **M2 Voice** | Finished audio episodes | a full episode has been listened to and sounds right |
+| **M3 Series** | Episodes that build on earlier ones | three episodes of a series repeat nothing needlessly and each adds something new |
+| **M4 Web app** | Request episodes, manage series and feeds, switch voice and model | an episode has been created entirely on a phone |
+| **M5 Delivery and schedule** | Private podcast feed, the daily episode as one series among many | new episodes appear in the podcast app on their own for seven days |
+| **M6 Template** | Way of working separated from the podcast and reusable | a second, small project has been started with it |
 
-Nur der laufende und der nächste Meilenstein sind in Aufgaben zerlegt. Spätere werden zerlegt, wenn sie an der Reihe sind, weil sich bis dahin noch vieles klärt.
+Only the current and the next milestone are broken down into tasks. Later ones are broken down when their turn comes, because much will become clearer by then.
 
-## Wo was steht
+## Where things live
 
-| Was | Wo |
+| What | Where |
 | --- | --- |
-| Ziel, Umfang, Meilensteine, Risiken | dieser Plan |
-| Aufgaben und ihr Stand | [Meilensteine](https://github.com/MikaSchulz/PersonalAIPodcast/milestones) und [Issues](https://github.com/MikaSchulz/PersonalAIPodcast/issues) auf GitHub |
-| Grundsatzentscheidungen und ihre Gründe | [docs/entscheidungen](entscheidungen/README.md) |
-| Arbeitsregeln für Claude | [CLAUDE.md](../CLAUDE.md) |
+| Goal, scope, milestones, risks | this plan |
+| Tasks and their status | [Milestones](https://github.com/MikaSchulz/PersonalAIPodcast/milestones) and [issues](https://github.com/MikaSchulz/PersonalAIPodcast/issues) on GitHub |
+| Key decisions and their reasons | [docs/decisions](decisions/README.md) |
+| Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
 
-## Arbeitsweise
+## Way of working
 
-An den drei Freigaben geht es erst nach dem Ja des Menschen weiter.
+At each of the three approvals, work continues only after the human says yes.
 
-1. **Auftrag:** Ein Issue nennt Ziel, Nutzen und Abnahmekriterien.
-2. **Entwurf:** Claude beschreibt im Issue Lösung, Alternativen und Risiken. Grundsätzliches wird eine Entscheidung mit Status „vorgeschlagen“.
-3. **Freigabe 1, Entwurf.**
-4. **Umsetzung:** auf einem eigenen Branch, in kleinen Schritten, mit Tests.
-5. **Gegenprüfung:** Ein zweiter Claude-Durchlauf prüft die Änderung gegen das Issue, ohne den Bauverlauf zu kennen.
-6. **Freigabe 2, Ergebnis:** Der Mensch liest, hört oder benutzt das Ergebnis und hakt die Kriterien ab.
-7. **Freigabe 3, Übernahme:** Der Mensch gibt den Merge frei.
+1. **Task:** An issue states the goal, the benefit and the acceptance criteria.
+2. **Design:** Claude describes the solution, alternatives and risks in the issue. Anything fundamental becomes a decision record with status "proposed".
+3. **Approval 1, design.**
+4. **Implementation:** on its own branch, in small steps, with tests.
+5. **Independent review:** A second Claude run checks the change against the issue without knowing how it was built.
+6. **Approval 2, result:** The human reads, hears or uses the result and ticks off the criteria.
+7. **Approval 3, merge:** The human clears the merge.
 
-Bei kleinen Aufgaben ohne offene Fragen können Freigabe 2 und 3 zusammenfallen. Am Ende jedes Meilensteins steht ein kurzer Rückblick, dessen Erkenntnisse in `CLAUDE.md` und diesen Plan einfließen.
+For small tasks with no open questions, approvals 2 and 3 can be combined. Each milestone ends with a short retrospective, and what we learn goes into `CLAUDE.md` and this plan.
 
-**Bereit zum Start** ist eine Aufgabe, wenn Ziel und prüfbare Abnahmekriterien feststehen und nichts sie blockiert.
+A task is **ready** when its goal and verifiable acceptance criteria are set and nothing blocks it.
 
-**Fertig** ist sie, wenn alle Kriterien erfüllt sind, die Prüfungen grün sind, die Dokumentation stimmt und der Mensch abgenommen hat.
+It is **done** when all criteria are met, the checks are green, the documentation is correct and the human has accepted it.
 
-## Risiken
+## Risks
 
-| Risiko | Gegenmaßnahme |
+| Risk | Countermeasure |
 | --- | --- |
-| Erfundene oder überzogene Aussagen | Skript nur aus dem Recherche-Dossier, eigener Faktencheck, Quellen bei jeder Folge |
-| Persönliche Angaben landen im öffentlichen Repo | Profil, Wissensstand und Folgen werden nie eingecheckt und stehen nicht in Issues |
-| Kosten laufen davon | Grenze je Folge, Guthaben ohne automatisches Aufladen, Verbrauch anzeigen |
-| Ein Anbieter ändert Preise oder fällt weg | Stimme, KI und Ausgabe hinter festen Schnittstellen |
-| Paywalls verhindern das Lesen ganzer Artikel | Freie Quellen bevorzugen, Lücken in der Folge offen nennen |
-| Mehr Prozess als Podcast | Im Rückblick jedes Meilensteins streichen, was nicht geholfen hat |
+| Invented or overstated claims | Script based only on the research dossier, separate fact check, sources with every episode |
+| Personal details end up in the public repo | Profile, knowledge level and episodes are never committed and never appear in issues |
+| Costs run away | Limit per episode, credit without auto-reload, visible usage |
+| A provider changes prices or disappears | Voice, AI and delivery behind stable interfaces |
+| Paywalls block full articles | Prefer free sources, name gaps openly in the episode |
+| More process than podcast | Each milestone retrospective drops what did not help |

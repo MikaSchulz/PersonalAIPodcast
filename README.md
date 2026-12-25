@@ -2,7 +2,7 @@
 
 Erstellt automatisch einen News-Podcast: Themen aus RSS-Feeds holen, zu einem Sprechtext verarbeiten, mit Google Cloud Text-to-Speech vertonen und als MP3 in einen Google Drive Ordner hochladen (synct dann automatisch auf dein Handy über die Drive App).
 
-> Das Projekt wird gerade umgebaut. Ziel und Meilensteine stehen im [Projektplan](docs/plan.md), die Gründe in den [Entscheidungen](docs/entscheidungen/README.md). Alles Weitere hier beschreibt den heutigen Stand.
+> This project is being rebuilt. Goal and milestones are in the [project plan](docs/plan.md), the reasons in the [decisions](docs/decisions/README.md). Everything below describes the current state.
 
 ## Zwei Betriebsarten
 

@@ -1,21 +1,24 @@
-# Persönlicher KI-Podcast
+# Personal AI podcast
 
-Ziel, Meilensteine und Arbeitsweise stehen in `docs/plan.md`, Grundsatzentscheidungen in `docs/entscheidungen/`. Lies beides, bevor du etwas vorschlägst oder baust.
+Goal, milestones and way of working are in `docs/plan.md`, key decisions in `docs/decisions/`. Read both before you propose or build anything.
 
-## Zusammenarbeit
+## Working together
 
-- Arbeite an genau einem Issue. Gibt es keines, schlage eines vor.
-- Baue erst, wenn der Entwurf freigegeben ist. Merge nur nach ausdrücklichem Ja.
-- Trifft eine Aufgabe eine Grundsatzentscheidung, lege ein ADR mit Status „vorgeschlagen“ an. Widerspricht sie einem angenommenen ADR, halte an und frage.
-- Ändere nur, was das Issue verlangt. Was dir sonst auffällt, wird ein neues Issue.
-- Sag offen, was nicht getestet ist oder nicht geklappt hat.
+- Work on exactly one issue. If there is none, propose one.
+- Build only once the design is approved. Merge only after an explicit yes.
+- If a task involves a key decision, add an ADR with status "proposed". If it contradicts an accepted ADR, stop and ask.
+- Change only what the issue asks for. Anything else you notice becomes a new issue.
+- Say openly what is untested or did not work.
 
-## Privates bleibt draußen
+## Language
 
-Das Repo ist öffentlich. Zugangsdaten, Profil, Wissensstand, Interessen und erzeugte Folgen gehören weder in Commits noch in Issues oder Pull Requests.
+Everything in the repo and on GitHub is in English: code, docs, commits, issues, pull requests. Talk to the project owner in German. Podcast episodes stay in German.
+
+## Keep private things out
+
+The repo is public. Credentials, profile, knowledge level, interests and generated episodes do not belong in commits, issues or pull requests.
 
 ## Code
 
-- Python 3.12. `python3 main.py --help` zeigt die Betriebsarten, Einstellungen stehen in `config.yaml`.
-- KI, Stimme, Quellen und Ausgabe bleiben austauschbar: Anbieter-Code steht in einem eigenen Modul.
-- Texte für Menschen auf Deutsch, Code und Kommentare auf Englisch.
+- Python 3.12. `python3 main.py --help` shows the modes, settings are in `config.yaml`.
+- AI, voice, sources and delivery stay replaceable: provider code lives in its own module.

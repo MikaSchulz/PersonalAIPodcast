@@ -1,0 +1,17 @@
+# Decisions
+
+Key decisions as Architecture Decision Records (ADRs): short, numbered, with reasons.
+
+A decision belongs here if it is hard to change later, or if someone would ask a year from now why it is this way. Everything else goes in the issue.
+
+| No. | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-record-decisions.md) | Record decisions as ADRs | accepted |
+| [0002](0002-web-app-on-cloud-run.md) | Web app on Cloud Run | accepted |
+| [0003](0003-claude-api-with-fixed-steps.md) | Claude API with fixed steps instead of an agent in a sandbox | proposed |
+| [0004](0004-keep-current-google-voice.md) | Keep the current Google voice, replaceable | accepted |
+| [0005](0005-tasks-in-github-issues.md) | Tasks in GitHub issues and milestones | proposed |
+
+**New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
+
+**Changed your mind:** accepted decisions are not rewritten. A new one replaces the old one, and the old one gets the status "superseded by NNNN".
