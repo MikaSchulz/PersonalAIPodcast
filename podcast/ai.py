@@ -26,6 +26,10 @@ SHUT_OUT = "not accessible to our user agent"
 COUNT_MARGIN = 1.05
 TOKENS_PER_TOOL_DEFINITION = 3_000
 
+# Claude's fetch tool refuses longer addresses (error url_too_long).
+# https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
+MAX_ADDRESS = 250
+
 # How often an answer that Claude paused during long tool use is continued.
 MAX_CONTINUATIONS = 2
 
@@ -58,6 +62,7 @@ class Answer:
     found: tuple[Found, ...] = ()
     fetched: tuple[str, ...] = ()  # addresses of pages that were really fetched
     fetch_errors: tuple[str, ...] = ()
+    search_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -213,4 +218,5 @@ def _answer(stop_reason: str, content: list, schema: dict | None) -> Answer:
         ),
         fetched=tuple(page.url for page in fetches if page.type == "web_fetch_result"),
         fetch_errors=tuple(page.error_code for page in fetches if page.type != "web_fetch_result"),
+        search_errors=tuple(pages.error_code for pages in searches if not isinstance(pages, list)),
     )

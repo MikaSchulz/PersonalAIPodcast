@@ -57,7 +57,7 @@ Sonnet plans, chooses, checks and writes, because everything else builds on that
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
-| Plan: kind, driving question, points, searches | Sonnet 5.6 | 13,000 | 1,500 | $0.041 |
+| Plan: kind, driving question, points, searches | Sonnet 5.6 | 17,000 | 1,500 | $0.049 |
 | Search and note the results | Haiku 5.5 | 5 × 9,300 | 5 × 800 | $0.057, of which $0.050 for searches |
 | Choose the pages | Sonnet 5.6 | 6,000 | 3,000 | $0.042 |
 | Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
@@ -66,17 +66,17 @@ Sonnet plans, chooses, checks and writes, because everything else builds on that
 | Final edit: quality and facts | Sonnet 5.6 | 22,000 | 7,000 | $0.114 |
 | Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
 | Check the changes | Sonnet 5.6 | 12,000 | 1,500 | $0.039 |
-| **Total with current sources** | | | | **about $0.59** |
+| **Total with current sources** | | | | **about $0.60** |
 
 What the episode is based on decides how much is searched and read. If the model writes down what it knows, that costs $0.062.
 
 | Based on | Searches | Pages | Own knowledge | 15 minutes | with one extra round | with two | 30 minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Current sources | 5 | 15 | no | **$0.59** | $0.71 | $0.82 | $0.94 |
-| Both | 3 | 10 | yes | **$0.60** | $0.72 | $0.83 | $0.95 |
-| Own knowledge | 2 | 5 | yes | **$0.57** | $0.69 | $0.80 | $0.92 |
+| Current sources | 5 | 15 | no | **$0.60** | $0.71 | $0.83 | $0.95 |
+| Both | 3 | 10 | yes | **$0.61** | $0.72 | $0.84 | $0.96 |
+| Own knowledge | 2 | 5 | yes | **$0.58** | $0.69 | $0.81 | $0.93 |
 
-Daily episodes of 15 minutes come to about $18 per month. An extra round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. At 30 minutes with one round, the estimate is above $1.00, so a round only starts if the steps before cost less than expected. The program scales the last four steps with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.04. Planning includes the titles from [open feeds](sources.md), up to 250 lines, which add about 2 cents.
+Daily episodes of 15 minutes come to about $18 per month. An extra round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. At 30 minutes with one round, the estimate is above $1.00, so a round only starts if the steps before cost less than expected. The program scales the last four steps with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.05. Planning includes the titles from [open feeds](sources.md), up to 350 lines, which add about 3 cents. Since [#36](https://github.com/MikaSchulz/PersonalAIPodcast/issues/36), general German news feeds give up to 15 titles instead of 4. That is at most 88 more lines of about 50 tokens, so less than one cent. The number of tokens per line is measured, the extra cost is calculated from it and not measured yet.
 
 **Corrected on 25 December 2026, when the loop was built:** the design estimated $0.49 for a timeless topic and $0.09 per extra round. Both were too low, because the design had left out part of the work: choosing the pages in an extra round, and searching and choosing for a timeless topic. A timeless topic is therefore hardly cheaper, but needs far fewer pages.
 
@@ -94,18 +94,18 @@ Planned for M3, see [decision 0019](decisions/0019-series-grow-episode-by-episod
 
 | When | What | Cost |
 | --- | --- | --- |
-| Start | Overview episode with full research | $0.59 |
+| Start | Overview episode with full research | $0.60 |
 | Start | Rough plan for three to six more episodes | $0.05 |
 | Changing the plan | One short call | about $0.03 |
 | Each further episode | Plan and check of the stored research ($0.06), two searches ($0.02), choice ($0.02), five pages ($0.01), then writing and final edit as usual ($0.35) | **$0.47** |
 
 | Episodes made | Series in total | Per episode | As single episodes | Saved |
 | --- | --- | --- | --- | --- |
-| 1 | $0.64 | $0.64 | $0.59 | 5 cents more |
-| 2 | $1.11 | $0.56 | $1.18 | 6% |
-| 3 | $1.58 | $0.53 | $1.77 | 11% |
-| 5 | $2.52 | $0.50 | $2.95 | 15% |
-| 10 | $4.87 | $0.49 | $5.90 | 17% |
+| 1 | $0.65 | $0.65 | $0.60 | 5 cents more |
+| 2 | $1.12 | $0.56 | $1.20 | 6% |
+| 3 | $1.59 | $0.53 | $1.79 | 11% |
+| 5 | $2.53 | $0.51 | $2.99 | 15% |
+| 10 | $4.88 | $0.49 | $5.98 | 18% |
 
 Each further episode saves about 20%, the average stays a little below because of the overview. All values are for 15 minutes and are assumptions, without extra research rounds.
 
@@ -129,3 +129,4 @@ From real runs in M1.
 | --- | --- | --- | --- | --- |
 | 2026-12-25 | research only | $0.17 | $0.275 | Find: $0.270, 91,673 read, 3,711 written, 5 searches. Read: $0.005 for 2 pages, 29,037 read, 3,198 written. Stopped, because 9 of 11 pages opted out |
 | 2026-12-25 | research only | $0.17 | $0.137 | Plan: $0.040, 13,693 read, 1,268 written, with 236 titles. Find: $0.063, 5 searches of 10,000 to 28,000 read. Choose: $0.019, 3,906 read, 1,090 written. Read: $0.016 for 8 of 15 pages, on average 13,150 read, 1,340 written. Stopped, because one site shut out Claude ([#35](https://github.com/MikaSchulz/PersonalAIPodcast/issues/35)) |
+| 2026-12-25 | research only, with two extra rounds | $0.47 | $0.434 | The run above, continued to the end. Plan: $0.040, 13,693 read, 1,268 written. Find: $0.111, 9 searches, 160,597 read, 10,284 written. Choose: $0.046, 3 times, 7,959 read, 2,968 written. Read: $0.058, 34 calls for 18 sources, 372,591 read, 42,024 written. Check: $0.179, 3 times, 42,668 read, 9,394 written. With the steps still to be built, about $0.79 for the whole episode, estimated $0.82 |

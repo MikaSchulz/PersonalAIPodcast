@@ -47,7 +47,7 @@ def read_feeds(
         entries += usable
         left_out.update(urlsplit(entry["url"]).hostname for entry in newest if entry not in usable)
         if newest and not usable:
-            failed.append({"url": address, "detail": "the site opts out or its rules could not be checked"})
+            failed.append({"url": address, "detail": "none of its pages may be used or can be opened"})
         elif not newest:
             detail = "no entries" if answer.status == 200 else f"status {answer.status}"
             failed.append({"url": address, "detail": detail})

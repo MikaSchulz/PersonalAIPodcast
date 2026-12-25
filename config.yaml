@@ -55,10 +55,70 @@ episode:
     - securelist.com
     - zdf.de
     - zdfheute.de
+  # Media whose editorial line is in the hands of a state, or captured by one, as the State Media Monitor
+  # rates their publishers: docs/decisions/0027. Never used, just like the sites above.
+  state_media:
+    - 1tv.ru  # Russia
+    - journal-neo.su
+    - ria.ru
+    - rg.ru
+    - rt.com
+    - rtde.live
+    - smotrim.ru
+    - sputnikglobe.com
+    - sputniknews.com
+    - strategic-culture.su
+    - tass.com
+    - tass.ru
+    - tvzvezda.ru
+    - vesti.ru
+    - belta.by  # Belarus
+    - sb.by
+    - tvr.by
+    - cctv.com  # China
+    - cgtn.com
+    - chinadaily.com.cn
+    - chinanews.com
+    - cri.cn
+    - ecns.cn
+    - globaltimes.cn
+    - news.cn
+    - people.cn
+    - people.com.cn
+    - xinhuanet.com
+    - farsnews.ir  # Iran
+    - irna.ir
+    - isna.ir
+    - parstoday.ir
+    - presstv.ir
+    - tasnimnews.com
+    - aa.com.tr  # Turkey
+    - trtdeutsch.com
+    - trthaber.com
+    - trtworld.com
+    - aljazeera.com  # Qatar
+    - qna.org.qa
+    - alarabiya.net  # Saudi Arabia
+    - arabnews.com
+    - spa.gov.sa
+    - granma.cu  # Cuba
+    - prensa-latina.cu
+    - telesurenglish.net  # Venezuela
+    - telesurtv.net
+    - ebc.com.br  # Brazil
+    - voanews.com  # United States
+  # Sites that mainly summarise or copy what others reported, found in real runs. Never used either.
+  summarisers:
+    - globetv.app
+    - headtopics.com
+    - kiosknews.app
+    - matrixnews.in
+    - netz-trends.de
+    - pollar.news
+    - world-today-news.com
   # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
   # cannot be checked are left out of the paid search. Every page is still checked before it is read.
   check_first:
-    - aljazeera.com
     - apnews.com
     - bleepingcomputer.com
     - businessinsider.com
@@ -101,11 +161,12 @@ episode:
   # Feeds that are offered to every episode in addition to the listener's own. Only sites whose rules
   # for bots and terms of use, as far as found, do not stand against it: docs/sources.md
   open_feeds:
-    news:
+    news:  # general news in German, these feeds give more titles than the others
       - https://taz.de/!p4608;rss/
       - https://correctiv.org/feed/
       - https://uebermedien.de/feed/
       - https://www.presseportal.de/rss/presseportal.rss2  # press releases
+      - https://www.presseportal.de/rss/polizei.rss2  # press releases of the police
       - https://www.bundestag.de/static/appdata/includes/rss/aktuellethemen.rss
       - https://www.bundesregierung.de/service/rss/breg-de/1151242/feed.xml
       - https://www.bpb.de/rss-feed/230153.rss
@@ -116,7 +177,6 @@ episode:
       - https://www.opendemocracy.net/rss/
       - https://www.bellingcat.com/feed/
       - https://notesfrompoland.com/feed/
-      - https://agenciabrasil.ebc.com.br/en/rss/ultimasnoticias/feed.xml
       - https://360info.org/feed/
       - https://www.gov.uk/search/news-and-communications.atom
       - https://www.democracynow.org/democracynow.rss

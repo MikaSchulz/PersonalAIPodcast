@@ -198,7 +198,7 @@ def _run_search(order: dict, terms: str, claude: Claude, model: str, excluded: l
     system = system_prompt("search", max_results=MAX_RESULTS)
     answer = claude.ask("search", model, system, prompt, 3_000, (_search_without(excluded),), schema=SEARCH_SCHEMA)
     if not answer.found:
-        raise AnswerError("no results")
+        raise AnswerError(", ".join(answer.search_errors) or "no results")
     # Title and date come from the search itself. Addresses that it did not return may be made up.
     found = {page.url: page for page in answer.found}
     return [
