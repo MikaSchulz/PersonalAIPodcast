@@ -126,7 +126,9 @@ def test_a_script_without_the_essentials_is_refused(broken):
 
 def repair(written, *sections, key_points=(), marked=("[2.1] unsupported: Zahl. Steht nirgends",)):
     claude = FakeClaude(revise={"key_points": list(key_points), "sections": list(sections)})
-    result = script.repair(ORDER, filled(), written, list(marked), claude, "writer", TODAY)
+    result = script.repair(
+        ORDER, filled(), "<storyboard>Plan</storyboard>", written, list(marked), claude, "writer", TODAY
+    )
     return *result, claude.calls[0][3]
 
 

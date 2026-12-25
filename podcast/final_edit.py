@@ -30,6 +30,8 @@ CRITERIA = {
 MAX_ADVICE = 3
 KEY_POINTS = 0  # stands for the key points where sections are counted from 1
 NOT_BACKED = "nicht belegt"
+NOT_SORTED = "von der Prüfung nicht eingeordnet"
+NO_BACKGROUND = "Zahlen und Daten sind kein Hintergrundwissen"
 
 SUPPORTED, BACKGROUND = "supported", "background"
 PROBLEMS = ("unsupported", "contradicts", "overstated", "doubtful")
@@ -38,6 +40,7 @@ PROBLEMS = ("unsupported", "contradicts", "overstated", "doubtful")
 CHECK_SCHEMA = object_of(
     supported=list_of(object_of(line=TEXT, claims=list_of(TEXT))),
     background=list_of(TEXT),
+    no_statement=list_of(TEXT),
     problems=list_of(
         object_of(line=TEXT, statement=TEXT, claims=list_of(TEXT), verdict=one_of(*PROBLEMS), reason=TEXT)
     ),
@@ -77,10 +80,17 @@ def check_changes(
     today: date,
 ) -> dict:
     """Compares the repaired sections once more and returns the final script."""
-    room = round(6_000 + 400 * order["length_minutes"])
+    room = costs.check_changes_room(order["length_minutes"])
     checked = _examine("check_changes", order, dossier, repaired, changed, False, claude, model, today, room)
     facts = [fact for fact in edited["facts"] if fact["section"] not in changed] + checked["facts"]
-    return finish(edited, dossier, checked["script"], facts, edited["marks"] + checked["marks"])
+    # Nobody looks after this check. A new line that it did not sort has not been checked by anyone.
+    before = _texts(edited["script"])
+    unseen = [
+        line | {"verdict": "unsupported", "statement": NOT_SORTED, "reason": NOT_SORTED}
+        for line in checked["unsorted"]
+        if (line["section"], line["text"]) not in before
+    ]
+    return finish(edited, dossier, checked["script"], facts, edited["marks"] + checked["marks"] + unseen)
 
 
 def finish(
@@ -110,9 +120,7 @@ def finish(
         }
         for number, section in enumerate(checked["sections"], 1)
     ]
-    there = {(KEY_POINTS, point["text"]) for point in checked["key_points"]} | {
-        (number, line["text"]) for number, section in enumerate(checked["sections"], 1) for line in section["lines"]
-    }
+    there = _texts(checked)
     corrections = [
         {
             "section": mark["section"],
@@ -126,6 +134,9 @@ def finish(
     result = script.with_sections(checked | {"key_points": points}, sections, dossier)
 
     gaps = [f"the check did not see: {CRITERIA[name]}" for name in CRITERIA if name not in edited["quality"]]
+    if repaired is None and edited["unsorted"]:
+        places = ", ".join(line["line"] for line in edited["unsorted"])
+        gaps.append(f"the check did not sort these lines: {places}")
     if unchecked:
         gaps.append("the repair could not be checked and was left out")
     compared = {fact["section"] for fact in facts}
@@ -188,13 +199,14 @@ def _examine(
     existing = {claim["id"] for claim in script.usable_claims(dossier)}
 
     empty = {"statement": "", "claims": [], "reason": ""}
+    problem_lines = {entry["line"].strip("[] ") for entry in answer["problems"]}
     # Problems first: a line that is listed as fine and as wrong is wrong
     entries = (
         answer["problems"]
         + [empty | entry | {"verdict": SUPPORTED} for entry in answer["supported"]]
         + [empty | {"line": line, "verdict": BACKGROUND} for line in answer["background"]]
     )
-    facts, marks, seen = [], [], set()
+    facts, marks, seen = [], [], {name.strip("[] ") for name in answer["no_statement"]} - problem_lines
     for entry in entries:
         name = entry["line"].strip("[] ")
         if name not in places or name in seen:
@@ -204,6 +216,8 @@ def _examine(
         claims = material.known(entry["claims"], existing)
         # "Supported" without saying by what is no proof
         verdict = "unsupported" if entry["verdict"] == SUPPORTED and not claims else entry["verdict"]
+        if verdict == BACKGROUND and re.search(r"\d", text):
+            verdict, entry = "unsupported", entry | {"statement": NO_BACKGROUND, "reason": NO_BACKGROUND}
         fact = {"section": section, "line": name, "statement": entry["statement"], "claims": claims}
         facts.append(fact | {"verdict": verdict, "note": entry["reason"]})
         if verdict in PROBLEMS:
@@ -224,8 +238,20 @@ def _examine(
         "script": script.with_sections(examined, changed, dossier),
         "facts": facts,
         "marks": marks,
+        "unsorted": [
+            {"section": section, "line": name, "text": text}
+            for name, (section, text) in places.items()
+            if name not in seen
+        ],
         "advice": advice[:MAX_ADVICE] if whole else [],
         "quality": [name for name in CRITERIA if name in answer["criteria_met"]] if whole else [],
+    }
+
+
+def _texts(examined: dict) -> set[tuple[int, str]]:
+    """Every key point and line with the number of its section."""
+    return {(KEY_POINTS, point["text"]) for point in examined["key_points"]} | {
+        (number, line["text"]) for number, section in enumerate(examined["sections"], 1) for line in section["lines"]
     }
 
 

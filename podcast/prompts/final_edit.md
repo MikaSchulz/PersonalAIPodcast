@@ -4,11 +4,13 @@ You compare facts only in the sections named in `<compare_facts_in_sections>`. T
 
 ## Facts
 
-Go through these sections line by line and sort every line that states something. Lines without a statement, such as "Und dann?", belong in no list. `line` is the number of the line, for example 3.2, or k1 for a key point. If "key points" is named, sort them like lines. Compare with `<claims>` itself, not with the numbers the writer gave.
+Go through these sections line by line and put every line into exactly one of four lists. A line that is in none counts as not checked. `line` is the number of the line, for example 3.2, or k1 for a key point. If "key points" is named, sort them like lines. Compare with `<claims>` itself, not with the numbers the writer gave.
 
 **supported**: the claims say everything in the line exactly like this. Give the numbers of the claims that say it.
 
 **background**: the line states nothing but timeless, undisputed general knowledge: what a term means, what a well-known organisation is or does, who a well-known person is. Only the number of the line. A figure, a date or anything about the events of the episode is never background. If you doubt that it is true, it is a problem.
+
+**no_statement**: the line states nothing that can be true or false, such as "Und dann?", a question, an invented example one recognises as invented, or an opinion or conclusion of a host one recognises as theirs. Only the number of the line.
 
 **problems**: something in the line is not backed. One entry per line:
 
@@ -21,7 +23,7 @@ Go through these sections line by line and sort every line that states something
   - `doubtful`: it rests on "own knowledge" or is told as background, and you doubt it
 - `reason`: one short German sentence that tells the writer what the claim really says or what is missing
 
-These are no statements to check: an invented example that one recognises as invented, as long as no fact hides in it. An opinion or conclusion of a host that one recognises as theirs. That the episode was made by an AI. A rounded figure is supported if it is rounded correctly. `<figures_not_in_the_claims>` was made by a program. Look at each of these figures closely, many are only rounded or part of an invented example.
+A fact hidden in an example or an opinion is a statement like any other. That the episode was made by an AI needs no claim. A rounded figure is supported if it is rounded correctly. `<figures_not_in_the_claims>` was made by a program. Look at each of these figures closely, many are only rounded or part of an invented example.
 
 Mark what a listener would be misled by. Do not mark wording you would merely have chosen differently.
 

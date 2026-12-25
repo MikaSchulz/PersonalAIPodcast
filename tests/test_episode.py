@@ -286,7 +286,7 @@ def test_a_gap_starts_an_extra_round_and_one_is_the_most(start, tmp_path, claude
     assert claude.steps().count("check") == 2
     assert (dossier["rounds"], len(dossier["sources"])) == (1, 8)
     assert claude.prompts("search")[1].count("gap") == 1
-    assert "1 extra rounds are the most" in capsys.readouterr().out
+    assert "there has been an extra round already" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
@@ -622,3 +622,28 @@ def test_an_unchecked_script_can_be_read_and_says_so(start, tmp_path, claude):
     assert start(answer="y") == 1
     [text] = tmp_path.glob("private/episodes/*/script.md")
     assert "Noch nicht geprüft" in text.read_text(encoding="utf-8")
+
+
+def test_nothing_is_repaired_if_its_check_would_no_longer_fit(start, capsys, claude):
+    def marked(prompt):
+        spend(claude, 0.70)
+        return WRONG
+
+    claude.replies |= {"final_edit": marked, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert "revise" not in claude.steps()
+    assert "no longer fit below the cost limit" in capsys.readouterr().out
+
+
+def test_a_script_from_the_earlier_order_of_steps_is_not_continued(start, tmp_path, monkeypatch, capsys, claude):
+    assert start(answer="y") == 0
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    (folder / "storyboard.json").unlink()
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "delete written.json" in capsys.readouterr().out
+
+
+def test_the_writer_sees_the_storyboard_again_when_repairing(start, claude):
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert "<angle>Dreh</angle>" in claude.prompts("revise")[0]

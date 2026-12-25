@@ -62,3 +62,9 @@ def test_an_extra_round_only_fits_if_the_rest_of_the_episode_still_does():
 def test_the_final_edit_can_start_after_research_without_extra_rounds(minutes, spent):
     writing = 0.256 * minutes / 15  # storyboard and script
     assert costs.final_edit_can_start(MODELS, minutes, spent + writing, limit=1.00)
+
+
+def test_a_repair_only_starts_if_its_check_still_fits():
+    # Repair $0.162, highest cost of its check $0.152
+    assert costs.repair_fits(MODELS, 15, spent=0.68, limit=1.00)
+    assert not costs.repair_fits(MODELS, 15, spent=0.69, limit=1.00)

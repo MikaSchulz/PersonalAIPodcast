@@ -90,7 +90,7 @@ def findings(script: dict) -> list[str]:
 
 
 def repair(
-    order: dict, dossier: dict, script: dict, marked: list[str], claude: AI, model: str, today: date
+    order: dict, dossier: dict, storyboard: str, script: dict, marked: list[str], claude: AI, model: str, today: date
 ) -> tuple[dict, list[int]]:
     """Has the writer mend what was marked. Returns the script and the numbers of the changed sections.
 
@@ -107,7 +107,7 @@ def repair(
         "Return only the sections you change, complete and with their number, and do not add or remove "
         "sections. Return a key point only if it is marked, with its number, otherwise leave `key_points` empty."
     )
-    prompt = f"{briefing(order, dossier, today)}\n\n{listing(script)}\n\n{task}"
+    prompt = f"{briefing(order, dossier, today)}\n\n{storyboard}\n\n{listing(script)}\n\n{task}"
     answer = claude.ask(
         "revise", model, _instructions(script["target_characters"]), prompt, _max_written(order), schema=CHANGE_SCHEMA
     ).data

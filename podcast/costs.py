@@ -65,6 +65,18 @@ def final_edit_room(length_minutes: float) -> int:
     return round(17_500 + 500 * length_minutes)
 
 
+def check_changes_room(length_minutes: float) -> int:
+    """The most tokens the check of the repair may write."""
+    return round(5_500 + 300 * length_minutes)
+
+
+def repair_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
+    """A repair that cannot be checked afterwards is thrown away, so both have to fit below the limit."""
+    repair = estimate(models, length_minutes)["revise"]
+    read = round(17_000 + 600 * length_minutes)
+    return spent + repair + cost(models["check_changes"], Usage(read, check_changes_room(length_minutes))) <= limit
+
+
 def estimate(models: dict[str, str], length_minutes: float, basis: str = CURRENT, rounds: int = 0) -> dict[str, float]:
     """Returns the estimated cost in US dollars per step."""
     missing = [step for step in ASSUMPTIONS if step not in models]

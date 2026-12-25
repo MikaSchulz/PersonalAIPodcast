@@ -35,7 +35,11 @@ This replaces steps 5 and 6 of 0016.
    - invented examples that are recognisable as such, and opinions of the hosts that are recognisable as opinions, need no claim
    - for the script as a whole it gives at most three pieces of advice, the most important first. The criteria stay the yardstick, but they are no longer passed or failed one by one
 8. **Repair.** The writer gets the marks, the advice and what a program found, sees the whole script and rewrites the affected sections once, so that the conversation still joins. This step also brings the script to its length. If nothing was marked and the length fits, it is skipped.
-9. **Check of the repair.** Only the rewritten sections are compared with their claims. What is still unsupported there is cut.
+9. **Check of the repair.** Only the rewritten sections are compared with their claims. What is still unsupported there is cut, and so is every new line that this check did not sort, because nobody looks after it.
+
+The checker sorts every line into one of four lists: supported, background, problems, or no statement. A program then counts: a line called background that contains a digit is treated as unsupported, and lines of the first check that are in no list are named with the script.
+
+The repair only starts if its check still fits below the limit, because a repair that cannot be checked is thrown away.
 
 **A program checks what can be counted:** the length, the same host twice in a row, a section without claims, short news in the wrong place, a section whose facts nobody compared. It also points the checker to figures that are in no claim. What it finds before the repair goes to the writer, what it finds after the last step is named with the script.
 

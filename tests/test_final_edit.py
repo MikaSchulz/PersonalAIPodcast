@@ -222,4 +222,24 @@ def test_the_editor_has_room_for_a_long_answer(given):
     claude = Recorder(final_edit=edited(), check_changes=edited())
     first = final_edit.edit(ORDER, given, written(given), claude, "editor", TODAY)
     final_edit.check_changes(ORDER, given, first, first["script"], [2], claude, "editor", TODAY)
-    assert given_room == [25_000, 12_000]
+    assert given_room == [25_000, 10_000]
+
+
+def test_a_repaired_line_that_the_last_check_leaves_out_is_cut(given):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro.", "Aha"), edited(WRONG))
+    repaired = written(given, "Es kostet 3.500 Euro.", "Aha", "Und 9.000 Euro Zuschuss.", "Na dann")
+    answer = edited(compared("2.1"), key_points=False, plain=["2.4"])
+    final, _ = check(given, first, repaired, [2], answer)
+    assert texts(final) == ["Es kostet 3.500 Euro.", "Aha", "Na dann"]
+    assert "von der Prüfung nicht eingeordnet" in script.readable(final)
+
+
+def test_lines_the_first_check_leaves_out_are_named(given):
+    first, _ = edit(given, written(given, "Hallo", "Ja"), edited(plain=["k2", "1.2", "3.3"]))
+    assert "the check did not sort these lines: 2.2" in final_edit.finish(first, given)["gaps"]
+
+
+def test_a_figure_or_date_is_never_background(given):
+    draft = written(given, "Im Jahr 2025 waren es 40 Grad.", "Aha")
+    first, _ = edit(given, draft, edited(compared("1.1"), compared("3.1"), background=["2.1"]))
+    assert [(mark["line"], mark["verdict"]) for mark in first["marks"]] == [("2.1", "unsupported")]

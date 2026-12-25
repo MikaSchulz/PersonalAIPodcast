@@ -73,6 +73,13 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | N
     if (draft and "headlines" not in draft) or (not draft and searched):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
+    written, edited = store.load(episode_id, "written"), store.load(episode_id, "edited")
+    if (written and store.load(episode_id, "storyboard") is None) or (edited and "marks" not in edited):
+        print(
+            "The script of this episode was made with an older version. To have it made again from the same "
+            "research, delete written.json, script.json, edited.json, revised.json and final.json in its folder."
+        )
+        return 2
     if way:
         store.save(episode_id, "ai", {"way": way})
     return _produce(store, episode_id, config, assume_yes)
@@ -129,7 +136,7 @@ def _write(
     chars_per_minute: int,
 ) -> dict:
     """Plans and writes the script, has it checked and repaired once. Returns the final script."""
-    models, today = settings["models"], date.today()
+    models, limit, today = settings["models"], settings["limit_usd"], date.today()
     claude = _connect(store, episode_id, meter)
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
     target = round(order["length_minutes"] * chars_per_minute)
@@ -162,10 +169,14 @@ def _write(
         marked = final_edit.marked(edited) + script.findings(edited["script"])
         if not marked:
             return {"script": edited["script"], "changed": []}
+        if not costs.repair_fits(models, order["length_minutes"], meter.spent, limit):
+            print("Something was marked, but repairing and checking it would no longer fit below the cost limit.")
+            return {"script": edited["script"], "changed": []}
+        board = storyboard.listing(results["storyboard"])
         print(f"Repairing {len(marked)} marked passage(s) ...")
         try:
             repaired, changed = script.repair(
-                for_writing(), usable, edited["script"], marked, claude, models["revise"], today
+                for_writing(), usable, board, edited["script"], marked, claude, models["revise"], today
             )
         except (AnswerError, costs.LimitReached) as exc:
             print(f"The marked passages could not be repaired: {exc}")
@@ -186,7 +197,8 @@ def _write(
             print(f"The repair could not be checked, so it is left out: {exc}")
             return final_edit.finish(edited, usable, unchecked=True)
 
-    final = run_steps(store, episode_id, {"edited": edit, "revised": repair, "final": finish})["final"]
+    steps = {"storyboard": plan, "edited": edit, "revised": repair, "final": finish}  # the storyboard is only loaded
+    final = run_steps(store, episode_id, steps)["final"]
     store.save_text(episode_id, "script", script.readable(final))
     return final
 
@@ -273,7 +285,7 @@ def _research(
             print("Checking what was found ...")
             no_search = ""
             if dossier["rounds"] == costs.MAX_ROUNDS:
-                no_search = f"{costs.MAX_ROUNDS} extra rounds are the most"
+                no_search = "there has been an extra round already"
             elif not round_fits(before_check=True):
                 no_search = TOO_EXPENSIVE
             return material.check(order, results["notes" + suffix], claude, models["check"], today, no_search)

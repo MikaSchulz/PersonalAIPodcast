@@ -110,15 +110,17 @@ def compared(line="2.1", verdict="supported", claims=("c1",), statement="Aussage
     return {"line": line, "statement": statement, "claims": list(claims), "verdict": verdict, "reason": reason}
 
 
-def edited(*facts, background=(), advice=(), not_met=(), key_points=True):
-    """An answer of the final edit. Without anything else, every section is fine."""
+def edited(*facts, background=(), advice=(), not_met=(), key_points=True, plain=("k2", "1.2", "2.2", "3.3")):
+    """An answer of the final edit to `scripted`. Without anything else, every section is fine."""
     facts = facts or [compared(f"{number}.1") for number in (1, 2, 3)]
     facts = [compared("k1"), *facts] if key_points else facts
+    sorted_already = {fact["line"] for fact in facts} | set(background)
     return {
         "supported": [
             {"line": fact["line"], "claims": fact["claims"]} for fact in facts if fact["verdict"] == "supported"
         ],
         "background": list(background),
+        "no_statement": [line for line in plain if line not in sorted_already],
         "problems": [fact for fact in facts if fact["verdict"] != "supported"],
         "advice": [{"section": number, "text": text} for number, text in advice],
         "criteria_met": [name for name in final_edit.CRITERIA if name not in not_met],
