@@ -1,0 +1,30 @@
+name: Aufgabe
+description: Eine Aufgabe mit Ziel und prüfbaren Abnahmekriterien
+body:
+  - type: markdown
+    attributes:
+      value: Dieses Repo ist öffentlich. Bitte keine persönlichen Angaben oder Zugangsdaten eintragen.
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Ziel und Nutzen
+      description: Was soll danach möglich sein, und warum lohnt es sich?
+    validations:
+      required: true
+  - type: textarea
+    id: kriterien
+    attributes:
+      label: Abnahmekriterien
+      description: Woran erkennt man, dass es fertig ist? Jeder Punkt muss sich prüfen lassen.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: grenzen
+    attributes:
+      label: Nicht Teil der Aufgabe
+  - type: textarea
+    id: entwurf
+    attributes:
+      label: Entwurf
+      description: Lösung, Alternativen, Risiken. Kann Claude später ergänzen.

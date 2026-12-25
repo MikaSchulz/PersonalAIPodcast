@@ -2,6 +2,8 @@
 
 Erstellt automatisch einen News-Podcast: Themen aus RSS-Feeds holen, zu einem Sprechtext verarbeiten, mit Google Cloud Text-to-Speech vertonen und als MP3 in einen Google Drive Ordner hochladen (synct dann automatisch auf dein Handy über die Drive App).
 
+> Das Projekt wird gerade umgebaut. Ziel und Meilensteine stehen im [Projektplan](docs/plan.md), die Gründe in den [Entscheidungen](docs/entscheidungen/README.md). Alles Weitere hier beschreibt den heutigen Stand.
+
 ## Zwei Betriebsarten
 
 - **Voll-automatisch** (`python3 main.py`, keine Flags): braucht einen **Anthropic API Key** (separates, bezahltes Konto auf console.anthropic.com — **nicht** dasselbe wie ein Claude Pro/Max-Abo, die beiden Systeme sind komplett getrennt). Praktisch für reines OS-Cron ganz ohne Claude-Agent.
