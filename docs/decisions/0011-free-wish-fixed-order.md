@@ -22,6 +22,7 @@ The app should follow each user's wishes: one daily episode, three short ones a 
 | Field | Meaning |
 | --- | --- |
 | **Type** | single episode or series |
+| **Format** | dialogue (default) or monologue |
 | **Topic** | what it is about |
 | **Prior knowledge** | what the listener already knows about the topic |
 | **Tone** | for example factual or relaxed |

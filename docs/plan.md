@@ -22,11 +22,11 @@ The repo also serves as a template for how a human and an AI take a project from
 
 **Out of scope for now:** publishing to other listeners, multiple user accounts, an app store release.
 
-**How much the user controls:** users create a podcast as a single episode or a series and choose topic, prior knowledge, tone, language style, length and rhythm, with free text for anything else. The app turns this into an order with an estimated cost to confirm. Steps, fact check and limits stay with the app, see [decision 0011](decisions/0011-free-wish-fixed-order.md).
+**How much the user controls:** users create a podcast as a single episode or a series, as a dialogue or a monologue, and choose topic, prior knowledge, tone, language style, length and rhythm, with free text for anything else. The app turns this into an order with an estimated cost to confirm. Steps, fact check and limits stay with the app, see [decision 0011](decisions/0011-free-wish-fixed-order.md).
 
 **App:** one web interface, packaged as an iPhone app and installed through Xcode, see [decision 0007](decisions/0007-iphone-app-with-capacitor.md).
 
-**Format:** a dialogue between two hosts is preferred over a single narrator. It is tried first with two of the current voices taking turns. If that sounds too stiff, the alternative is Gemini TTS, which voices both hosts in one go. The choice is made in M2, based on a listening sample.
+**Format:** users choose between a dialogue with two hosts, the default, and a monologue. The dialogue is tried first with two of the current voices taking turns. If that sounds too stiff, the alternative is Gemini TTS, which voices both hosts in one go. Which voices the dialogue uses is decided in M2, based on a listening sample.
 
 **Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
 
@@ -42,7 +42,7 @@ The order settles the biggest uncertainty first: whether the content is actually
 | --- | --- | --- |
 | **M0 Foundation** | Plan, decisions, templates and automated checks | one task has gone through every step of the way of working |
 | **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics convince, and ten spot-checked claims per script are backed by sources |
-| **M2 Voice** | Finished audio episodes, as a dialogue or with one narrator | a full episode has been listened to and sounds right |
+| **M2 Voice** | Finished audio episodes, as a dialogue or a monologue | a full episode has been listened to and sounds right |
 | **M3 Series** | Episodes that build on earlier ones | three episodes of a series repeat nothing needlessly and each adds something new |
 | **M4 App** | Describe a wish, confirm the order, play episodes, manage series and feeds, switch voice and model | an episode has been created and listened to entirely on a phone, including with the screen locked |
 | **M5 Schedule** | New episodes appear in the rhythm the user wants, for example daily or three short ones a day | two different rhythms run on their own for seven days and stay within the limits |
