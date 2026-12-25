@@ -1,6 +1,6 @@
 # From a wish to a style profile
 
-Status: **design, proposed, nothing built.** It turns the decisions [0033](decisions/0033-a-concept-per-episode-fixed-craft.md) and [0034](decisions/0034-style-from-properties-of-listener-and-occasion.md) into something that can be built, and needs the owner's approval before any code. Task: [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66).
+Status: **design. Steps 1 to 4 of [the build steps](#5-build-steps) are built** and tested with stand-ins for the AI. The selection has not run with a real model yet. Everything else is proposed. It turns the decisions [0033](decisions/0033-a-concept-per-episode-fixed-craft.md) and [0034](decisions/0034-style-from-properties-of-listener-and-occasion.md) into something that can be built, The owner approved building steps 1 to 4. Each later step needs its own approval. Task: [#66](https://github.com/MikaSchulz/PersonalAIPodcast/issues/66).
 
 ## What it is for
 
@@ -302,6 +302,15 @@ Small, on the Mac, without the app. The selection from the library is tested fir
 | 9 | **Detailed way,** if still wanted after 7 and 8: all values, own prompt, and the sample with corrections | replay the evening from a default | about 3 cents a round |
 
 If step 4 misses the bar, we look at the misses before anything else is built: more profiles, better descriptions, or a question in exactly those cases. If step 6 shows no clear gain, the library is reworked before step 7.
+
+**Where steps 1 to 4 are:** the records and their store in [profiles.py](../podcast/profiles.py), the library in [podcast/styles](../podcast/styles) (two profiles ready, eight on paper) with the scales and the composing in [styles.py](../podcast/styles.py), the table and the choice in [choose.py](../podcast/choose.py) with [its instructions](../podcast/prompts/style.md), and the twenty wishes in [examples/wishes.yaml](../examples/wishes.yaml). `python3 main.py choose "..."` says which way of telling a wish gets and why, and `python3 main.py choose --wishes examples/wishes.yaml` counts how many of the twenty are chosen right.
+
+What the build showed and changed against the design above:
+
+- **The AI does not choose the profile.** It only describes the wish with a few properties. Code picks the nearest profile, so the reason can be read and the choice is tested without an AI. With the properties written down by hand, the code picks a right profile for all twenty wishes. That proves little, since wishes, profiles and table have one author. Whether the AI reads wishes right is what the paid run measures.
+- **Scales alone do not tell the profiles apart.** A story, a course and a dispute differ in their build more than in their values. So a profile also says when it fits (material, occasion, knowledge, purpose, the shape someone asks for), and not fitting costs more than a distance on the scales.
+- **Only two scales follow the listener** when a profile is adapted: how much is explained and how dense it is. The rest is what makes the profile.
+- An episode still takes its style from the setting `style`. The choice reaches the episode in step 7.
 
 Later, not in these steps: the app screens ([M4](plan.md)), Firestore, a vector search, pairs offered by users.
 

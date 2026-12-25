@@ -1,0 +1,104 @@
+# Twenty short, typical wishes to measure whether the app picks a fitting way of telling without asking.
+# The listeners are invented. `properties` is what the wish should be read as, `profiles` are the library
+# profiles that would be right. Written down before the selection was built, see docs/style-profile.md.
+# Run: python3 main.py choose --wishes examples/wishes.yaml
+
+- wish: "Was ist heute passiert?"
+  listener: {areas: [politics, economy]}
+  properties: {area: politics, material: events_of_day, occasion: daily, knowledge: follows, purpose: keep_up, shape: none, gravity: normal}
+  profiles: [news]
+
+- wish: "Nachrichten des Tages, ich komme sonst kaum dazu"
+  listener: {}
+  properties: {area: politics, material: events_of_day, occasion: daily, knowledge: new, purpose: keep_up, shape: none, gravity: normal}
+  profiles: [news_context]
+
+- wish: "Was war diese Woche wichtig?"
+  listener: {areas: [politics]}
+  properties: {area: politics, material: events_of_day, occasion: weekly, knowledge: follows, purpose: keep_up, shape: none, gravity: normal}
+  profiles: [week_review]
+
+- wish: "Die Woche in der Tech-Branche"
+  listener: {areas: [technology], work: "Softwareentwicklerin"}
+  properties: {area: technology, material: events_of_day, occasion: weekly, knowledge: works_in_it, purpose: keep_up, shape: none, gravity: normal}
+  profiles: [week_review, deep_dive]
+
+- wish: "Podcast über die Zinsentscheidung, ich arbeite in einer Bank"
+  listener: {work: "Kreditberater in einer Bank"}
+  properties: {area: economy, material: events_of_day, occasion: once, knowledge: works_in_it, purpose: understand, shape: none, gravity: normal}
+  profiles: [deep_dive]
+
+- wish: "Warum streiten gerade alle über die Schuldenbremse?"
+  listener: {areas: [politics]}
+  properties: {area: politics, material: development, occasion: once, knowledge: follows, purpose: understand, shape: none, gravity: normal}
+  profiles: [background]
+
+- wish: "Was steckt hinter dem Streit um die Chipfabriken?"
+  listener: {areas: [economy]}
+  properties: {area: economy, material: development, occasion: once, knowledge: follows, purpose: understand, shape: none, gravity: normal}
+  profiles: [background]
+
+- wish: "Erklär mir, wie eine Wärmepumpe funktioniert"
+  listener: {}
+  properties: {area: technology, material: timeless, occasion: once, knowledge: new, purpose: understand, shape: none, gravity: normal}
+  profiles: [from_the_start]
+
+- wish: "Was ist eigentlich Inflation? Ich habe das nie richtig verstanden"
+  listener: {areas: [culture]}
+  properties: {area: economy, material: timeless, occasion: once, knowledge: new, purpose: understand, shape: none, gravity: normal}
+  profiles: [from_the_start]
+
+- wish: "Neues zu Vektordatenbanken, gern tief"
+  listener: {areas: [technology], work: "Data Engineer"}
+  properties: {area: technology, material: development, occasion: once, knowledge: works_in_it, purpose: understand, shape: none, gravity: normal}
+  profiles: [deep_dive]
+
+- wish: "Aktuelle Studienlage zu Statinen"
+  listener: {work: "Hausärztin", study: "Medizin"}
+  properties: {area: health, material: development, occasion: once, knowledge: works_in_it, purpose: keep_up, shape: none, gravity: normal}
+  profiles: [deep_dive]
+
+- wish: "Warum träumen wir? Was für den Abend auf dem Sofa"
+  listener: {areas: [science]}
+  properties: {area: science, material: timeless, occasion: once, knowledge: follows, purpose: entertained, shape: none, gravity: light}
+  profiles: [conversation]
+
+- wish: "Etwas Entspanntes über die Geschichte des Kaffees"
+  listener: {areas: [culture]}
+  properties: {area: culture, material: timeless, occasion: once, knowledge: follows, purpose: entertained, shape: none, gravity: light}
+  profiles: [conversation, story]
+
+- wish: "Erzähl mir die Geschichte der Mondlandung"
+  listener: {}
+  properties: {area: science, material: timeless, occasion: once, knowledge: new, purpose: entertained, shape: story, gravity: normal}
+  profiles: [story]
+
+- wish: "Der Fall Wirecard von Anfang bis Ende"
+  listener: {areas: [economy]}
+  properties: {area: economy, material: development, occasion: once, knowledge: follows, purpose: understand, shape: story, gravity: normal}
+  profiles: [story]
+
+- wish: "Ich will Spanisch-Grundlagen lernen, jeden Tag ein bisschen"
+  listener: {}
+  properties: {area: culture, material: timeless, occasion: series, knowledge: new, purpose: learn, shape: lessons, gravity: normal}
+  profiles: [lessons]
+
+- wish: "Bring mir in mehreren Folgen Statistik bei"
+  listener: {study: "Betriebswirtschaft"}
+  properties: {area: science, material: timeless, occasion: series, knowledge: follows, purpose: learn, shape: lessons, gravity: normal}
+  profiles: [lessons]
+
+- wish: "Soll ich mir ein E-Auto kaufen oder noch warten?"
+  listener: {}
+  properties: {area: technology, material: development, occasion: once, knowledge: new, purpose: decide, shape: dispute, gravity: normal}
+  profiles: [for_and_against]
+
+- wish: "Tempolimit: was spricht dafür, was dagegen?"
+  listener: {areas: [politics]}
+  properties: {area: politics, material: development, occasion: once, knowledge: follows, purpose: decide, shape: dispute, gravity: normal}
+  profiles: [for_and_against]
+
+- wish: "Was ist heute im Krieg in der Ukraine passiert?"
+  listener: {areas: [politics]}
+  properties: {area: politics, material: events_of_day, occasion: daily, knowledge: follows, purpose: keep_up, shape: none, gravity: grave}
+  profiles: [news]

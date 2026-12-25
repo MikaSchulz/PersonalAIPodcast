@@ -4,7 +4,21 @@ import os
 from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, final_edit, material, optout, planning, research, script, storyboard, styles
+import yaml
+
+from podcast import (
+    choose,
+    costs,
+    final_edit,
+    material,
+    optout,
+    planning,
+    profiles,
+    research,
+    script,
+    storyboard,
+    styles,
+)
 from podcast.ai import AI, MAX_ADDRESS, AIError, AnswerError
 from podcast.claude_api import ClaudeAPI
 from podcast.claude_code import ClaudeCode
@@ -355,6 +369,76 @@ def show_costs(episode_id: str, config: dict) -> int:
     estimated = costs.estimate(settings["models"], order["length_minutes"], basis, rounds)
     print(costs.report(usage["calls"], estimated))
     return 0
+
+
+def choose_style(wish: str | None, wishes_path: str | None, config: dict, way: str = API) -> int:
+    """Says which way of telling a wish gets and why. With a file of wishes, also how many were chosen right.
+
+    Nothing is produced. Every run is kept with its cost in the folder of the profiles, under `trials`.
+    """
+    settings = config["profiles"]
+    try:
+        styles.check(styles.AUTO)
+        entries = _wishes(wishes_path) if wishes_path else [{"wish": wish, "listener": None, "profiles": []}]
+        own = profiles.FileProfiles(settings["dir"]).listener()
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        print(exc)
+        return 2
+    store = EpisodeStore(str(profiles.FileProfiles(settings["dir"]).root / "trials"))
+    trial = store.create("style choice")
+    store.save(trial, "ai", {"way": way})
+    meter = costs.CostMeter(store, trial, settings["trial_limit_usd"])
+    claude, results = _connect(store, trial, meter), []
+    try:
+        for entry in entries:
+            listener = (
+                own
+                if entry["listener"] is None
+                else profiles.new_listener() | {"background": profiles.new_listener()["background"] | entry["listener"]}
+            )
+            chosen = choose.choose(entry["wish"], profiles.check_listener(listener), claude, settings["model"])
+            results.append({"wish": entry["wish"], "right": entry["profiles"]} | chosen)
+            store.save(trial, "choices", {"choices": results})
+            print(_choice(results[-1]))
+    except (AIError, costs.LimitReached) as exc:
+        print(f"\nStopped: {exc}")
+        return 1
+    finally:
+        print(f"\nCost: {_spent(meter)}. Kept in {store.path(trial)}")
+    judged = [result for result in results if result["right"]]
+    if judged:
+        hits = sum(result["profile"] in result["right"] for result in judged)
+        print(f"Chosen right: {hits} of {len(judged)}. The bar for going on is {settings['right_of_twenty']} of 20.")
+    return 0
+
+
+def _wishes(path: str) -> list[dict]:
+    with open(path, encoding="utf-8") as f:
+        entries = yaml.safe_load(f)
+    known = set(styles.library())
+    for entry in entries:
+        unknown = set(entry["profiles"]) - known
+        if unknown:
+            raise ValueError(f"{path}: '{entry['wish']}' names profiles there are none of: {', '.join(unknown)}")
+    return entries
+
+
+def _choice(result: dict) -> str:
+    mark = ""
+    if result["right"]:
+        mark = "right  " if result["profile"] in result["right"] else f"MISSED (right: {', '.join(result['right'])})  "
+    paper = "" if result["ready"] else " (on paper only)"
+    lines = [
+        f"\n{mark}{result['wish']}",
+        f"  -> {result['title']}{paper}",
+        f"     because: {result['why']}",
+        f"     read as: {result['properties']['reason']}",
+        f"     also near: {', '.join(result['others'])}"
+        + (" (close, offer the choice)" if result["offer_choice"] else ""),
+    ]
+    if result["properties"]["style_wishes"]:
+        lines.append(f"     the wish itself says: {'; '.join(result['properties']['style_wishes'])}")
+    return "\n".join(lines)
 
 
 def summary(order: Order, lowest: float, highest: float, limit: float) -> str:

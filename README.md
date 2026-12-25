@@ -71,4 +71,6 @@ claude auth login
 
 Every package has one exact version, so your computer and the checks use the same ones. To add or change a package, edit `requirements.in` or `requirements-dev.in` and run the command at the top of that file with [uv](https://docs.astral.sh/uv/). Updates arrive once a month as a pull request from Dependabot. After pulling one, run the first command above again.
 
+`python3 main.py choose "Was ist heute passiert?"` says which way of telling a wish would get and why, without producing anything ([design](docs/style-profile.md)).
+
 The checks need neither network nor sign-in. Settings are in [config.yaml](config.yaml), among them `style`: how an episode is told, a file from [podcast/styles](podcast/styles) or `auto`. Rules for working with Claude in [CLAUDE.md](CLAUDE.md).

@@ -1,6 +1,16 @@
 ---
-title: Relaxed conversation about a timeless topic
-fits: Episodes that explain how something works or why it is the way it is, for someone who wants to understand it and has time.
+title: Relaxed conversation on a timeless topic
+fits: Has time, wants to think along while two people talk about how something works or why it is the way it is.
+checked: by us only. No passage of it has been read by the owner
+fits_when:
+  material: [timeless]
+  occasion: [once, series]
+  knowledge: [follows, works_in_it]
+  purpose: [entertained, understand]
+  shape: [none]
+values: {density: 2, explanation: 2, sentences: 3, conversation: 5, assessment: 4, distance: 4, pace: 2, lightness: 3}
+hosts: Two people who know the subject and see parts of it differently.
+structure: Opens with a scene or a contradiction. Each section answers a question the one before left open.
 habits: [agreeing, summing_up, imagine]
 ---
 # storyboard

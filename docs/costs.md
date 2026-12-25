@@ -99,6 +99,10 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **If the money runs out before the end,** the repair is left out, every marked line is cut and the script says so. The repair only starts if the repair and its check both still fit, so that a repair is normally not paid for and then thrown away. This uses the estimate of the repair; a repair that writes far more than estimated can still leave too little for its check. At 15 minutes that leaves room for it as long as the research stayed without an extra round. Nothing unchecked is kept.
 
+## Choosing the way of telling
+
+Estimated on 2026-12-25, not measured. Before an episode, one call reads the wish and describes it with a few properties, and code picks the profile from the library ([design](style-profile.md)). Assumptions: about 900 tokens read (instructions, wish, what is known about the listener) and about 400 written with Sonnet 5.6: **under 1 cent per wish.** Running the twenty wishes of `examples/wishes.yaml` once is about 20 cents at most. `main.py choose` has its own limit of $0.50 per run in `config.yaml` and is not part of an episode's limit. It is not yet part of an episode.
+
 ## Later: series
 
 Calculated with the earlier estimate of $0.60 per episode. It is redone with measured values when series are built in M3.

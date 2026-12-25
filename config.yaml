@@ -246,6 +246,14 @@ episode:
     revise: "claude-sonnet-5-6"  # the writer repairs what was marked
     check_changes: "claude-sonnet-5-6"  # compares the repaired sections
 
+# What is kept about the listener and how their episodes are told (docs/style-profile.md). Git ignores the folder.
+profiles:
+  dir: "private/profiles"
+  model: "claude-sonnet-5-6"  # reads a wish and describes it, code then picks the way of telling
+  # `main.py choose` stops before a run of it would cost more than this, in US dollars.
+  trial_limit_usd: 0.50
+  right_of_twenty: 17  # how many of the twenty wishes in examples/wishes.yaml must be chosen right
+
 # Google's voice. Not connected yet, that follows in M2.
 tts:
   language_code: "de-DE"

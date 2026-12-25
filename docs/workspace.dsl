@@ -96,6 +96,20 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "The styles" "${CODE}/podcast/styles"
                         }
                     }
+                    choose = component "choose" "Reads a wish and picks the way of telling from the library" {
+                        url "${CODE}/podcast/choose.py"
+                        properties {
+                            "Design" "${CODE}/docs/style-profile.md"
+                            "Why: decision 0034" "${CODE}/docs/decisions/0034-style-from-properties-of-listener-and-occasion.md"
+                        }
+                    }
+                    profiles = component "profiles" "What is kept about one listener: background, notes, own style profiles, pairs, feedback" {
+                        url "${CODE}/podcast/profiles.py"
+                        properties {
+                            "Design" "${CODE}/docs/style-profile.md"
+                            "Why: decision 0009" "${CODE}/docs/decisions/0009-guardrails-for-stored-data.md"
+                        }
+                    }
                     finalEdit = component "final_edit" "Marks what the material does not back, gives advice" {
                         url "${CODE}/podcast/final_edit.py"
                         properties {
@@ -199,6 +213,13 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.script
         podcast.program.episode -> podcast.program.finalEdit
         podcast.program.episode -> podcast.program.styles
+        podcast.program.episode -> podcast.program.choose
+        podcast.program.episode -> podcast.program.profiles
+        podcast.program.choose -> podcast.program.ai
+        podcast.program.choose -> podcast.program.profiles
+        podcast.program.choose -> podcast.program.prompting
+        podcast.program.choose -> podcast.program.styles
+        podcast.program.profiles -> podcast.program.styles
         podcast.program.episode -> podcast.program.steps
         podcast.program.episode -> podcast.program.costs
         podcast.program.episode -> podcast.program.optout
@@ -329,7 +350,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.styles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.styles podcast.program.choose podcast.program.profiles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             exclude "podcast.program.script -> podcast.program.planning"

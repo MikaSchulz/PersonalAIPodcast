@@ -736,3 +736,53 @@ def test_an_unknown_style_stops_a_continued_episode_too(start, tmp_path, monkeyp
     monkeypatch.setattr(main, "load_config", lambda path: settings)
     assert run_command(monkeypatch, "continue", folder.name) == 2
     assert "style 'radio'" in capsys.readouterr().out
+
+
+STYLE = {
+    "topic": "Nachrichten",
+    "area": "politics",
+    "material": "events_of_day",
+    "occasion": "daily",
+    "knowledge": "follows",
+    "purpose": "keep_up",
+    "shape": "none",
+    "gravity": "normal",
+    "style_wishes": ["kurz"],
+    "reason": "fragt nach heute",
+}
+
+
+def test_a_wish_is_told_its_way_of_telling_and_nothing_is_produced(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    assert run_command(monkeypatch, "choose", "Was ist heute passiert?") == 0
+    output = capsys.readouterr().out
+    assert "-> News of the day, compact" in output and "because: events of day, daily" in output
+    assert "read as: fragt nach heute" in output and "the wish itself says: kurz" in output
+    assert claude.steps() == ["style"] and "Chosen right" not in output
+    [trial] = (tmp_path / "private/profiles/trials").iterdir()
+    assert json.loads((trial / "choices.json").read_text())["choices"][0]["profile"] == "news"
+
+
+def test_the_twenty_wishes_are_counted_and_a_miss_is_named(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    wishes = str(REPO / "examples" / "wishes.yaml")
+    assert run_command(monkeypatch, "choose", "--wishes", wishes) == 0
+    output = capsys.readouterr().out
+    assert claude.steps() == ["style"] * 20
+    assert "Chosen right: 2 of 20. The bar for going on is 17 of 20." in output
+    assert "MISSED (right: news_context)" in output
+    assert "<work>Kreditberater in einer Bank</work>" in claude.prompts("style")[4]
+
+
+def test_choosing_stops_at_its_own_limit(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = LimitReached("Stopped before step 'style'")
+    assert run_command(monkeypatch, "choose", "Was ist heute?") == 1
+    assert "Stopped: Stopped before step 'style'" in capsys.readouterr().out
+
+
+def test_choose_needs_one_wish_or_a_file(monkeypatch, capsys):
+    assert run_command(monkeypatch, "choose") == 2
+    assert "either one wish or --wishes" in capsys.readouterr().out

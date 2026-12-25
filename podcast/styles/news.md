@@ -1,6 +1,16 @@
 ---
-title: News of the day, serious, for an informed listener
-fits: Episodes about current events for someone who follows the news and wants what happened and what it means, without being taught basics.
+title: News of the day, compact
+fits: Follows the news and wants what happened and what it means, without being taught basics.
+checked: the owner chose this way of telling from six versions of one section. No episode has been made with it yet
+fits_when:
+  material: [events_of_day]
+  occasion: [daily, once]
+  knowledge: [follows, works_in_it]
+  purpose: [keep_up]
+  shape: [none]
+values: {density: 4, explanation: 1, sentences: 1, conversation: 1, assessment: 3, distance: 2, pace: 4, lightness: 1}
+hosts: Two voices of one newsroom. One tells what happened, the other says what it means.
+structure: The most important news first, then the others by weight, each followed by its assessment. It ends on what is open.
 habits: [agreeing, summing_up, nested, imagine]
 ---
 # storyboard

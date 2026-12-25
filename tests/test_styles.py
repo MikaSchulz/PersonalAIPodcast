@@ -46,10 +46,18 @@ def test_an_unknown_style_is_named_with_those_there_are():
         styles.pick("radio", dossier())
 
 
-def test_a_style_without_a_part_is_refused(tmp_path, monkeypatch):
-    (tmp_path / "half.md").write_text("---\ntitle: Half\nfits: nothing\nhabits: []\n---\n# write\n\nText\n")
+HEAD = (
+    "title: T\nfits: f\nhosts: h\nstructure: s\n"
+    "values: {density: 3, explanation: 3, sentences: 3, conversation: 3, assessment: 3, distance: 3, pace: 3, "
+    "lightness: 3}\n"
+)
+PARTS = "# storyboard\n\nA\n\n# write\n\nB\n\n# final_edit\n\nC\n"
+
+
+def test_a_style_with_only_some_parts_is_refused(tmp_path, monkeypatch):
+    (tmp_path / "half.md").write_text(f"---\n{HEAD}---\n# write\n\nText\n")
     monkeypatch.setattr(styles, "STYLES", tmp_path)
-    with pytest.raises(ValueError, match="half.md has no part for storyboard, final_edit"):
+    with pytest.raises(ValueError, match="half.md: no part for storyboard, final_edit"):
         styles.load("half")
 
 
@@ -57,9 +65,62 @@ def test_the_habits_a_style_may_name_are_those_a_program_counts():
     assert set(styles.HABITS) == set(script.HABITS)
 
 
-def test_a_style_with_an_unknown_habit_is_refused_before_anything_is_paid(tmp_path, monkeypatch):
-    text = "---\ntitle: T\nfits: f\nhabits: [humming]\n---\n# storyboard\n\nA\n\n# write\n\nB\n\n# final_edit\n\nC\n"
-    (tmp_path / "odd.md").write_text(text)
+@pytest.mark.parametrize(
+    ("head", "problem"),
+    [
+        (HEAD + "habits: [humming]\n", "habits no program counts: humming"),
+        (HEAD.replace("density: 3", "density: 7"), "values need exactly"),
+        (HEAD.replace("pace: 3, ", ""), "values need exactly"),
+        (HEAD.replace("hosts: h\n", ""), "no hosts"),
+        (HEAD + "fits_when: {mood: [calm]}\n", "when it fits by 'mood'"),
+    ],
+)
+def test_a_broken_profile_is_refused_before_anything_is_paid(tmp_path, monkeypatch, head, problem):
+    (tmp_path / "odd.md").write_text(f"---\n{head}---\n{PARTS}")
     monkeypatch.setattr(styles, "STYLES", tmp_path)
-    with pytest.raises(ValueError, match="names habits no program counts: humming"):
+    with pytest.raises(ValueError, match=problem):
         styles.check("auto")
+
+
+def test_the_library_has_ten_profiles_and_two_of_them_can_make_an_episode():
+    assert len(styles.library()) == 10
+    assert styles.names() == ["conversation", "news"]
+    paper = styles.load("story")
+    assert not paper["ready"] and paper["rules"] and "on paper only" in paper["checked"].lower()
+    with pytest.raises(ValueError, match="on paper only"):
+        styles.compose(paper)
+    with pytest.raises(ValueError, match="style 'story'. There are: auto, conversation, news"):
+        styles.check("story")
+
+
+def test_without_anything_of_the_listener_the_instructions_are_those_of_the_profile():
+    news = styles.load("news")
+    assert all(styles.compose(news)[part] == news[part] for part in styles.PARTS)
+    same = {"values": {"density": 4.5, "explanation": 1}, "rules": [], "pairs": [], "prompt": ""}
+    assert styles.compose(news, same)["write"] == news["write"]  # less than a step is no difference
+
+
+def test_what_a_listener_added_reaches_every_step_and_pairs_reach_the_writer():
+    own = {
+        "values": {"explanation": 3, "density": 4},
+        "rules": ["Tage als Wochentage"],
+        "pairs": [{"not_like_this": "a: Am 21. Dezember ...", "because": "zu steif", "but_like_this": "a: Am Montag"}],
+        "prompt": "Bitte {nicht} zu schnell",
+    }
+    composed = styles.compose(styles.load("news"), own)
+    for part in styles.PARTS:
+        assert "- explanation: only unusual terms get half a sentence" in composed[part]
+        assert "density" not in composed[part].split("differs from the usual way")[1].split("\n\n")[0]
+        assert "- Tage als Wochentage" in composed[part]
+        assert "<listener_wish>Bitte (nicht) zu schnell</listener_wish>" in composed[part]
+        assert "changes none of the firm rules" in composed[part]
+    assert "Because: zu steif" in composed["write"] and "> a: Am Montag" in composed["write"]
+    assert "zu steif" not in composed["storyboard"] and "zu steif" not in composed["final_edit"]
+
+
+@pytest.mark.parametrize(
+    ("value", "words"),
+    [(1, "nothing is explained"), (2, "between these two"), (3, "only unusual"), (4.5, "every term is explained")],
+)
+def test_a_value_is_told_in_words(value, words):
+    assert styles.in_words("explanation", value).startswith(words)
