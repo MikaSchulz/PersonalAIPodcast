@@ -1,6 +1,6 @@
 # 0008: Store research in a structured way, add RAG when it pays off
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context

@@ -1,6 +1,6 @@
 # What makes a good episode
 
-**Status:** proposed
+**Status:** accepted
 
 A good episode holds the listener's attention until they lose track of time, and its key points stick. It feels like sitting in the audience, not like having a report read out.
 

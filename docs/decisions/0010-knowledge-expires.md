@@ -1,6 +1,6 @@
 # 0010: Stored knowledge expires, listening history avoids repetition
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context

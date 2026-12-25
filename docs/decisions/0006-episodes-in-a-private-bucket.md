@@ -1,6 +1,6 @@
 # 0006: Store episodes in a private bucket and play them in our own app
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
