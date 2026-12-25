@@ -65,8 +65,10 @@ claude auth login
 ## Work on the code
 
 ```
-.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 .venv/bin/ruff check . && .venv/bin/pytest -q
 ```
+
+Every package has one exact version, so your computer and the checks use the same ones. To add or change a package, edit `requirements.in` or `requirements-dev.in` and run the command at the top of that file with [uv](https://docs.astral.sh/uv/). Updates arrive once a month as a pull request from Dependabot. After pulling one, run the first command above again.
 
 The checks need neither network nor sign-in. Settings are in [config.yaml](config.yaml), rules for working with Claude in [CLAUDE.md](CLAUDE.md).
