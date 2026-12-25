@@ -4,61 +4,134 @@ Status: **design, proposed, nothing built.** It turns the decisions [0033](decis
 
 ## What it is for
 
-A user should get the AI to make exactly the podcast they want, down to the detail, without knowing how prompts work. Today the way an episode sounds comes from two style files that we wrote ([0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md)). A user cannot change them.
+Most people write "give me a podcast about X" and expect something good at once. They do not think about how it should sound, and they should not have to. We have seen what happens when the AI is left free with such a wish: it writes "a podcast script", for nobody in particular.
 
-The answer is a **style profile**: a record that belongs to one user and says how their episodes are told. The user builds it by talking, hears or reads the result before anything expensive happens, corrects it in their own words, and the corrections are kept.
+So the weight is carried by **a library of tested ways of telling**, not by the user. From the wish, the topic, the occasion and what is known about the user, the app picks the nearest tested profile with its examples and adapts it. That has to be good without a single question.
 
-Three principles:
+Some users want more: they take time to get the best out of it. For them every detail can be opened, corrected in their own words, and kept. That way is offered quietly and never stands between a wish and an episode.
 
-1. **One sentence is enough, every detail is possible.** The AI fills what it can derive and asks only what is missing and matters. Everything it filled in can be opened and changed.
-2. **Judge a sample, not settings.** Nobody knows whether they want "sentence build 2 of 5". Everybody knows whether a passage sounds right.
-3. **A correction is kept as a pair.** "Not like this, because ..., but like this" steers a model better than a rule, and it is how a user naturally complains.
+Principles:
 
-## 1. From wish to profile
+1. **Good at once.** A wish of one line leads to a fitting, tested style without questions.
+2. **Two ways.** The quick way is the default. The detailed way is an offer.
+3. **Improve after listening.** The main way to get better is one tap after an episode, when the user knows what they think.
+4. **A correction is kept as a pair.** "Not like this, because ..., but like this" steers a model better than a rule, in our library and in a user's profile.
 
-### The questions
+## 1. The library
 
-Every question has a default, so none has to be answered. "Derived" means the AI fills it from the wish, the profile so far and the topic, and marks it as its own guess.
+### What an entry is
 
-| # | Group | Question | Default | Asked when |
+A **library profile** is a complete, tested way of telling one kind of episode for one kind of listener. It is what a style file is today ([0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md)), with more around it:
+
+- a title and one line that says whom and what it fits
+- its values on the scales of 0034
+- hosts and structure
+- its rules, and the habits a program counts
+- two or three pairs "not like this, because ..., but like this" on invented topics
+- how it was checked, and by whom
+
+### The first version: ten profiles
+
+Chosen so that the typical wishes each have a profile near them. Two exist as style files.
+
+| # | Profile | For whom and what | Exists |
+| --- | --- | --- | --- |
+| 1 | News of the day, compact | follows the news, wants what happened and what it means | yes, `news` |
+| 2 | News of the day, with context | does not follow closely, needs the background in a sentence | |
+| 3 | The week in review | wants the few things that mattered, weighed by two hosts | |
+| 4 | Background to one current topic | knows the headlines, wants causes, sides and what comes next | |
+| 5 | A topic from the start | new to it, wants to understand it without being talked down to | |
+| 6 | Deep dive for someone in the field | works in it, wants density and the technical terms | |
+| 7 | Relaxed conversation on a timeless topic | has time, wants to think along | yes, `conversation` |
+| 8 | A story told through | a case, a life, a piece of history, one voice or two | |
+| 9 | Learning step by step | a series that builds up and asks what stuck | |
+| 10 | For and against | faces a decision or a dispute and wants both sides argued | |
+
+Ten is a guess at the smallest set with enough breadth. The measurement below shows where a wish falls between two profiles, and that is where the next one is written.
+
+**Pairs:** two or three per profile, 20 to 30 in all. Fewer, and the model falls back into its average. More do not fit a prompt.
+
+### Who writes and checks it, with little effort for the owner
+
+1. **We write the profile** (values, hosts, structure, rules) from what the model and we know about the genre. No paid call.
+2. **The model writes three passages** per profile on the same invented material, and the typical first draft it should not write. From these come the pairs.
+3. **A second call sorts them** by comparing two at a time against the profile. Such judges are unreliable for taste, so this only removes the clearly weaker one.
+4. **The owner sees one "A or B" per profile:** two passages of half a minute, which one sounds like this kind of programme, or neither. Ten taps, about ten minutes, spread over days if wanted. "Neither" with a word why is the most useful answer.
+5. **Honest labels.** A profile says who checked it. The owner is not the listener of profile 5 or 9. Those stay "checked by us only" until someone of that audience hears them.
+
+After that the library grows from use: feedback after episodes, and pairs that users offer.
+
+### How we measure that the quick way is good
+
+Before the selection is built, we write down **twenty short, typical wishes**, each with a sketch of the listener, and for each which one or two profiles would be right. Examples: "Was ist heute passiert?", "Erklär mir, wie eine Wärmepumpe funktioniert", "Podcast über die Zinsentscheidung, ich arbeite in einer Bank".
+
+- **Selection:** in how many of the twenty does the app choose a profile from the right ones? We look at every miss: wrong choice, or a missing profile? Our bar for going on is 17 of 20, and no miss that would embarrass (a quip-friendly profile for a war).
+- **Does it help at all:** for five of the wishes, the same short passage once with the chosen profile and once with today's single default. The owner picks blind. If the profile does not win clearly, the library is not good enough yet.
+- **In use:** the share of episodes with the tap "fits" after listening, per profile.
+
+The twenty wishes join the fixed test orders ([#47](https://github.com/MikaSchulz/PersonalAIPodcast/issues/47)) and are run again whenever the library or the selection changes.
+
+## 2. From a wish to an episode
+
+### The quick way, the default
+
+1. **The wish.** One text field.
+2. **The app chooses.** One call reads the wish and what is known about the user and fills the properties of 0034: kind of material, occasion, prior knowledge, purpose, how serious. Code takes the nearest library profile by distance and moves its values where the listener differs, for example less explanation for someone in the field. Which profile and why is stored.
+3. **The proposal in one or two lines,** with the cost: "Nachrichten des Tages, kompakt und sachlich, zwei Stimmen, 8 Minuten. Etwa 0,62 $." Below it, small: "Anders erzählen" and "Details".
+4. **Start.**
+
+**Questions: none as a rule, at most two.** Only if the wish names no topic, or if two profiles fit equally and would give clearly different episodes. Then the question is a choice between those two, each in one line, and the answer is remembered for this kind of wish.
+
+"Anders erzählen" shows the two or three next-nearest profiles, each in one line. That is the whole adjusting most users ever do.
+
+### After listening
+
+One row of taps: fits, too simple, too hard, too long, too dry, too much talk. Optional: a few words. A tap moves the values of this user's profile a step, and words become a rule or a pair as in the detailed way. The next episode says in one line what changed, and it can be taken back.
+
+### The detailed way, an offer
+
+Behind "Details", for those who want it:
+
+- every value in words, with where it came from, and changeable
+- hosts, structure, dos and don'ts
+- an own prompt of any length
+- **a sample passage** of about 45 seconds in the current style, with a field "What is wrong with it?" and a button "I cannot say what, give me guesses". The answer becomes changed values, a pair and a rule, shown before they count.
+
+The sample is **an open point.** The owner doubts that users want it, and it is no step of the quick way. It stays in this design as an offer because it is the only way to hear a style before paying for an episode, and because it is how we ourselves make library profiles. Whether users get it is decided after the quick way has been tried.
+
+### Which kind of user
+
+The app does not ask. It notices:
+
+| Sign | What the app does |
+| --- | --- |
+| short wish, starts at once | nothing more. One row of taps after listening |
+| long wish, or one that says how it should sound | reads the style wishes out of it, shows them in the proposal, and offers "Details" more visibly |
+| opened details or corrected before | the proposal shows the three most important values, the sample is one tap away |
+| often taps something other than "fits" | once offers: "Soll ich dir zwei Arten zur Wahl zeigen?" |
+
+Never more than one such offer per order, and none that has to be answered.
+
+### All questions that exist
+
+Every one has a default. "Derived" means the app fills it and marks it as its guess.
+
+| # | Question | Default | Quick way | Detailed way |
 | --- | --- | --- | --- | --- |
-| 1 | Topic | What is it about? | none, the only required answer | always, it is the wish |
-| 2 | Occasion | Once, a series, or regularly? How long? | once, the length from the profile | only if the wish does not say |
-| 3 | Listener | What do you already know about this topic? (new, I follow it, I work in it, or own words) | derived from the profile for this topic area, otherwise "follows it" | the first time for a topic area |
-| 4 | Listener | What do you want from it? (keep up, understand, decide, be entertained) | derived from the wish | only if two readings would give clearly different episodes |
-| 5 | Listener | Education, optional | empty | never asked, a field in the profile |
-| 6 | Style | The values on the scales of 0034 (density, explanation, sentence build, conversation, assessment, distance, pace, lightness) | derived from 1 to 5 by the table | never as numbers. Shown as a sample, see part 2 |
-| 7 | Hosts | One or two? Who are they, and how do they differ? | two, proposed by the AI to fit the topic | shown with the sample, changed on request |
-| 8 | Structure | How is an episode built? (for example news first then background, one story told through, questions and answers) | derived from occasion and material | shown with the sample |
-| 9 | Dos and don'ts | What must be in, what never? | empty | never asked, collected from corrections |
-| 10 | Own prompt | Anything else, in your words, as long as you like | empty | always offered, never required |
+| 1 | What is it about? | none, the only required answer | the wish | the wish |
+| 2 | Once, a series, regularly? How long? | once, length from the profile | derived | changeable |
+| 3 | What do you already know about this topic? | derived from the profile for this topic area, otherwise "follows it" | derived, corrected by "too simple" or "too hard" | new, I follow it, I work in it, or own words |
+| 4 | What do you want from it? | derived from the wish | derived | changeable |
+| 5 | Education | empty | never asked | optional field |
+| 6 | Style values | from the library profile | chosen by the app | each in words |
+| 7 | Hosts | from the library profile | chosen by the app | changeable |
+| 8 | Structure | from the library profile | chosen by the app | changeable |
+| 9 | Dos and don'ts | from the library profile | collected from feedback | own entries |
+| 10 | Own prompt | empty | not shown | any length |
 
-### The order
+### Test case for the detailed way: could a user have reached the news style?
 
-1. **The wish.** One text field. "Jeden Morgen zehn Minuten Nachrichten, sachlich, ich kenne mich aus."
-2. **The AI reads it** and fills questions 2 to 8. One call.
-3. **At most two questions back,** only where the answer is missing and changes the episode. For a new user that is usually prior knowledge. Each has tappable answers and "decide for me".
-4. **The proposal:** three lines in plain words (for whom, how it is told, who speaks) and the sample passage of part 2. "Show details" opens every value with where it came from.
-5. **Correct or confirm.** Any number of corrections within the limit of part 4.
-6. **The order** with its cost, as in [0011](decisions/0011-free-wish-fixed-order.md). Only after this is anything researched.
-
-A user in a hurry answers step 1 and taps twice. A user who wants control opens the details and writes a page under question 10.
-
-## 2. Check by reading or hearing
-
-Before the paid research, the user gets a passage of about 45 seconds in the proposed style, on an invented topic near theirs. It is text first. With the voice of M2 it can be played.
-
-Under it is one field: "What is wrong with it?" The answer is free text. The AI turns it into three things and shows them before they count:
-
-- **changed values**, in words: "shorter sentences" moves sentence build from 3 to 1
-- **a pair**: the passage it objected to, the reason in the user's words, and the new passage
-- **a do or don't**, if it is a rule and no scale: "days as weekdays"
-
-Then comes a new sample. The user sees what changed and can take a correction back.
-
-### Test case: could a user have reached the news style this way?
-
-The style in [news.md](../podcast/styles/news.md) came from one evening of the owner reading samples and objecting. Replayed through this interface, with the objections shortened and put in English:
+The style in [news.md](../podcast/styles/news.md) came from one evening of the owner reading samples and objecting. Replayed through the sample and its field, with the objections shortened and put in English:
 
 | Round | What the user says | What the profile gets |
 | --- | --- | --- |
@@ -73,8 +146,8 @@ The style in [news.md](../podcast/styles/news.md) came from one evening of the o
 
 - Round 3 took the owner a second look and a list of guesses from us before it could be named. So the field needs **"I cannot say what, give me guesses"**: the AI names three to five things that could be meant, each tappable. That is exactly what happened that evening.
 - Rounds 1 and 2 changed values, rounds 3 to 5 produced rules and pairs. Both kinds are needed. Scales alone would not have reached it.
-- Five rounds of reading is a lot. The profile is made once and then reused, and later corrections come one at a time after an episode.
-- Not tested: whether the AI turns such sentences into the right values on its own. That evening a human did it. This is the first thing to try in the build steps.
+- **Five rounds of reading is too much for most users.** This is the reason for the library: that work is done once, by us, and a user starts where it ended. With profile 1 in the library, the same user would have had this style from the first wish.
+- Not tested: whether the AI turns such sentences into the right values on its own. That evening a human did it. It is tried when the detailed way is built.
 
 ## 3. What is stored and where
 
@@ -88,11 +161,12 @@ Four kinds of records. Field names are a proposal.
 | `education` | optional, own words |
 | `defaults` | length, format, purpose |
 
-**Style profile**, several per user, each for a scope: `everything`, a topic area, or one series. The narrowest that fits an order wins.
+**Style profile**, several per user. It starts as a copy of a library profile and changes with feedback. Each has a scope: `everything`, a topic area, or one series. The narrowest that fits an order wins. A user who never changes anything has no profile of their own, only the choice from the library stored with each episode.
 
 | Field | Content |
 | --- | --- |
 | `scope`, `title` | what it is for, in the user's words |
+| `from_library` | which library profile and version it started from, and why that one was chosen |
 | `version`, `made_from` | every confirmed change is a new version. The old ones stay and can be restored |
 | `values` | per scale: the value, and its **source**: `default`, `derived`, `sample correction`, `feedback`, `set by user` |
 | `hosts` | number, and per host a role and a position in a few words. Stage directions, never real people |
@@ -109,7 +183,7 @@ Four kinds of records. Field names are a proposal.
 | `values` | where the good passage lies on the scales |
 | `rating` | who judged it and how |
 
-The **shared library** is ours: written by us, on invented topics, public in the repo. The **user's library** is private: their pairs from corrections. A pair moves from a user to the shared library only if the user offers it and its text contains nothing of theirs.
+The **shared library** is ours: the library profiles of part 1 with their pairs, on invented topics, public in the repo. The **user's library** is private: their pairs from corrections. A pair moves from a user to the shared library only if the user offers it and its text contains nothing of theirs.
 
 **Feedback**, one per reaction: episode, profile version, what was said, which values moved. This is what makes "it got worse since last week" answerable.
 
@@ -156,34 +230,36 @@ Calculated with Sonnet 5.6 at $2 and $10 per million tokens. All are estimates u
 
 | Step | Reads | Writes | Cost |
 | --- | --- | --- | --- |
-| Read the wish, fill the profile | 1,500 | 600 | about 1 cent |
-| One sample passage | 2,500 | 1,200 | about 2 cents |
-| One correction: values, pair, rule, with the check of guard 2 | 2,500 | 700 | about 1 cent |
-| A new sample after it | 2,500 | 1,200 | about 2 cents |
-| **Making a profile with three corrections** | | | **about 12 cents, once** |
-| Playing a sample with the voice, about 800 characters | | | about 2 cents, or free within the monthly free characters |
+| **Quick way, per order:** read the wish, fill the properties | 1,500 | 400 | **under 1 cent** |
 | **Per episode:** the composed style in four steps, about 1,000 tokens each instead of about 700 today | | | **well under 1 cent more** |
+| Feedback in words after an episode, with the check of guard 2 | 2,500 | 700 | about 1 cent |
+| Detailed way: one sample passage | 2,500 | 1,200 | about 2 cents |
+| Detailed way: one correction and a new sample | 5,000 | 1,900 | about 3 cents |
+| Playing a sample with the voice, about 800 characters | | | about 2 cents, or free within the monthly free characters |
 
-Making a profile is not part of an episode and would not fit under its limit of $1.00 next to a 15-minute episode. Proposal: its own limit of $0.25 per profile, about eight corrections, enforced by code like the limit of an episode. The owner decides.
+Once, for the library: three passages and the sorting for each of ten profiles, about 10 cents per profile, **about $1 in all**. The measurement with twenty wishes costs about 20 cents a run, the blind comparison of five wishes about 20 cents.
+
+The quick way fits under the limit of an episode. The detailed way is not part of an episode. Proposal: its own limit of $0.25 per profile, enforced by code. The owner decides.
 
 ## 5. Build steps
 
-Small, on the Mac, without the app. Each ends with something the owner can try, and the next one starts only after a yes. The paid calls of each step need their own yes.
+Small, on the Mac, without the app. The selection from the library is tested first, because everything rests on it. Each step ends with something the owner can look at, and the next one starts only after a yes. The paid calls of each step need their own yes.
 
 | # | Step | The owner can then | Paid calls |
 | --- | --- | --- | --- |
-| 1 | **Records and store.** The four records, `ProfileStore` with files, versions, delete. The two style files become two profiles | open a profile as a file and change it | none |
-| 2 | **Compose.** The style part of the instructions is built from a profile. With the profile "news" the instructions say the same as today | see that nothing changed for the existing style | none |
-| 3 | **Sample.** `main.py sample <profile>` writes a passage in that style | read a sample for each of the two profiles | about 2 cents each |
-| 4 | **Correct.** `main.py correct <profile> "..."` shows changed values, pair and rule, asks for a yes, saves a new version and a new sample. With "give me guesses" | replay the evening: start from the default and try to reach the news style. **This is the test whether the idea holds** | about 3 cents a round |
-| 5 | **Guards.** The check of rules and prompts, contradictions, the limit per profile | try to talk the profile into dropping sources | about 1 cent a try |
-| 6 | **From a wish.** `main.py profile "..."` fills a profile from one sentence and asks at most two questions | make a second, different profile from a sentence | about 1 cent |
-| 7 | **In the episode.** An order names a profile, or the narrowest fitting one is taken. The episode stores which version it used | run an episode with their own profile | a normal episode |
-| 8 | **Feedback** after an episode moves values and can add a pair | say "too dense" and see the next sample change | about 3 cents |
+| 1 | **Records and store.** Library profile, user profile, pair, feedback. `ProfileStore` with files, versions, delete. The two style files become library profiles 1 and 7 | open a profile as a file | none |
+| 2 | **Compose.** The style part of the instructions is built from a profile. With profile 1 the instructions say the same as today | see that nothing changed for the existing style | none |
+| 3 | **The ten profiles on paper** (title, whom it fits, values, hosts, structure, rules) and **the twenty wishes** with the right profiles written down | read ten short descriptions and say which kind is missing | none |
+| 4 | **Selection.** `main.py choose "..."` reads a wish and names the profile, with the reason. Run over the twenty wishes | see the result: how many of twenty, and every miss. **This is the test whether the quick way holds** | about 20 cents a run |
+| 5 | **Passages and pairs** for the eight new profiles: three passages each, sorted, then one "A or B" per profile for the owner | pick ten times, about ten minutes in all | about $1, once |
+| 6 | **Does it help:** five wishes, each as a passage with the chosen profile and with today's default, blind | pick five times | about 20 cents |
+| 7 | **In the episode.** An order without any style setting gets its profile chosen, shows the one or two lines, and stores what was chosen and why | run an episode from a one-line wish | a normal episode |
+| 8 | **Feedback after listening:** taps and optional words move the user's profile, with the guards of part 4 | say "too dense" and see what changes | about 1 cent |
+| 9 | **Detailed way,** if still wanted after 7 and 8: all values, own prompt, and the sample with corrections | replay the evening from a default | about 3 cents a round |
 
-After step 4 we know whether corrections in words work. If they do not, steps 5 to 8 are not built and we think again.
+If step 4 misses the bar, we look at the misses before anything else is built: more profiles, better descriptions, or a question in exactly those cases. If step 6 shows no clear gain, the library is reworked before step 7.
 
-Later, not in these steps: the app screens ([M4](plan.md)), Firestore, a vector search, sharing pairs between users.
+Later, not in these steps: the app screens ([M4](plan.md)), Firestore, a vector search, pairs offered by users.
 
 ### What of pull request 59 is needed
 
@@ -191,17 +267,14 @@ All of this builds on it:
 
 - the storyboard before writing, and the check that only marks, because the profile is put into exactly these steps
 - the split into craft and style ([0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md)), which is the place where a profile goes in
-- the two style files, which become the first two profiles and the first entries of the shared library
+- the two style files, which become the first two library profiles
 - the habits a program counts per style, which become a field of the profile
 
-Pull request 59 is not merged and its last state has not run with a real model. Two ways to go on, for the owner to choose:
-
-- **Merge 59 first**, after one test run, and build the steps above on main. Cleaner, costs one run.
-- **Build on top of 59** in a new pull request while 59 waits. Faster, and step 2 would show any fault of 59 anyway. Step 7 then is the first real run of both.
+Pull request 59 is not merged and its last state has not run with a real model. Steps 1 to 6 need no episode, so they can be built on top of it in a new pull request while it waits. Step 7 is then the first real run of both.
 
 ## Open questions for the owner
 
-1. Is the order of questions right: one wish, at most two questions back, then a sample?
-2. A limit of its own for making a profile, proposed $0.25?
-3. Merge pull request 59 first, or build on top of it?
-4. Scope of a profile: is "everything, a topic area, or one series" enough, or does one user need several profiles for the same topic, for example mornings and weekends?
+1. Are these the right ten profiles for a start, and is one missing that you would ask for yourself?
+2. The sample passage: keep it as a quiet offer in the detailed way, or leave it out for users and use it only for making the library?
+3. A limit of its own for the detailed way, proposed $0.25 per profile?
+4. Build steps 1 to 6 on top of pull request 59 without merging it first?
