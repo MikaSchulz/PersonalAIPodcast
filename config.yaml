@@ -93,6 +93,13 @@ episode:
     - quantamagazine.org
     - sciencedaily.com
     - watson.ch
+    # Terms allow private use only: docs/decisions/0020
+    - deutschlandfunk.de
+    - deutschlandfunkkultur.de
+    - deutschlandfunknova.de
+    - euronews.com
+    - zdf.de
+    - zdfheute.de
   # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
   # cannot be checked are left out of the paid search. Every page is still checked before it is read.
   check_first:

@@ -24,7 +24,7 @@ Checked on 25 December 2026 from the owner's computer: 110 sites by a script, an
 | **Legal pages searched, no clause found** | correctiv.org, kurier.at, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com |
 | **Public bodies and associations, keyword search only** | bundestag.de, destatis.de, bundesbank.de, ecb.europa.eu, nasa.gov, wid.cert-bund.de, ccc.de |
 
-**Not on the list, waiting for the owner's decision:** zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)) and euronews.com ([terms](https://www.euronews.com/terms-and-conditions)). Their rules for bots let us in, and their terms allow private use and say nothing about AI. But they forbid copying, changing and storing without consent, and it is unclear whether claims in our own words count as that.
+**Left out because they allow private use only** ([decision 0020](decisions/0020-no-sites-for-private-use-only.md)): zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de, deutschlandfunkkultur.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)) and euronews.com ([terms](https://www.euronews.com/terms-and-conditions)). Their rules for bots let us in, and their terms allow private use and say nothing about AI. But they forbid copying, changing and storing without consent, and it is unclear whether claims in our own words count as that.
 
 ## Left out because of their terms
 
@@ -40,12 +40,12 @@ Their rules for bots would let us in.
 | eurekalert.org | personal use only without written permission |
 | voanews.com | its own texts are free, those of news agencies are not, and a program cannot tell them apart reliably |
 
-All except voanews.com are listed under `never_use` in `config.yaml`, so the web search leaves them out too. For VOA, only the rules for bots decide.
+These, except voanews.com, and the sites for private use only are listed under `never_use` in `config.yaml`, so the web search leaves them out too. For VOA, only the rules for bots decide.
 
 ## Could be added later
 
 - **Home page open, but no feed found:** bundesregierung.de, umweltbundesamt.de, rki.de, bsi.bund.de, bpb.de, who.int, nato.int, wissenschaft.de, mpg.de, dlr.de, sciencemediacenter.de, icij.org, rtve.es, ifo.de, diw.de, iwkoeln.de, finanztip.de, verbraucherzentrale.de, dfb.de, en.wikinews.org. The web search can still find them.
-- **Home page open, but the feed does not work:** deutschlandfunkkultur.de (empty), sport1.de (status 403).
+- **Home page open, but the feed does not work:** sport1.de (status 403).
 - **Wikipedia:** the home page is open, the feed links that were tried are not. Articles found by the web search are checked one by one.
 - **News APIs.** Not needed as long as feeds and web search bring enough. They mostly list articles, and reading those still needs the permission of each site.
 
