@@ -22,7 +22,7 @@ The repo also serves as a template for how a human and an AI take a project from
 
 **Out of scope for now:** publishing to other listeners, multiple user accounts, an app store release.
 
-**How much the user controls:** users describe their wish freely, and the app turns it into an order with a few fields and an estimated cost to confirm. Steps, fact check and limits stay with the app, see [decision 0011](decisions/0011-free-wish-fixed-order.md).
+**How much the user controls:** users create a podcast as a single episode or a series and choose topic, prior knowledge, tone, language style, length and rhythm, with free text for anything else. The app turns this into an order with an estimated cost to confirm. Steps, fact check and limits stay with the app, see [decision 0011](decisions/0011-free-wish-fixed-order.md).
 
 **App:** one web interface, packaged as an iPhone app and installed through Xcode, see [decision 0007](decisions/0007-iphone-app-with-capacitor.md).
 

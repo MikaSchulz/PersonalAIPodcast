@@ -1,6 +1,6 @@
 # 0011: Free wish, fixed order
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
@@ -15,19 +15,27 @@ The app should follow each user's wishes: one daily episode, three short ones a 
 
 ## Decision
 
-1. The user describes the wish in their own words, typed or spoken.
-2. The app turns it into an order with a few fields: topic, prior knowledge, length, tone, rhythm and sources.
-3. The app shows the order with its estimated cost. The user adjusts fields or confirms. Nothing is produced before that.
+1. The user creates a podcast by filling in a few fields, describing the wish in their own words, or both.
+2. The app turns this into an order. It fills fields left open from the wish and the user's general details.
+3. The app shows the order with its estimated cost. The user adjusts it or confirms. Nothing is produced before that.
 
-| The user decides | The app decides |
+| Field | Meaning |
 | --- | --- |
-| topic, prior knowledge, tone, sources | steps, AI model, fact check, data guardrails |
-| length and rhythm, within the limits | upper limits for length, number of episodes and budget |
+| **Type** | single episode or series |
+| **Topic** | what it is about |
+| **Prior knowledge** | what the listener already knows about the topic |
+| **Tone** | for example factual or relaxed |
+| **Language style** | how it is phrased, from everyday words to technical terms |
+| **Length and rhythm** | how long, and once or how often, within the limits |
+| **Sources** | optional own feeds |
+| **Free text** | optional short note for anything the fields do not cover |
 
-The wish is treated as a description, not as instructions to the system, so its wording cannot change the right-hand column. The limits are enforced by ordinary code, not by the AI. If a wish does not fit, the app says so and suggests the closest order that does.
+The app alone decides on steps, AI model, fact check, data guardrails and the upper limits for length, number of episodes and budget.
+
+Free text is treated as a description, not as instructions to the system, so its wording cannot change what the app decides. The limits are enforced by ordinary code, not by the AI. If a wish does not fit, the app says so and suggests the closest order that does.
 
 A confirmed rhythm keeps running without asking again, until the user changes it or a limit is reached.
 
 ## Consequences
 
-M1 starts with the fields on the command line. The free wish and the confirmation come with the app in M4, the rhythm in M5. The actual limits are set once M1 has measured real costs.
+M1 starts with single episodes and the fields, including the free text, on the command line. Series come in M3. Filling the fields from a free wish and the confirmation come with the app in M4, the rhythm in M5. The actual limits are set once M1 has measured real costs.
