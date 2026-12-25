@@ -1,0 +1,73 @@
+# What an episode costs
+
+**This is an estimate, nothing has been measured yet.** The text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#10).
+
+Example: one 15-minute dialogue, about 16,500 spoken characters.
+
+## Prices
+
+Looked up on 25 December 2026, in US dollars. The Google page was only available as a stored copy from October.
+
+| Service | Price |
+| --- | --- |
+| Claude Sonnet 5.6 | $2 per million tokens read, $10 per million written |
+| Claude Haiku 5.5 | $0.10 per million read, $0.50 per million written, for requests up to 100,000 tokens |
+| Web search | $10 per 1,000 searches |
+| Fetching pages | free, only the text read is charged |
+| Google voice Chirp 3 HD | 1 million characters per month free, then $30 per million |
+
+Sources: [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Google](https://cloud.google.com/text-to-speech/pricing). A token is a piece of a word, in German text roughly three characters.
+
+## First estimate, every step as planned in ADR 0003
+
+| Step | Model | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Find: 5 searches | Sonnet 5.6 | 40,000 | 2,000 | $0.150, of which $0.050 for searches |
+| Read: 15 pages | Haiku 5.5 | 15 × 8,000 | 15 × 1,500 | $0.023 |
+| Write the script | Sonnet 5.6 | 15,000 | 10,000 | $0.130 |
+| Check quality | Sonnet 5.6 | 10,000 | 3,000 | $0.050 |
+| Revise the whole script once | Sonnet 5.6 | 18,000 | 8,000 | $0.116 |
+| Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
+| **Total** | | | | **about $0.56** |
+
+"Written" includes the model's thinking, which is charged like text. The script itself is about 5,500 of the 10,000 tokens.
+
+**Why it costs this much:** Sonnet writes for five times the price it reads, and the script passes through it several times: writing, checking, revising, checking facts. Reading the 15 pages hardly matters.
+
+## Ways to save
+
+The first one is part of the plan for M1. The others are measured against that plan.
+
+| Change | Saves about | What may suffer |
+| --- | --- | --- |
+| Revise only weak passages (**planned**) | $0.05 | transitions, if passages change on their own |
+| Haiku finds the pages (**rejected for now**) | $0.10 | less suitable sources |
+| Haiku checks quality and facts | $0.13 | errors slip through |
+| Haiku writes the script | $0.12 | the part the listener notices most |
+| Run as a batch at half price | up to $0.23 | nothing in quality, but time: one batch [usually takes up to an hour, at most 24](https://platform.claude.com/docs/en/build-with-claude/batch-processing), and the steps have to run one after the other. Only for scheduled episodes |
+| Half the length | $0.10 to $0.17, depending on whether the source material shrinks too | depth |
+
+Savings cannot simply be added up, because some affect the same step.
+
+## Plan for M1
+
+Sonnet finds the pages, because everything else builds on good sources. Haiku only reads them. Only weak passages are revised. That gives **about $0.51 per episode**, or about $15 for a daily episode over 30 days. See [decision 0012](decisions/0012-stronger-model-where-it-counts.md).
+
+| Step | Model | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Find: 5 searches | Sonnet 5.6 | 40,000 | 2,000 | $0.150, of which $0.050 for searches |
+| Read: 15 pages | Haiku 5.5 | 15 × 8,000 | 15 × 1,500 | $0.023 |
+| Write the script | Sonnet 5.6 | 15,000 | 10,000 | $0.130 |
+| Check quality | Sonnet 5.6 | 10,000 | 3,000 | $0.050 |
+| Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
+| Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
+| **Total** | | | | **about $0.51** |
+
+**Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
+
+## Measured values
+
+None yet. Filled in from the first real episodes in M1.
+
+| Date | Length | Estimated | Measured | Notes |
+| --- | --- | --- | --- | --- |

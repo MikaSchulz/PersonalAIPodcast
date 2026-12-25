@@ -9,6 +9,10 @@ Goal, milestones and way of working are in `docs/plan.md`, key decisions in `doc
 - If a task involves a key decision, add an ADR with status "proposed". If it contradicts an accepted ADR, stop and ask.
 - Change only what the issue asks for. Anything else you notice becomes a new issue.
 - Before asking for approval, run the checks and have the `acceptance-reviewer` agent review the change. Give it only the issue and the change, not how it was built. Put its result in the pull request.
+- Write down what matters from every conversation in the same task, so it can be looked up later:
+  - decisions as an ADR, with reasons and the options that were rejected
+  - ideas and scope in `docs/plan.md`
+  - estimates with assumptions, sources and date, and later the measured values, for example in `docs/costs.md`
 - Say openly what is untested or did not work.
 
 ## Language
