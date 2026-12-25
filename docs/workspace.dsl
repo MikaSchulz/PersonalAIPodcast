@@ -9,8 +9,10 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
     !const ISSUES "https://github.com/MikaSchulz/PersonalAIPodcast/issues"
 
     # Rules of Structurizr's own "Inspections" that do not fit here, so that new hints stand out:
-    # calls inside one Python program have no protocol, arrows between modules just mean "uses",
-    # and documentation and decisions belong to the whole workspace, not to one of the two systems.
+    # - technology: left out on purpose, the arrows only say what flows. The boxes name the technology
+    # - description: arrows between modules just mean "uses"
+    # - documentation, decisions: they belong to the whole workspace, not to one of the two systems
+    # - scope: the workspace holds two systems on purpose, the new podcast and the previous one
     properties {
         "structurizr.inspection.model.relationship.technology" "ignore"
         "structurizr.inspection.model.relationship.description" "ignore"

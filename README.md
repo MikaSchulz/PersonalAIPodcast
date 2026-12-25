@@ -2,7 +2,7 @@
 
 Erstellt automatisch einen News-Podcast: Themen aus RSS-Feeds holen, zu einem Sprechtext verarbeiten, mit Google Cloud Text-to-Speech vertonen und als MP3 in einen Google Drive Ordner hochladen (synct dann automatisch auf dein Handy über die Drive App).
 
-> This project is being rebuilt. Goal and milestones are in the [project plan](docs/plan.md), the reasons in the [decisions](docs/decisions/README.md), how it is built in the [architecture](docs/architecture.md). Everything below the next section describes the old daily podcast.
+> This project is being rebuilt. Goal and milestones are in the [project plan](docs/plan.md), the reasons in the [decisions](docs/decisions/README.md), how it is built in the [architecture](docs/architecture.md) and in [clickable diagrams](https://mikaschulz.github.io/PersonalAIPodcast/). Everything below the next section describes the old daily podcast.
 
 ## Episodes on request (being built)
 

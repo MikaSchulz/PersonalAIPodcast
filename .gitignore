@@ -2,6 +2,7 @@
 credentials/*.json
 output/*.mp3
 output/*.txt
+/output/architecture/
 __pycache__/
 *.pyc
 .venv/

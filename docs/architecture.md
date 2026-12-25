@@ -8,7 +8,15 @@ The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in 
 
 ## Open the diagrams
 
-In the folder of the repo, with [Docker](https://docs.docker.com/desktop/):
+**On the web:** <https://mikaschulz.github.io/PersonalAIPodcast/>. Nothing to install, works on the phone too, and updates itself after every change on `main` ([why there](decisions/0025-diagrams-on-github-pages.md)).
+
+**As a file on the computer:** run this in the folder of the repo, then open `output/architecture/index.html` in a browser. [Docker](https://docs.docker.com/desktop/) is only needed while it runs.
+
+```
+python3 scripts/architecture_site.py
+```
+
+**In Structurizr itself**, which also shows the list of all decisions and follows changes to the model right away:
 
 ```
 docker run -it --rm -p 127.0.0.1:8080:8080 -v "$PWD/docs:/usr/local/structurizr" structurizr/structurizr:2026.10.26 local
@@ -26,14 +34,15 @@ Then open <http://localhost:8080>. It takes about 20 seconds to start and stops 
 
 ## Jump around
 
-- **Double-click a box** to go one level deeper, to its code or to the decision behind it. If there are several targets, a list appears: "Podcast program" offers three diagrams and the code.
+- **Double-click a box**, or tap it twice on the phone, to go one level deeper, to its code or to the decision behind it. If there are several targets, a list appears: "Podcast program" in diagram 2 offers three diagrams and the code.
 - **Alt and double-click** skips the list and opens the main link of the box.
 - Code and decisions open in a new tab. If nothing happens, the browser may block new tabs.
-- **Decisions** on the start page shows all decisions with status and date. Links between them work there too.
+- **Decisions** on the start page of Structurizr shows all decisions with status and date. Links between them work there too.
 
 Where it does not work:
 
-- On GitHub. It shows the model only as text, so the diagrams need the steps above.
+- On GitHub itself, also in its wiki. It shows the model only as text.
+- Decisions on the web page and in the file open on GitHub, not next to the diagrams.
 - On arrows, on the frames of groups, and on the frames "Folder private/" and "Outside".
 - Inside the other frames in 6 and 7. Double-click their name at the bottom left.
 - On links to files that are not on `main` yet, such as decisions waiting for approval.
@@ -99,6 +108,7 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) Produce episodes as Cloud Run jobs in Belgium | The owner decided to move to Google Cloud earlier. [0013](decisions/0013-produce-on-own-computer-first.md) still says the computer until M4 |
 | [0023](decisions/0023-one-program-with-saved-steps.md) One program that runs saved steps in order | Built, but never written down |
 | [0024](decisions/0024-structurizr-for-the-architecture.md) Structurizr as the one source for the architecture | New question: which tool |
+| [0025](decisions/0025-diagrams-on-github-pages.md) Show the diagrams on GitHub Pages | New question: how to see them without Structurizr |
 
 **Accepted, but partly outdated.** Accepted decisions are not rewritten, so this is what applies today:
 
