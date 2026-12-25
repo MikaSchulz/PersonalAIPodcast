@@ -10,17 +10,21 @@ The AI checks what can be seen in the script. Whether an episode really grips an
 
 | Criterion | Met when |
 | --- | --- |
-| **Strong opening** | the first few sentences raise a question or show why the topic matters to this listener |
+| **Open question** | the first few sentences raise a question that matters to this listener, and the answer comes later in the episode |
 | **Key points** | there are two to four, each can be said in one sentence, and the script makes them stand out |
-| **Examples** | every key point has a concrete example, from everyday life where possible, that fits the listener's prior knowledge and interests |
+| **Examples** | every key point has a concrete example, from everyday life where possible, that fits the listener's prior knowledge and interests. Links to their background appear only where they help to explain something |
+| **Questions answered** | the script asks at least two questions this listener is likely to have at that point, one of them critical, and answers them right away |
 | **Repeating with a purpose** | every key point returns once, explained differently or in a new context |
+| **Closing question** | the episode ends with a question about a key point, a short pause to think, then the answer. This can be the point's one return |
 | **No filler** | apart from that, no statement appears twice, and no section could be cut without losing something |
 | **Variety** | sections differ in how they work, for example story, question, comparison, objection |
-| **Part of the audience** | the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading |
+| **Part of the audience** | the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading |
 
 For each criterion the check quotes the passage that meets it or names what is missing. If something is missing, the script is revised once. What is still missing after that is shown with the script.
 
 The fact check comes last, so that it also covers revised passages. Invented everyday examples are allowed if they are recognisable as examples and contain no unsupported facts.
+
+Every script comes with its key points and sources as a short list, which later becomes the episode description.
 
 ## Judged by the human
 
@@ -30,3 +34,16 @@ The fact check comes last, so that it also covers revised passages. Invented eve
 An episode is good if the first answer is yes and at least two of its key points are remembered. In M1 this is judged by reading the script, from M2 on by listening.
 
 If the AI passes an episode that the human finds boring, the criteria are wrong and get changed, not the human's verdict.
+
+## What research says
+
+Most of these studies looked at students and written or on-screen material, not podcasts. They are good reasons to try something, not proof that it works here.
+
+| Idea | Evidence |
+| --- | --- |
+| **Closing question** | Well supported. Recalling something beats going over it again ([meta-analysis, 2014](https://pubmed.ncbi.nlm.nih.gov/25150680/)). |
+| **Returning to a topic after some time** | Well supported. Rated "high utility", like self-testing, in a [review of ten techniques, 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/). |
+| **Questions about how and why** | Moderately supported, in the same review. It covers questions learners answer themselves, not ones answered for them. |
+| **Open question at the start** | Plausible. People remember answers they were curious about better, also a day later ([small study, 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4252494)). |
+| **Conversational tone** | Mixed. A [meta-analysis from 2013](https://researchers.westernsydney.edu.au/en/publications/designing-instructional-text-in-a-conversational-style-a-meta-ana/) found small to medium benefits, but none that were reliable beyond 35 minutes. |
+| **Entertaining asides** | Harmful if they add nothing to the topic ([meta-analysis of 58 studies, 2020](https://news.wsu.edu/press-release/2020/03/19/seductive-details-inhibit-learning)). This is why links to the listener's background must help to explain. |
