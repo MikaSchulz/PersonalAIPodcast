@@ -45,18 +45,22 @@ class FakeProgram:
 
 
 def result(data=None, read=1_000, written=500, **fields):
-    usage = {"input_tokens": read, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+    usage = {"inputTokens": read, "outputTokens": written, "cacheReadInputTokens": 0, "cacheCreationInputTokens": 0}
     return {
         "is_error": False,
         "subtype": "success",
         "stop_reason": "tool_use",
         "structured_output": data,
-        "usage": usage | {"output_tokens": written},
+        "modelUsage": {SONNET: usage} if read or written else {},
     } | fields
 
 
-def in_text():
-    return result(is_error=True, subtype="error_max_structured_output_retries", stop_reason="end_turn")
+def missed(stop_reason):
+    """The answer is text ("end_turn"), does not match the schema ("tool_use") or broke off (None)."""
+    no_usage = {"input_tokens": 0, "output_tokens": 0}  # what Claude Code says for "tool_use"
+    return result(
+        is_error=True, subtype="error_max_structured_output_retries", stop_reason=stop_reason, usage=no_usage
+    )
 
 
 @pytest.fixture
@@ -240,14 +244,15 @@ def test_calls_with_web_tools_go_elsewhere(meter, program):
     assert connected == [True] and fake.calls == []
 
 
-def test_a_missed_form_is_tried_once_more_and_both_count(meter, program):
-    program(in_text(), result({"x": 1}))
+@pytest.mark.parametrize("stop_reason", ["end_turn", "tool_use"])
+def test_a_missed_form_is_tried_once_more_and_both_count(meter, program, stop_reason):
+    program(missed(stop_reason), result({"x": 1}))
     assert ask(ClaudeCode(meter, no_web), SCHEMA).data == {"x": 1}
     assert meter.spent == pytest.approx(0.014)
 
 
 def test_a_form_that_is_missed_twice_is_an_error(meter, program):
-    program(in_text(), in_text())
+    program(missed("end_turn"), missed("tool_use"))
     with pytest.raises(AnswerError, match="wanted form"):
         ask(ClaudeCode(meter, no_web), SCHEMA)
 
@@ -268,10 +273,11 @@ def test_an_unclear_end_counts_with_the_highest_cost(meter, program, problem):
 
 
 def test_an_answer_that_broke_off_counts_with_the_highest_cost(meter, program):
-    program(result(is_error=True, result="Connection closed", written=1, stop_reason=None))
+    closed = result(is_error=True, result="Connection closed", written=1, stop_reason="stop_sequence")
+    program(missed(None), closed)
     with pytest.raises(AIError, match="Connection closed"):
         ask(ClaudeCode(meter, no_web))
-    assert meter.spent > 0.02
+    assert meter.spent > 0.04
 
 
 def test_missing_program_is_explained(meter, monkeypatch):

@@ -27,6 +27,8 @@ OWN_INSTRUCTIONS = 2_000  # tokens that Claude Code adds
 ATTEMPTS = 2
 MISSED = "error_max_structured_output_retries"  # as Claude Code calls it
 UNUSABLE = ("max_tokens", "refusal")
+FINISHED = ("tool_use", "end_turn", *UNUSABLE)
+READ = ("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
 TEXT_SCHEMA = {
     "type": "object",
     "properties": {"text": {"type": "string"}},
@@ -104,24 +106,19 @@ class ClaudeCode:
         done = _run(arguments, prompt, limits)
         try:
             result = json.loads(done.stdout)
-            usage = result["usage"]
-            read = usage["input_tokens"] + usage["cache_creation_input_tokens"] + usage["cache_read_input_tokens"]
-            written = usage["output_tokens"]
-        except (ValueError, KeyError, TypeError) as exc:
+            # `usage` says 0 if the answer has the wrong form, although it was used up.
+            used = list(result["modelUsage"].values())
+            read = sum(model_usage[kind] for model_usage in used for kind in READ)
+            written = sum(model_usage["outputTokens"] for model_usage in used)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
             detail = (done.stderr or done.stdout).strip()[:300]
             raise AIError(f"The answer of Claude Code could not be read: {detail or 'it is empty'}") from exc
         if not read and not written:
             self._meter.release(number)
-        elif result.get("is_error") and not _ended(result):
-            pass  # it broke off, so the usage is too low and the highest cost stays
-        else:
+        elif result.get("stop_reason") in FINISHED:
             self._meter.settle(number, Usage(read, written))
+        # Otherwise the answer broke off. Its usage is too low, so the highest cost stays.
         return _data(result)
-
-
-def _ended(result: dict) -> bool:
-    """Whether Claude finished its answer, even if we cannot use it."""
-    return result.get("stop_reason") in UNUSABLE or result.get("subtype") == MISSED
 
 
 def _data(result: dict) -> dict:
