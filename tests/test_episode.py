@@ -14,14 +14,16 @@ from podcast.optout import OptOutCheck
 REPO = Path(__file__).resolve().parent.parent
 
 
-DOSSIER = {"sources": [], "claims": [], "contradictions": [], "skipped": [], "missing": [], "failed_feeds": []}
+DOSSIER = {"sources": [], "claims": [], "contradictions": [], "skipped": []}
+DOSSIER |= {"missing": [], "failed_feeds": [], "excluded_sites": [], "excluded_entries": {}, "failed_searches": []}
 
 
 @pytest.fixture(autouse=True)
 def fake_research(monkeypatch):
     """Research without AI and network. Tests can replace single steps and look at the calls."""
     calls = []
-    monkeypatch.setattr(research, "find", lambda *args: calls.append("find") or {"pages": []})
+    monkeypatch.setattr(research, "search", lambda *args: calls.append("search") or {"pages": []})
+    monkeypatch.setattr(research, "choose", lambda *args: calls.append("choose") or {"pages": []})
     monkeypatch.setattr(research, "read", lambda *args: calls.append("read") or DOSSIER)
     monkeypatch.setattr(research, "compare", lambda *args: calls.append("compare") or DOSSIER)
     monkeypatch.setattr(episode, "Claude", lambda meter: None)
@@ -57,7 +59,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.51" in output
+    assert "about $0.49" in output
     assert "Stops at $1.00" in output
 
 
@@ -158,7 +160,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.511" in output
+    assert "$0.120" in output and "$0.486" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -195,7 +197,7 @@ def test_interrupted_episode_goes_on_after_the_last_finished_step(
     assert "problem" in output and f"continue {folder.name}" in output
 
     assert run_command(monkeypatch, "continue", folder.name) == 0
-    assert fake_research == ["find", "read", "compare"]
+    assert fake_research == ["search", "choose", "read", "compare"]
 
 
 def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
@@ -203,14 +205,24 @@ def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert "No episode 'missing'" in capsys.readouterr().out
 
 
-def test_too_little_material_asks_for_a_new_order(start, monkeypatch, capsys):
+def test_too_little_material_is_kept_and_asks_for_a_new_order(start, tmp_path, monkeypatch, capsys):
     def fail(*args):
         raise research.TooFewSources("Not enough.")
 
-    monkeypatch.setattr(research, "read", fail)
+    monkeypatch.setattr(research, "compare", fail)
     assert start(answer="y") == 1
+    assert list(tmp_path.glob("private/episodes/*/notes.json"))
     output = capsys.readouterr().out
     assert "Not enough." in output and "new order" in output and "continue" not in output
+
+
+def test_the_sites_from_the_settings_are_left_out(start, monkeypatch):
+    calls = []
+    monkeypatch.setattr(research, "search", lambda *args: calls.append(args) or {"pages": []})
+    start(answer="y")
+    *_, check_site, known_sites = calls[0]
+    assert check_site("https://www.bbc.co.uk/news").status == "opted_out"
+    assert {"bbc.co.uk", "spiegel.de"} <= set(known_sites)
 
 
 def test_reading_uses_the_real_opt_out_check(start, monkeypatch):

@@ -45,7 +45,7 @@ The order settles the biggest uncertainty first: whether the content is actually
 | **M0 Foundation** | Plan, decisions, templates and automated checks | one task has gone through every step of the way of working |
 | **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics are good by the [quality criteria](quality.md), and ten spot-checked claims per script are backed by sources |
 | **M2 Voice** | Finished audio episodes, as a dialogue or a monologue | a full episode has been listened to, sounds right and is good by the quality criteria |
-| **M3 Series** | Episodes that build on earlier ones, start from a key point of an earlier episode and return to earlier key points after some time | three episodes of a series repeat nothing needlessly and each adds something new |
+| **M3 Series** | An overview episode with a rough plan, then one episode at a time on approval ([0019](decisions/0019-series-grow-episode-by-episode.md)). Episodes build on earlier ones, start from a key point of an earlier episode and return to earlier key points after some time | three episodes of a series repeat nothing needlessly and each adds something new |
 | **M4 App** | Describe a wish, confirm the order, play episodes, see key points in the description, mark interesting moments and go deeper from there, manage series and feeds, switch voice and model | an episode has been created and listened to entirely on a phone, including with the screen locked, and a marked moment has become a new episode |
 | **M5 Schedule** | New episodes appear in the rhythm the user wants, for example daily or three short ones a day | two different rhythms run on their own for seven days and stay within the limits |
 | **M6 Template** | Way of working separated from the podcast and reusable | a second, small project has been started with it |
@@ -58,6 +58,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 
 - **Answer questions:** an episode answers a specific question or teaches a topic step by step instead of summarising news.
 - **Choose hosts:** which voices and personalities speak.
+- **Feedback after listening:** too long, too simple or more of this, with one tap. It goes into the private profile and shapes the next episode. Fits M4, once there is a player.
 - **Very recent news:** reports from the last few hours, possibly including posts from X. Likely costs more, because of access to X and more frequent updates. To be checked first.
 - **More users:** every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
@@ -68,6 +69,8 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 | Goal, scope, milestones, risks | this plan |
 | Tasks and their status | [Milestones](https://github.com/MikaSchulz/PersonalAIPodcast/milestones) and [issues](https://github.com/MikaSchulz/PersonalAIPodcast/issues) on GitHub |
 | What makes a good episode | [quality criteria](quality.md) |
+| How editorial teams work, and what we take from it | [editorial work](editorial-work.md) |
+| Which news sites can be used | [sources](sources.md) |
 | Cost per episode, assumptions and measured values | [costs](costs.md) |
 | Key decisions and their reasons | [docs/decisions](decisions/README.md) |
 | Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
@@ -100,6 +103,6 @@ It is **done** when all criteria are met, the checks are green, the documentatio
 | Costs run away | Limit per episode, credit without auto-reload, visible usage |
 | A provider changes prices or disappears | Voice, AI and delivery behind stable interfaces |
 | Stored third-party content infringes copyright | Guardrails in decision 0009; legal check before sharing with others |
-| Many news sites exclude automated use | Measure in M1 how many sources drop out, name gaps in the episode |
+| Many news sites exclude automated use | Leave them out before the paid search, see [which sites can be used](sources.md). Name gaps in the episode |
 | Paywalls block full articles | Prefer free sources, name gaps openly in the episode |
 | More process than podcast | Each milestone retrospective drops what did not help |

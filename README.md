@@ -25,7 +25,7 @@ No API key is needed ([decision 0014](docs/decisions/0014-sign-in-without-a-stor
 .venv/bin/python main.py episode private/order.yaml
 ```
 
-The program shows the order with its estimated cost and asks before it starts. So far it does the research and saves a dossier: claims in our own words with links to their sources. Writing the script comes next. Pages that opt out of automated use are skipped and counted. Nothing of this has been tried with the real Claude API yet.
+The program shows the order with its estimated cost and asks before it starts. So far it does the research and saves a dossier: claims in our own words with links to their sources. Writing the script comes next. Pages that opt out of automated use are skipped and counted. The search in its current form and the comparison of sources have not been tried with the real Claude API yet.
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 

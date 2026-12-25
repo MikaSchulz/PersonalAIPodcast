@@ -78,9 +78,57 @@ episode:
   max_minutes: 30
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
-  # Why which model does what: docs/decisions/0012-stronger-model-where-it-counts.md
+  # Sites that forbid automated or AI use in words, in the comments of their robots.txt (read on
+  # 25 December 2026). The automatic check cannot understand that. Subdomains are included.
+  never_use:
+    - bbc.co.uk
+    - bbc.com
+    - bbci.co.uk
+    - dw.com
+  # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
+  # cannot be checked are left out of the paid search. Every page is still checked before it is read.
+  check_first:
+    - aljazeera.com
+    - apnews.com
+    - capital.de
+    - chip.de
+    - cnn.com
+    - darkreading.com
+    - faz.net
+    - france24.com
+    - handelsblatt.com
+    - heise.de
+    - mdr.de
+    - n-tv.de
+    - nbcnews.com
+    - netzpolitik.org
+    - npr.org
+    - nytimes.com
+    - orf.at
+    - reuters.com
+    - rnd.de
+    - spiegel.de
+    - sportschau.de
+    - srf.ch
+    - stern.de
+    - sueddeutsche.de
+    - t3n.de
+    - tagesschau.de
+    - tagesspiegel.de
+    - techcrunch.com
+    - theguardian.com
+    - theregister.com
+    - theverge.com
+    - washingtonpost.com
+    - welt.de
+    - wired.com
+    - wiwo.de
+    - zeit.de
+  # Why which model does what: docs/decisions/0012 and 0018
   models:
-    find: "claude-sonnet-5-6"
+    plan: "claude-sonnet-5-6"  # decides what to search for
+    search: "claude-haiku-5-5"
+    choose: "claude-sonnet-5-6"  # decides which pages are read
     read: "claude-haiku-5-5"
     compare: "claude-haiku-5-5"  # finds contradictions between sources
     write: "claude-sonnet-5-6"

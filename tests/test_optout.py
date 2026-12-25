@@ -125,3 +125,28 @@ def test_excluded_page_is_not_even_opened_and_rules_are_fetched_once():
     check.check(PAGE)
     check.check(PAGE + "2")
     assert fetch.asked == ["https://example.org/robots.txt"]
+
+
+def test_quick_check_reads_only_the_rule_files():
+    fetch = site()
+    assert OptOutCheck(fetch).check_site(PAGE).status == optout.ALLOWED
+    assert PAGE not in fetch.asked
+    blocked = site({"/robots.txt": "User-agent: ClaudeBot\nDisallow: /"})
+    assert OptOutCheck(blocked).check_site(PAGE).status == optout.OPTED_OUT
+    for file in ("/robots.txt", "/.well-known/tdmrep.json"):
+        assert OptOutCheck(site({file: 500})).check_site(PAGE).status == optout.UNCLEAR
+
+
+def test_sites_that_exclude_us_in_words_are_never_used():
+    fetch = site()
+    check = OptOutCheck(fetch, never_use=["example.org"])
+    assert check.check(PAGE).status == optout.OPTED_OUT
+    assert check.check_site("https://feeds.example.org/rss").status == optout.OPTED_OUT
+    assert fetch.asked == []
+    assert OptOutCheck(site(), never_use=["ample.org"]).check(PAGE).status == optout.ALLOWED
+
+
+def test_a_redirect_to_such_a_site_is_not_followed():
+    fetch = site({PAGE: web.Response(PAGE, 302, {"location": "https://no.org/a"}, b"")})
+    assert OptOutCheck(fetch, never_use=["no.org"]).check(PAGE).status == optout.OPTED_OUT
+    assert "https://no.org/a" not in fetch.asked

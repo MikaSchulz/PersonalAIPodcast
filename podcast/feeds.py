@@ -1,7 +1,10 @@
 """Reads the listener's own feeds: titles, dates and links, no teasers."""
 
 import calendar
+from collections import Counter
+from collections.abc import Callable
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import feedparser
 
@@ -11,9 +14,14 @@ MAX_ENTRIES = 60
 MAX_TITLE_LENGTH = 200
 
 
-def read_feeds(addresses: list[str], fetch=web.fetch) -> tuple[list[dict], list[dict]]:
-    """Returns the newest entries, evenly spread over the feeds, and the feeds that failed."""
-    entries, failed = [], []
+def read_feeds(
+    addresses: list[str], fetch=web.fetch, allowed: Callable[[str], bool] = lambda url: True
+) -> tuple[list[dict], list[dict], dict[str, int]]:
+    """Returns the newest entries that may be read, evenly spread, and the feeds that are of no use.
+
+    The last value counts, per site, the entries that may not be read.
+    """
+    entries, failed, left_out = [], [], Counter()
     per_feed = max(1, MAX_ENTRIES // max(1, len(addresses)))
     for address in addresses:
         try:
@@ -22,12 +30,16 @@ def read_feeds(addresses: list[str], fetch=web.fetch) -> tuple[list[dict], list[
             failed.append({"url": address, "detail": str(exc)})
             continue
         found = _entries(answer) if answer.status == 200 else []
-        if found:
-            entries += found[:per_feed]
-        else:
+        newest = found[:per_feed]
+        usable = [entry for entry in newest if allowed(entry["url"])]
+        entries += usable
+        left_out.update(urlsplit(entry["url"]).hostname for entry in newest if entry not in usable)
+        if newest and not usable:
+            failed.append({"url": address, "detail": "the site opts out or its rules could not be checked"})
+        elif not newest:
             detail = "no entries" if answer.status == 200 else f"status {answer.status}"
             failed.append({"url": address, "detail": detail})
-    return entries, failed
+    return entries, failed, dict(left_out)
 
 
 def _entries(answer: web.Response) -> list[dict]:

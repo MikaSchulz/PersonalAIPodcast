@@ -28,10 +28,12 @@ class StepAssumption:
     grows_with_length: bool = True
 
 
-# Assumed tokens per call for a 15-minute episode.
+# Tokens per call for a 15-minute episode. "search" and "read" follow the first real run, the rest is assumed.
 ASSUMPTIONS = {
-    "find": StepAssumption(read=40_000, written=2_000, searches=5, grows_with_length=False),
-    "read": StepAssumption(read=8_000, written=1_500, calls=15, grows_with_length=False),
+    "plan": StepAssumption(read=3_000, written=1_000, grows_with_length=False),
+    "search": StepAssumption(read=9_300, written=800, calls=5, searches=5, grows_with_length=False),
+    "choose": StepAssumption(read=6_000, written=3_000, grows_with_length=False),
+    "read": StepAssumption(read=14_500, written=1_600, calls=15, grows_with_length=False),
     "compare": StepAssumption(read=6_000, written=1_500, grows_with_length=False),
     "write": StepAssumption(read=15_000, written=10_000),
     "check_quality": StepAssumption(read=10_000, written=3_000),

@@ -36,10 +36,19 @@ class AnswerError(AIError):
 
 
 @dataclass(frozen=True)
+class Found:
+    """A page that a web search returned."""
+
+    url: str
+    title: str
+    age: str  # as the search gives it, for example "December 3, 2026", or empty
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     data: dict = field(default_factory=dict)  # filled if a schema was given
-    found: tuple[str, ...] = ()  # addresses that a web search returned
+    found: tuple[Found, ...] = ()
     fetched: tuple[str, ...] = ()  # addresses of pages that were really fetched
     fetch_errors: tuple[str, ...] = ()
 
@@ -187,7 +196,12 @@ def _answer(stop_reason: str, content: list, schema: dict | None) -> Answer:
     return Answer(
         text=text,
         data=data,
-        found=tuple(page.url for pages in searches if isinstance(pages, list) for page in pages),
+        found=tuple(
+            Found(page.url, page.title, page.page_age or "")
+            for pages in searches
+            if isinstance(pages, list)
+            for page in pages
+        ),
         fetched=tuple(page.url for page in fetches if page.type == "web_fetch_result"),
         fetch_errors=tuple(page.error_code for page in fetches if page.type != "web_fetch_result"),
     )
