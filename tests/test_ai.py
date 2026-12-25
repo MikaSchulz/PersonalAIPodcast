@@ -244,6 +244,7 @@ def test_addresses_and_errors_of_web_tools_are_returned(meter):
     assert result.found == (Found("https://a.org", "T", "May 1, 2026"), Found("https://b.org", "T", ""))
     assert result.fetched == ("https://a.org",)
     assert result.fetch_errors == ("url_not_allowed",)
+    assert result.search_errors == ("unavailable",)
 
 
 def paused():

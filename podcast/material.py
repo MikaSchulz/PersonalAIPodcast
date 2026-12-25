@@ -100,12 +100,18 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
     require_enough(dossier)
     publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
     listed = "\n".join(f"[{claim['id']}] ({_origin(claim, publishers)}) {claim['text']}" for claim in dossier["claims"])
-    still_open = [f"[{entry['id']}] {entry['question']}" for entry in dossier["questions"] if entry["based_on"] == OPEN]
+    still_open, answered = [], []
+    for entry in dossier["questions"]:
+        if entry["based_on"] == OPEN:
+            still_open.append(f"[{entry['id']}] {entry['question']}")
+        else:
+            answered.append(f"[{entry['id']}] {entry['question']} {entry['answer']}")
     gaps = {f"a{number}": angle for number, angle in enumerate(dossier["missing"], 1)}
     listed_gaps = [f"[{number}] {angle}" for number, angle in gaps.items()]
     prompt = (
         f"Today is {today}.\n\n{_plan(order, dossier)}\n\n<claims>\n{listed}\n</claims>\n\n"
         f"<open_questions>\n{bullets(still_open)}\n</open_questions>\n"
+        f"<answered_questions>\n{bullets(answered)}\n</answered_questions>\n"
         f"<angles_without_a_page>\n{bullets(listed_gaps)}\n</angles_without_a_page>"
     )
     limit = 0 if no_search else costs.ROUND.searches
@@ -121,9 +127,11 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
             based_on = FROM_MODEL  # says that it is in the material, but not where
         if not entry["answer"].strip():
             based_on = OPEN
+        earlier = questions.get(entry["earlier"].strip("[] "))
+        if earlier and earlier["based_on"] != OPEN and based_on != FROM_MATERIAL:
+            continue  # an answer that was already found is only replaced by one with a source
         if based_on == FROM_MODEL:
             known = [add_claim(claims, entry["answer"], "Nachfrage", "basic", origin=MODEL, sure=False)]
-        earlier = questions.get(entry["earlier"].strip("[] "))
         number = earlier["id"] if earlier else f"q{len(questions) + 1}"
         questions[number] = {
             "id": number,
@@ -162,15 +170,15 @@ def describe(dossier: dict) -> str:
         f"Claims noted: {len(dossier['claims']) - known} from sources, {known} from the AI's own knowledge, "
         f"contradictions: {len(dossier['contradictions'])}",
         f"Extra research rounds: {dossier['rounds']}",
-        f"Skipped: {reasons[optout.OPTED_OUT]} opted out, {reasons[optout.UNCLEAR]} opt-out could not be checked, "
-        f"{reasons[optout.UNREADABLE]} not readable",
+        f"Skipped: {reasons[optout.OPTED_OUT]} opted out or on our list of unused sites, "
+        f"{reasons[optout.UNCLEAR]} opt-out could not be checked, {reasons[optout.UNREADABLE]} not readable",
     ]
     if dossier["excluded_entries"]:
         sites = ", ".join(f"{site} ({count})" for site, count in sorted(dossier["excluded_entries"].items()))
-        rows.append(f"Found, but the site opts out or cannot be checked: {sites}")
+        rows.append(f"Found, but closed to us, on our list of unused sites or with too long an address: {sites}")
     if dossier["excluded_sites"]:
         sites = ", ".join(dossier["excluded_sites"])
-        rows.append(f"Left out of the search, because they opt out or cannot be checked: {sites}")
+        rows.append(f"Left out of the search, because they opt out, cannot be checked or are on our list: {sites}")
     rows += [f"Search failed: {search['terms']} ({search['detail']})" for search in dossier["failed_searches"]]
     rows += [f"Feed not usable: {feed['url']} ({feed['detail']})" for feed in dossier["failed_feeds"]]
     rows += [f"No good page found for: {angle}" for angle in dossier["missing"]]

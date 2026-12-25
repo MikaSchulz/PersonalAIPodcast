@@ -5,7 +5,7 @@ from collections.abc import Callable
 from datetime import date
 
 from podcast import costs, material, optout, planning, research
-from podcast.ai import AIError, Claude
+from podcast.ai import MAX_ADDRESS, AIError, Claude
 from podcast.episode_store import EpisodeStore
 from podcast.optout import OptOutCheck
 from podcast.order import Order, OrderError, load_order, with_prior_knowledge
@@ -96,8 +96,9 @@ def _research(
 ) -> dict:
     """Plans, searches and reads, then goes back for what is missing, within fixed ends. Returns the dossier."""
     models, limit, today = settings["models"], settings["limit_usd"], date.today()
-    sites = OptOutCheck(never_use=settings["never_use"])
-    known_sites = settings["never_use"] + settings["check_first"]
+    never_use = settings["never_use"] + settings["state_media"] + settings["summarisers"]
+    sites = OptOutCheck(never_use=never_use, max_address=MAX_ADDRESS)
+    known_sites = never_use + settings["check_first"]
     claude = Claude(meter)
 
     def for_planning() -> dict:
@@ -105,12 +106,11 @@ def _research(
 
     def draft(results: dict) -> dict:
         print("\nPlanning ...")
-        open_feeds = [address for addresses in settings["open_feeds"].values() for address in addresses]
 
         def may_read(url: str) -> bool:
             return sites.check_site(url).status == optout.ALLOWED
 
-        return planning.draft(for_planning(), open_feeds, claude, models["plan"], today, may_read)
+        return planning.draft(for_planning(), settings["open_feeds"], claude, models["plan"], today, may_read)
 
     def approve(results: dict) -> dict:
         def change(plan: dict, wanted: str) -> dict:
@@ -242,7 +242,7 @@ def summary(order: Order, lowest: float, highest: float, limit: float) -> str:
 
 
 def _confirmed() -> bool:
-    return _ask("\nPlan this episode? Planning costs about $0.04, then you see the plan. [y/N] ").lower() in ACCEPTED
+    return _ask("\nPlan this episode? Planning costs about $0.05, then you see the plan. [y/N] ").lower() in ACCEPTED
 
 
 def _ask(question: str) -> str:

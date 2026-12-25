@@ -146,6 +146,14 @@ def test_sites_that_exclude_us_in_words_are_never_used():
     assert OptOutCheck(site(), never_use=["ample.org"]).check(PAGE).status == optout.ALLOWED
 
 
+def test_addresses_that_cannot_be_opened_later_are_sorted_out_without_asking_the_site():
+    fetch, long = site(), PAGE + "x" * 100
+    check = OptOutCheck(fetch, max_address=len(long) - 1)
+    assert check.check_site(long).status == check.check(long).status == optout.UNREADABLE
+    assert fetch.asked == []
+    assert OptOutCheck(site(), max_address=len(PAGE)).check_site(PAGE).status == optout.ALLOWED
+
+
 def test_a_redirect_to_such_a_site_is_not_followed():
     fetch = site({PAGE: web.Response(PAGE, 302, {"location": "https://no.org/a"}, b"")})
     assert OptOutCheck(fetch, never_use=["no.org"]).check(PAGE).status == optout.OPTED_OUT

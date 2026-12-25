@@ -1,4 +1,5 @@
-"""Checks whether a site excludes automated use or text and data mining (docs/decisions/0009).
+"""Checks whether a page may be used: no exclusion of automated use or text and data mining
+(docs/decisions/0009), and not one of the sites we leave out ourselves (docs/decisions/0020 and 0027).
 
 Two signals count: robots.txt and the TDM reservation protocol (TDMRep). If a check fails
 or its result is unclear, the page must not be read.
@@ -33,19 +34,23 @@ class Result:
 
 
 class OptOutCheck:
-    """Remembers the rules of each site, so they are fetched once per run."""
+    """Remembers the rules of each site, so they are fetched once per run.
 
-    def __init__(self, fetch=web.fetch, never_use: list[str] = ()):
+    Addresses longer than `max_address` cannot be opened later, so they are of no use either.
+    """
+
+    def __init__(self, fetch=web.fetch, never_use: list[str] = (), max_address: int | None = None):
         self._fetch = fetch
         self._never_use = tuple(never_use)
+        self._max_address = max_address
         self._files: dict[str, web.Response | web.WebError] = {}
 
     def check(self, url: str) -> Result:
         try:
             for _ in range(web.MAX_REDIRECTS + 1):
                 # A redirect can lead to another site, so every stop is checked.
-                if not self._site_allows(url):
-                    return Result(OPTED_OUT, url, "robots.txt or terms")
+                if refused := self._refused(url):
+                    return refused
                 reserved = self._reserved_by_file(url)
                 page = self._fetch(url)
                 if not page.redirect:
@@ -58,18 +63,23 @@ class OptOutCheck:
     def check_site(self, url: str) -> Result:
         """Only looks at the rule files, not at the page. Quick, for sorting out many addresses."""
         try:
-            if not self._site_allows(url):
-                return Result(OPTED_OUT, url, "robots.txt or terms")
+            if refused := self._refused(url):
+                return refused
             self._reserved_by_file(url)  # not final, the page itself can still say otherwise
             return Result(ALLOWED, url)
         except web.WebError as exc:
             return Result(UNCLEAR, url, str(exc))
 
-    def _site_allows(self, url: str) -> bool:
-        """Also says no to sites that exclude us in words, which the rules for bots do not show."""
+    def _refused(self, url: str) -> Result | None:
+        """Why the page cannot be used, as far as its address and the rules for bots show it."""
         host = (urlsplit(url).hostname or "").rstrip(".")
         if any(host == domain or host.endswith(f".{domain}") for domain in self._never_use):
-            return False
+            return Result(OPTED_OUT, url, "on our list of sites that are not used")
+        if self._max_address and len(url) > self._max_address:
+            return Result(UNREADABLE, url, "address too long to be opened")
+        return None if self._site_allows(url) else Result(OPTED_OUT, url, "robots.txt")
+
+    def _site_allows(self, url: str) -> bool:
         text = self._site_file(url, "/robots.txt")
         if text is None or _is_web_page(text):
             return True
