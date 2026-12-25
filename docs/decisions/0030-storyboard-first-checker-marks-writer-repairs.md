@@ -68,7 +68,7 @@ The owner's question after the same run: a model that is asked to be charismatic
 
 - The instructions name no effect any more (gripping, vivid, losing track of time). They say what the hosts do: say the concrete thing, say what is at stake, take a position, leave open what is open, speak plainly.
 - The storyboard decides how each host reads the material and where they differ, from the claims. Without that, a dialogue is one text split over two voices.
-- A program counts habits of speech: lines that begin by agreeing, lines that begin with "Also", requests to imagine something. If they come too often and a repair is made anyway, the writer gets the lines and deletes or simplifies. Alone they start no repair, so this adds no call. The writer is not given the list beforehand, because a list of bans tends to bring in what it bans.
+- A program counts habits of speech: lines that begin by agreeing, lines that begin with "Also", requests to imagine something. If they come too often, the writer gets the lines in the sections that are repaired anyway, and deletes or simplifies. Alone they start no repair and no section is rewritten for them, so this adds no call. The writer is not given the list beforehand, because a list of bans tends to bring in what it bans.
 - The final edit can name hosts without views and section endings that only sound good in its advice.
 
 Not built, each needs a decision and a real run:

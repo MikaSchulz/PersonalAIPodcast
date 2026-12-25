@@ -242,4 +242,5 @@ def test_a_program_counts_habits_of_speech_but_one_of_each_is_fine():
     assert len(found) == 2
     assert "start by agreeing" in found[0] and found[0].endswith(": 2.1, 2.2")
     assert "start with Also" in found[1] and found[1].endswith(": 2.3, 2.4")
+    assert script.habits(write(tics), {1, 3}) == []
     assert script.habits(write(scripted())) == []

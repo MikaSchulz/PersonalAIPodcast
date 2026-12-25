@@ -117,8 +117,11 @@ HABITS = {
 }
 
 
-def habits(script: dict) -> list[str]:
-    """Turns of phrase that come too often, each with its lines. For the writer, when a repair is made anyway."""
+def habits(script: dict, sections: set[int] | None = None) -> list[str]:
+    """Turns of phrase that come too often, each with its lines. For the writer, when a repair is made anyway.
+
+    With `sections`, only lines in these sections are named, so that no section is rewritten for a habit alone.
+    """
     lines = [
         (f"{number}.{place}", line["text"])
         for number, section in enumerate(script["sections"], 1)
@@ -128,7 +131,9 @@ def habits(script: dict) -> list[str]:
     found = []
     for what, (pattern, share) in HABITS.items():
         places = [name for name, text in lines if pattern.search(text)]
-        if len(places) > max(1, share * len(lines)):
+        often = len(places) > max(1, share * len(lines))
+        places = [name for name in places if sections is None or int(name.split(".")[0]) in sections]
+        if often and places:
             found.append(f"{len(places)} of {len(lines)} lines {what}: {', '.join(places)}")
     return found
 

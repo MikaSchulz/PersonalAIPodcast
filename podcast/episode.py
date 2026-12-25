@@ -172,7 +172,10 @@ def _write(
         if not costs.repair_fits(models, order["length_minutes"], meter.spent, limit):
             print("Something was marked, but repairing and checking it would no longer fit below the cost limit.")
             return {"script": edited["script"], "changed": []}
-        marked += script.habits(edited["script"])  # not worth a repair alone, but done in the same one
+        # Habits of speech are not worth a repair alone. They are mended in sections that are repaired anyway.
+        concerned = {entry["section"] for entry in edited["marks"] + edited["advice"]}
+        whole = 0 in concerned or script.length_is_off(edited["script"])
+        marked += script.habits(edited["script"], None if whole else concerned)
         board = storyboard.listing(results["storyboard"])
         print(f"Repairing {len(marked)} marked passage(s) ...")
         try:
