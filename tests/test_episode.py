@@ -78,7 +78,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.56 to $0.59" in output
+    assert "about $0.56 to $0.60" in output
     assert "Stops at $1.00" in output
 
 
@@ -179,7 +179,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.578" in output
+    assert "$0.120" in output and "$0.584" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):

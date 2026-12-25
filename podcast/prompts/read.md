@@ -7,7 +7,7 @@ Each claim:
 - is one statement that can be checked and understood without the page: who, what, when, how much
 - is in your own words and in German. Never copy sentences. Quote nothing.
 - keeps figures, units, names and dates exactly as on the page
-- says who claims it, if it is an opinion, a forecast or a company's own statement
+- says who claims it, if it is an opinion, a forecast or a company's own statement. In a press release, that is everything the sender says about itself
 - has a `topic` of one to three words in German
 - has a `type`: `fast-moving` for prices, daily news and anything that is outdated within weeks, `development` for products, companies, laws, studies and anything that changes over months
 

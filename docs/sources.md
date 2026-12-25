@@ -12,19 +12,21 @@ A site gets on the list if
 2. nothing we found in its terms stands against reading it automatically and noting claims in our own words, and
 3. its feed works.
 
-Checked on 25 December 2026 from the owner's computer: 110 sites by a script, and the terms of 21 of them by a search through their legal pages. **"Nothing found" is not a permission**, and a clause may have been missed. The rules for bots are checked again in every run, the terms are not.
+Checked on 25 December 2026 from the owner's computer: about 170 sites by a script, and the terms of about 70 of them by a search through their legal pages. **"Nothing found" is not a permission**, and a clause may have been missed. The rules for bots are checked again in every run, the terms are not.
 
 | Terms | Sites |
 | --- | --- |
-| **Free licence** | globalvoices.org ([CC BY 3.0](https://globalvoices.org/about/global-voices-attribution-policy/)), eff.org (CC BY 4.0), opendemocracy.net ([mostly Creative Commons](https://www.opendemocracy.net/en/syndication/), stated per article) |
+| **Free licence** | globalvoices.org ([CC BY 3.0](https://globalvoices.org/about/global-voices-attribution-policy/)), eff.org (CC BY 4.0), opendemocracy.net ([mostly Creative Commons](https://www.opendemocracy.net/en/syndication/), stated per article), troyhunt.com (CC BY 4.0), [360info.org](https://360info.org/about-us/terms-of-use/) (CC BY 4.0), [scidev.net](https://www.scidev.net/content/media.html) (CC BY) |
 | **Licence without changes or commercial use** | propublica.org (CC BY-NC-ND 3.0), carbonbrief.org (CC BY-NC-ND 4.0). We take facts, not texts |
-| **Not commercial** | taz.de (reserves commercial text and data mining) |
+| **Not commercial** | taz.de (reserves commercial text and data mining), [agenciabrasil.ebc.com.br](https://www.ebc.com.br/termos-de-uso-e-condicoes-gerais-do-portal-da-ebc) (free with the source named) |
 | **Excerpts allowed with the source named** | notesfrompoland.com ([terms](https://notesfrompoland.com/terms-of-use/)) |
+| **Press releases, free for editorial use** | presseportal.de ([terms](https://www.presseportal.de/nutzungsbedingungen)). The sender speaks for itself, so its claims are named as such and never count as independent evidence |
+| **Automatic access only forbidden where the rules for bots say so** | blog.google ([terms](https://policies.google.com/terms)) |
 | **Forbids training AI, which we do not do** | rferl.org |
-| **Legal pages searched, no clause found** | correctiv.org, kurier.at, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com |
+| **Legal pages searched, no clause found** | correctiv.org, kurier.at, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com, codecentric.de, architectelevator.com, microservices.io, verraes.net, ben-morris.com, legal-tech.de, isc.sans.edu, cyberscoop.com, blog.qualys.com, tldrsec.com, taosecurity.blogspot.com |
 | **Public bodies and associations, keyword search only** | bundestag.de, destatis.de, bundesbank.de, ecb.europa.eu, nasa.gov, wid.cert-bund.de, ccc.de |
 
-**Left out because they allow private use only or forbid copying** ([decision 0020](decisions/0020-no-sites-for-private-use-only.md)): zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de, deutschlandfunkkultur.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)), euronews.com ([terms](https://www.euronews.com/terms-and-conditions)) and pbs.org ([terms](https://www.pbs.org/about/about-pbs/terms-of-use/)). Their rules for bots let us in, and their terms say nothing about AI. But they forbid copying, and most of them also changing and storing, without consent, and it is unclear whether claims in our own words count as that.
+**Left out because they allow private use only or forbid copying** ([decision 0020](decisions/0020-no-sites-for-private-use-only.md)): zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de, deutschlandfunkkultur.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)), euronews.com ([terms](https://www.euronews.com/terms-and-conditions)), pbs.org ([terms](https://www.pbs.org/about/about-pbs/terms-of-use/)), grahamcluley.com ([terms](https://grahamcluley.com/about/website-terms-conditions/)), securelist.com ([terms](https://securelist.com/terms-of-use/)), microsoft.com ([terms](https://www.microsoft.com/en-us/legal/terms-of-use)), exploit-db.com ([terms](https://www.exploit-db.com/terms)) and mongabay.com, which also wants to be asked about translations ([terms](https://news.mongabay.com/copyright/creative-commons/)). Their rules for bots let us in, and their terms say nothing about AI. But they forbid copying, and most of them also changing and storing, without consent, and it is unclear whether claims in our own words count as that.
 
 ## Left out because of their terms
 
@@ -38,14 +40,23 @@ Their rules for bots would let us in.
 | quantamagazine.org, cbsnews.com | forbid automatic collection and data mining |
 | idw-online.de | copying many texts automatically needs consent |
 | eurekalert.org | personal use only without written permission |
+| ots.at, apa.at | no data mining, no storing in databases ([terms](https://apa.at/about/impressum/)) |
+| entrepreneur.com | no robots, data mining or storing in databases ([terms](https://www.entrepreneur.com/terms-of-service)) |
+| aws.amazon.com | no robots or data mining ([terms](https://aws.amazon.com/terms/)). This also leaves out the documentation, which has a free licence |
+| malwarebytes.com, offsec.com, trendmicro.com, trendaisecurity.com | no robots or data mining ([1](https://www.malwarebytes.com/tos), [2](https://www.offsec.com/legal/terms-and-conditions/), [3](https://www.trendmicro.com/en_us/about/legal/terms-of-use.html)) |
+| infosecurity-magazine.com | no continuous automatic searching ([terms](https://www.infosecurity-magazine.com/terms-and-conditions/)) |
+| socprime.com | no indexes for AI answers ([terms](https://my.socprime.com/tos/)) |
+| der-postillon.com | satire, which could end up in an episode as a fact. Its feed is closed to bots as well |
 | voanews.com | its own texts are free, those of news agencies are not, and a program cannot tell them apart reliably |
 
 These, except voanews.com, and the sites for private use only are listed under `never_use` in `config.yaml`, so the web search leaves them out too. For VOA, only the rules for bots decide.
 
 ## Could be added later
 
-- **Home page open, but no feed found:** bundesregierung.de, umweltbundesamt.de, rki.de, bsi.bund.de, bpb.de, who.int, nato.int, wissenschaft.de, mpg.de, dlr.de, sciencemediacenter.de, icij.org, rtve.es, ifo.de, diw.de, iwkoeln.de, finanztip.de, verbraucherzentrale.de, dfb.de, en.wikinews.org. The web search can still find them.
-- **Home page open, but the feed does not work:** sport1.de (status 403).
+- **Home page open, but no feed found:** bundesregierung.de, umweltbundesamt.de, rki.de, bsi.bund.de, bpb.de, who.int, nato.int, wissenschaft.de, mpg.de, dlr.de, sciencemediacenter.de, icij.org, rtve.es, ifo.de, diw.de, iwkoeln.de, finanztip.de, verbraucherzentrale.de, dfb.de, en.wikinews.org, agencia.fapesp.br, pressetext.com. The web search can still find them.
+- **Home page open, but the feed does not work:** sport1.de and itsecurityguru.org (status 403).
+- **Feed too old:** shostack.org (2021), developertoarchitect.com (January 2024).
+- **Terms still to be read:** techradar.com, seclists.org, kb.cert.org, blog.talosintelligence.com (those of Cisco), lastweekinaws.com.
 - **Wikipedia:** the home page is open, the feed links that were tried are not. Articles found by the web search are checked one by one.
 - **News APIs.** Not needed as long as feeds and web search bring enough. They mostly list articles, and reading those still needs the permission of each site.
 
@@ -68,13 +79,14 @@ Also checked on 25 December 2026, by reading `robots.txt` and `/.well-known/tdmr
 | Result | Sites |
 | --- | --- |
 | **Only ClaudeBot excluded** | orf.at, srf.ch, rnd.de, tagesspiegel.de, chip.de, darkreading.com, tagesschau.de*, sportschau.de*, mdr.de* |
-| **ClaudeBot and others excluded, but not Claude-User** | n-tv.de, t3n.de, techcrunch.com, aljazeera.com, handelsblatt.com, wiwo.de |
-| **Claude-User or every bot excluded too** | apnews.com, faz.net, france24.com, heise.de, nbcnews.com, npr.org, spiegel.de, theguardian.com, theverge.com, wired.com, zeit.de, theregister.com |
+| **ClaudeBot and possibly others excluded, but not Claude-User** | n-tv.de, t3n.de, techcrunch.com, aljazeera.com, handelsblatt.com, wiwo.de, bleepingcomputer.com, digitaltrends.com, aws.plainenglish.io, businessinsider.com, hbr.org, inc.com, fastcompany.com, thenewhumanitarian.org |
+| **Only anthropic-ai excluded, ClaudeBot allowed** | ipsnews.net |
+| **Claude-User or every bot excluded too** | apnews.com, faz.net, france24.com, heise.de, nbcnews.com, npr.org, spiegel.de, theguardian.com, theverge.com, wired.com, zeit.de, theregister.com, asia.nikkei.com, reddit.com |
 | **At least one kind of bot excluded, details not noted** | ndr.de, wdr.de, br.de, swr.de, rbb24.de, hessenschau.de, swissinfo.ch (these seven with an exemption like the Tagesschau), nd-aktuell.de, fr.de, freitag.de, lto.de, klimareporter.de, thelocal.de, golem.de, kicker.de, sueddeutsche.de, dosb.de, derstandard.at, diepresse.com, nzz.ch, csmonitor.com, abcnews.go.com, politico.eu, rfi.fr, ansa.it, theconversation.com, restofworld.org, arstechnica.com, phys.org |
-| **Rules could not be read** | netzpolitik.org, welt.de, capital.de, stern.de, spektrum.de, fortune.com, euractiv.com, nature.com, journals.plos.org, oecd.org, worldbank.org, imf.org, esa.int, fraunhofer.de, helmholtz.de, consilium.europa.eu, europarl.europa.eu, ec.europa.eu |
-| **Excluded in words** | bbc.co.uk, dw.com |
+| **Rules could not be read** | netzpolitik.org, welt.de, capital.de, stern.de, spektrum.de, fortune.com, euractiv.com, nature.com, journals.plos.org, oecd.org, worldbank.org, imf.org, esa.int, fraunhofer.de, helmholtz.de, consilium.europa.eu, europarl.europa.eu, ec.europa.eu, pressenza.com, securityaffairs.com, blogs.cisco.com, eset.com, welivesecurity.com, securityweek.com, sophos.com |
+| **Excluded in words** | bbc.co.uk, dw.com, nytimes.com, mashable.com, zdnet.com |
 
-Not checked yet, but on the list in `config.yaml` that the program checks before each search: cnn.com, nytimes.com, reuters.com, washingtonpost.com.
+Not checked yet, but on the list in `config.yaml` that the program checks before each search: cnn.com, reuters.com, washingtonpost.com.
 
 \* `tdmrep.json` also answered with an error, which counts as unclear.
 
