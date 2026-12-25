@@ -9,7 +9,7 @@ Rules: docs/quality.md and docs/decisions/0016.
 import re
 from datetime import date
 
-from podcast import material, script
+from podcast import costs, material, script
 from podcast.ai import AI
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt
 
@@ -48,7 +48,7 @@ EDIT_SCHEMA = object_of(
 def edit(order: dict, dossier: dict, draft: dict, claude: AI, model: str, today: date) -> dict:
     """Checks the whole script. Returns it with corrected facts, and what the editor found."""
     everything = list(range(KEY_POINTS, len(draft["sections"]) + 1))
-    room = round(10_000 + 1_000 * order["length_minutes"])
+    room = costs.final_edit_room(order["length_minutes"])
     return _examine(
         "final_edit", order, dossier, draft, everything, list(CRITERIA), claude, model, today, room, cut=False
     )

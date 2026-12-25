@@ -50,14 +50,21 @@ def test_estimate_depends_on_what_the_episode_is_based_on(basis, total):
 
 
 def test_an_extra_round_only_fits_if_the_rest_of_the_episode_still_does():
-    assert costs.round_fits(MODELS, 15, spent=0.53, limit=1.00)
-    assert not costs.round_fits(MODELS, 15, spent=0.53, limit=1.00, before_check=True)
+    # Extra round $0.114, writing as measured $0.188, highest cost of the final edit $0.302
+    assert costs.round_fits(MODELS, 15, spent=0.39, limit=1.00)
+    assert not costs.round_fits(MODELS, 15, spent=0.39, limit=1.00, before_check=True)
     assert not costs.round_fits(MODELS, 30, spent=0.20, limit=1.00)
-    assert not costs.round_fits(MODELS, 15, spent=0.54, limit=1.00)
+    assert not costs.round_fits(MODELS, 15, spent=0.40, limit=1.00)
 
 
 def test_the_length_is_only_corrected_if_the_final_edit_still_fits():
-    # Correction $0.10, final edit $0.219
-    assert costs.length_fix_fits(MODELS, 15, spent=0.68, limit=1.00)
-    assert not costs.length_fix_fits(MODELS, 15, spent=0.69, limit=1.00)
+    # Correction $0.10, highest cost of the final edit $0.302
+    assert costs.length_fix_fits(MODELS, 15, spent=0.59, limit=1.00)
+    assert not costs.length_fix_fits(MODELS, 15, spent=0.60, limit=1.00)
     assert not costs.length_fix_fits(MODELS, 30, spent=0.40, limit=1.00)
+
+
+@pytest.mark.parametrize("minutes, spent", [(15, 0.25), (30, 0.21)])
+def test_the_final_edit_can_start_after_research_without_extra_rounds(minutes, spent):
+    writing = 0.188 * minutes / 15
+    assert costs.final_edit_can_start(MODELS, minutes, spent + writing, limit=1.00)

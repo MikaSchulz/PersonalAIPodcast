@@ -60,6 +60,15 @@ AFTER_RESEARCH = ("write", "final_edit", "revise", "check_changes")
 FIT_LENGTH = StepAssumption(read=25_000, written=5_000, grows_with_length=True)
 
 
+# Measured once, for 15 minutes. The estimate still uses the lower assumption above, see docs/costs.md.
+WRITE_MEASURED = StepAssumption(read=15_200, written=15_800, grows_with_length=True)
+
+
+def final_edit_room(length_minutes: float) -> int:
+    """The most tokens the final edit may write. All of it has to be left below the limit before it starts."""
+    return round(17_500 + 500 * length_minutes)
+
+
 def estimate(models: dict[str, str], length_minutes: float, basis: str = CURRENT, rounds: int = 0) -> dict[str, float]:
     """Returns the estimated cost in US dollars per step."""
     missing = [step for step in ASSUMPTIONS if step not in models]
@@ -101,7 +110,17 @@ def round_fits(
     without, with_round = (estimate(models, length_minutes, rounds=rounds) for rounds in (0, 1))
     extra = sum(with_round.values()) - sum(without.values())
     check = without["check"] if before_check else 0
-    return spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) <= limit
+    if spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) > limit:
+        return False
+    usage = Usage(WRITE_MEASURED.read, WRITE_MEASURED.written)
+    writing = cost(models["write"], usage) * length_minutes / REFERENCE_MINUTES
+    return final_edit_can_start(models, length_minutes, spent + check + extra + writing, limit)
+
+
+def final_edit_can_start(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
+    """Without the final edit, everything paid before ends in an unchecked script."""
+    read = round(17_000 + 600 * length_minutes)  # 24,700 were measured for 15 minutes
+    return spent + cost(models["final_edit"], Usage(read, final_edit_room(length_minutes))) <= limit
 
 
 def length_fix_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
@@ -109,7 +128,9 @@ def length_fix_fits(models: dict[str, str], length_minutes: float, spent: float,
     steps = estimate(models, length_minutes)
     usage = Usage(FIT_LENGTH.read, FIT_LENGTH.written)
     fix = cost(models["write"], usage) * length_minutes / REFERENCE_MINUTES
-    return spent + fix + sum(steps[step] for step in AFTER_RESEARCH if step != "write") <= limit
+    if spent + fix + sum(steps[step] for step in AFTER_RESEARCH if step != "write") > limit:
+        return False
+    return final_edit_can_start(models, length_minutes, spent + fix, limit)
 
 
 @dataclass(frozen=True)

@@ -222,5 +222,7 @@ def test_the_editor_has_room_for_a_long_answer(given):
             given_room.append(max_written)
             return super().ask(step, model, system, prompt, max_written, tools, schema)
 
-    final_edit.edit(ORDER, given, written(given), Recorder(final_edit=edited()), "editor", TODAY)
-    assert given_room == [25_000]
+    claude = Recorder(final_edit=edited(), check_changes=edited())
+    first = final_edit.edit(ORDER, given, written(given), claude, "editor", TODAY)
+    final_edit.check_changes(ORDER, given, first, first["script"], [2], claude, "editor", TODAY)
+    assert given_room == [25_000, 12_000]

@@ -1,6 +1,6 @@
 # What an episode costs
 
-**This is mostly an estimate.** Only the research has been measured, once. The other text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
+**This is mostly an estimate.** Only the research and writing one script have been measured, once each. The other text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
 
 Example: one 15-minute dialogue, about 16,500 spoken characters.
 
@@ -53,7 +53,7 @@ Savings cannot simply be added up, because some affect the same step.
 
 ## Plan for M1
 
-Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). The steps from the script on have not been measured yet.
+Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). Writing has been measured once and cost more than assumed here, the steps after it have not been measured completely, see [measured values](#measured-values).
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
@@ -142,5 +142,7 @@ From real runs in M1.
 | 2026-12-25 | research only, with two extra rounds | $0.47 | $0.434 | The run above, continued to the end. Plan: $0.040, 13,693 read, 1,268 written. Find: $0.111, 9 searches, 160,597 read, 10,284 written. Choose: $0.046, 3 times, 7,959 read, 2,968 written. Read: $0.058, 34 calls for 18 sources, 372,591 read, 42,024 written. Check: $0.179, 3 times, 42,668 read, 9,394 written. With the steps still to be built, about $0.79 for the whole episode, estimated $0.82 |
 | 2026-12-25 | script for 15 minutes, on the Claude plan | $0.134 | $0.188 | Write: 15,203 read, 15,790 written, of which roughly a third is the script and the rest thinking and structure. 15,431 characters, 94% of the target, so no correction of the length. No API credit used, the amount is what it would have cost |
 | 2026-12-25 | final edit, on the Claude plan | $0.114 | $0.219 | 24,728 read, 17,000 written. **Broke off at its token limit, without a result.** It had to write a sentence for every fact. Now it only lists the numbers for what is fine, and may write up to 25,000 tokens |
+
+**The final edit comes first.** It can only start if its highest possible cost is still left, about $0.31 for 15 minutes and $0.40 for 30. So an extra research round or a correction of the length now only starts if that amount stays free, with writing counted at its measured cost. For 15 minutes, an extra round starts up to about $0.39 spent after the check. For 30 minutes, there is no room for one, and even without it the final edit can only start if the research costs less than about $0.23, estimated $0.25. So **30 minutes are at the edge of the limit**, 25 are safe without extra rounds. Whether to raise the limit, shorten the longest episode or save elsewhere is the owner's decision, once a complete run has been measured.
 
 **What this means for the estimate:** the last four steps were estimated at $0.35, but writing alone costs 40% more than assumed, mostly for thinking. If the other three are off by as much, an episode costs about $0.75 instead of $0.60, and one with two extra rounds hardly fits below $1.00. The program still uses the old assumptions. They are corrected once the final edit has been measured completely, because they decide how long an episode may be and whether an extra round starts.

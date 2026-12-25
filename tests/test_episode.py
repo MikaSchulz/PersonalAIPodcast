@@ -291,7 +291,7 @@ def test_a_gap_starts_an_extra_round_and_two_are_the_most(start, tmp_path, claud
 
 @pytest.mark.parametrize(
     "minutes, before, check, rounds",
-    [(15, 0.2, 0.06, 1), (15, 0.45, 0.06, 1), (15, 0.45, 0.115, 0), (30, 0.2, 0.06, 0)],
+    [(15, 0.2, 0.06, 1), (15, 0.32, 0.06, 1), (15, 0.32, 0.115, 0), (30, 0.2, 0.06, 0)],
 )
 def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys, minutes, before, check, rounds):
     """`before` is what was spent before the first check, `check` what the check really cost."""

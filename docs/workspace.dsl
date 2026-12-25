@@ -209,6 +209,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.script -> podcast.program.planning
         podcast.program.script -> podcast.program.prompting
         podcast.program.finalEdit -> podcast.program.ai
+        podcast.program.finalEdit -> podcast.program.costs
         podcast.program.finalEdit -> podcast.program.material
         podcast.program.finalEdit -> podcast.program.script
         podcast.program.finalEdit -> podcast.program.prompting
