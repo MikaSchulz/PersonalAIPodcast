@@ -136,14 +136,14 @@ Nothing here exists yet. The design is in [#24](https://github.com/MikaSchulz/Pe
 flowchart TB
     listener["<b>Listener</b><br/>[person]"]
     phone["<b>iPhone app</b><br/>[Capacitor, planned for M4]<br/>order, approve, listen"]
-    terminal["<b>Terminal or Cloud Shell</b><br/>[planned, until M4]<br/>one command per episode"]
+    terminal["<b>Terminal or Cloud Shell</b><br/>[planned, until M4]<br/>order, plan, approve, start"]
     actions["<b>GitHub Actions</b><br/>[planned]<br/>builds and deploys after a merge"]
     subgraph cloud["Own Google Cloud project, europe-west1"]
-        app["<b>Web app</b><br/>[Cloud Run service, planned for M4]<br/>sign-in, orders, player"]
+        app["<b>Web app</b><br/>[Cloud Run service, planned for M4]<br/>sign-in, order, plan, player"]
         clock["<b>Schedule</b><br/>[Cloud Scheduler, planned for M5]"]
-        job["<b>Podcast program</b><br/>[Cloud Run job, planned]<br/>same program as on the Mac"]
-        bucket["<b>Private bucket</b><br/>[Cloud Storage, planned]<br/>orders, profile, results, audio"]
-        database["<b>Firestore</b><br/>[database, planned for M3]<br/>claims, series, listening history"]
+        job["<b>Podcast program</b><br/>[Cloud Run job, planned]<br/>runs an approved plan to the end"]
+        bucket["<b>Private bucket</b><br/>[Cloud Storage, planned]<br/>files: results, scripts, audio"]
+        database["<b>Firestore</b><br/>[Firebase database, planned for M3]<br/>orders, series, claims, history"]
         identity["<b>Service identity</b><br/>[Workload Identity, planned]<br/>access without a stored key"]
         budget["<b>Budget alert</b><br/>[planned]<br/>warns, does not stop"]
     end
@@ -152,14 +152,14 @@ flowchart TB
     listener -.-> phone
     listener -.-> terminal
     phone -.->|"after sign-in"| app
-    terminal -.->|"starts, continues after approval"| job
-    app -.->|"starts"| job
+    terminal -.->|"starts after the plan is approved"| job
+    app -.->|"starts after approval"| job
     clock -.->|"starts in the wanted rhythm"| job
     actions -.->|"new version"| job
-    job -.->|"reads the order, saves every step"| bucket
+    job -.->|"reads the plan, saves every step"| bucket
     job -.->|"looks up earlier claims"| database
     app -.->|"plays from"| bucket
-    app -.->|"series, history"| database
+    app -.->|"orders, series, history"| database
     job -.->|"proves who it is"| identity
     job -.->|"steps of an episode"| claude
     job -.->|"script"| voice
@@ -203,13 +203,14 @@ flowchart TB
 | | On the Mac | On Google Cloud |
 | --- | --- | --- |
 | Program | started in the terminal | the same program as a Cloud Run job |
-| Files | folder `private/` | private bucket |
+| Files such as results and audio | folder `private/` | private bucket |
+| Orders, series, claims, listening history | orders in `private/`, the rest does not exist yet | Firestore from M3, until then orders in the bucket |
 | Access to Claude | browser sign-in with `ant` | Workload Identity Federation |
-| Approving the plan | question in the terminal | stop after the plan, go on after the approval |
+| Approving the plan | question in the terminal | before the job starts, which then runs through without asking |
 | New version | `git pull` by hand | after every merge |
-| Used for | trying out prompts and code | the real episodes |
+| Used for | trying out changes to prompts and code before they are merged | producing the real episodes |
 
-**What is still missing in the program for this:** a second storage version for the bucket, also for order and profile, access to Claude through Google's identity, a start that stops at the plan, and protection against running the same episode twice at once.
+**What is still missing in the program for this:** a second storage version for the bucket, also for order and profile, access to Claude through Google's identity, a command that only plans, changing the plan without a terminal, and protection against running the same episode twice at once.
 
 ## Inside the program
 

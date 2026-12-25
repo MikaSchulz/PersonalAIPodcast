@@ -24,15 +24,24 @@
 ## Decision
 
 1. Episodes run as a Cloud Run job in an own Google Cloud project in `europe-west1`. Bucket and database are in the same region. This is in the EU, as [0009](0009-guardrails-for-stored-data.md) asks.
-2. The computer stays the place for trying out prompts and code, with the same program.
-3. Orders, profile and results are files in the private bucket ([0006](0006-episodes-in-a-private-bucket.md)). Firestore ([0015](0015-firestore-as-database.md)) is only set up in M3, when episodes have to search earlier claims.
-4. The job does not repeat itself after an error. Google's default is [three automatic repeats](https://docs.cloud.google.com/run/docs/configuring/max-retries), but a call that broke off may already have been paid. A human continues the episode instead.
+2. Changes to prompts or code are tried out on the owner's computer first. When they work and are merged, Google Cloud gets the same program. Real episodes are produced there, not on the computer.
+3. **Everything is settled before the job starts.** The listener fills in the order, gets the plan, changes it and approves it. Only then does the job start. It researches, writes and later voices the episode without asking or waiting. Episodes in a confirmed rhythm ([0011](0011-free-wish-fixed-order.md), from M5) do not ask for each plan.
+4. **Two kinds of storage, each for what it does well.** Firestore, the database of Google's Firebase, stays as decided in [0015](0015-firestore-as-database.md).
+
+| | Private bucket ([0006](0006-episodes-in-a-private-bucket.md)) | Firestore |
+| --- | --- | --- |
+| Good at | whole files of any size | many small entries that have to be searched and changed |
+| Holds | audio, scripts, results of each step | orders, profile, series, claims, listening history |
+| Cannot | search inside the files | hold entries [above 1 MiB](https://firebase.google.com/docs/firestore/quotas), and audio is larger |
+| From | the start | M3, with the first series. Until then there is nothing to search, so order and profile are files in the bucket too |
+
+5. The job does not repeat itself after an error. Google's default is [three automatic repeats](https://docs.cloud.google.com/run/docs/configuring/max-retries), but a call that broke off may already have been paid. A human continues the episode instead.
 
 If accepted, this replaces the "where" in 0013. Building it is a separate approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
 
 ## Consequences
 
-- **A job has no keyboard.** Today the program asks in the terminal whether to start and whether the plan is fine. In the cloud, one execution has to stop after the plan and a second one goes on after the approval. Going on already works with `continue --yes`. Starting without also accepting the plan has to be added.
+- **Planning happens before the job.** It takes one AI call, about $0.04. Once the app exists (M4), the app does it. Until then a first, short run only makes the plan and ends, and the approved plan starts the real run. Going on from a saved plan already works with `continue --yes`. A command that only plans, and changing the plan without a terminal, have to be added.
 - The time limit has to be raised from Google's default of 10 minutes.
 - Two executions of the same episode at the same time could pay twice and overwrite each other. The program does not prevent that yet.
 - `podcast/episode_store.py` gets a second version for the bucket. Order and profile are read outside of it today and need the same.
