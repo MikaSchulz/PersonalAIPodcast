@@ -24,8 +24,6 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 
 **Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
 
-**Possible later:** more users. Every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
-
 ## Milestones
 
 The order settles the biggest uncertainty first: whether the content is actually good.
@@ -41,6 +39,15 @@ The order settles the biggest uncertainty first: whether the content is actually
 | **M6 Template** | Way of working separated from the podcast and reusable | a second, small project has been started with it |
 
 Only the current and the next milestone are broken down into tasks. Later ones are broken down when their turn comes, because much will become clearer by then.
+
+## Ideas for later
+
+Not planned, no tasks yet. Each idea is looked at again when the milestone it fits comes up. Episode length and a fixed schedule are already part of M1 and M5.
+
+- **Answer questions:** an episode answers a specific question or teaches a topic step by step instead of summarising news.
+- **Choose tone and hosts:** for example factual or relaxed, and which voices speak.
+- **Very recent news:** reports from the last few hours, possibly including posts from X. Likely costs more, because of access to X and more frequent updates. To be checked first.
+- **More users:** every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
 ## Where things live
 
