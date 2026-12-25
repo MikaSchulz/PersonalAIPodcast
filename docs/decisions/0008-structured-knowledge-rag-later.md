@@ -1,7 +1,9 @@
-# 0008: Store research in a structured way, add RAG when it pays off
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0008: Store research in a structured way, add RAG when it pays off
 
 ## Context
 

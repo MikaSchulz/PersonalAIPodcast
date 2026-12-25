@@ -1,7 +1,9 @@
-# 0012: Use the stronger model only where it counts
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0012: Use the stronger model only where it counts
 
 ## Context
 

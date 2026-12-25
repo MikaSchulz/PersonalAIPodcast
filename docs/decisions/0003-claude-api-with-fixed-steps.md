@@ -1,7 +1,9 @@
-# 0003: Claude API with fixed steps instead of an agent in a sandbox
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0003: Claude API with fixed steps instead of an agent in a sandbox
 
 ## Context
 

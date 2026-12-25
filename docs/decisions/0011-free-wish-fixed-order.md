@@ -1,7 +1,9 @@
-# 0011: Free wish, fixed order
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0011: Free wish, fixed order
 
 ## Context
 

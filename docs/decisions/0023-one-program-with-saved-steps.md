@@ -1,11 +1,13 @@
-# 0023: One program that runs saved steps in order
+---
+status: proposed
+date: 2026-12-25
+---
 
-- **Status:** proposed, describes what has been built in M1 so far
-- **Date:** 2026-12-25
+# 0023: One program that runs saved steps in order
 
 ## Context
 
-[0003](0003-claude-api-with-fixed-steps.md) chose fixed steps, but not how they are held together. That was settled while building and never written down. An episode has many steps that cost money, and a run can stop at any of them: the limit is reached, a connection breaks, or the listener does not like the plan.
+This describes what has been built in M1 so far. [0003](0003-claude-api-with-fixed-steps.md) chose fixed steps, but not how they are held together. That was settled while building and never written down. An episode has many steps that cost money, and a run can stop at any of them: the limit is reached, a connection breaks, or the listener does not like the plan.
 
 ## Options
 

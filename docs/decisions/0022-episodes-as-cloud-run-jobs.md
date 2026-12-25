@@ -1,7 +1,9 @@
-# 0022: Produce episodes as Cloud Run jobs in Belgium
+---
+status: proposed
+date: 2026-12-25
+---
 
-- **Status:** proposed
-- **Date:** 2026-12-25
+# 0022: Produce episodes as Cloud Run jobs in Belgium
 
 ## Context
 

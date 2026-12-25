@@ -1,7 +1,9 @@
-# 0017: Opt-outs stay strict, exceptions need written permission
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0017: Opt-outs stay strict, exceptions need written permission
 
 ## Context
 

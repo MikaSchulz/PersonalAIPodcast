@@ -1,16 +1,26 @@
-"""The architecture document must not point to nowhere or forget a part of the program."""
+"""The architecture must match the code and must not point to nowhere."""
 
+import ast
 import re
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).parent.parent
-DOCUMENT = REPO / "docs" / "architecture.md"
-ON_GITHUB = "https://github.com/MikaSchulz/PersonalAIPodcast/blob/main/"
-TEXT = DOCUMENT.read_text(encoding="utf-8")
-CLICKS = re.findall(r'^ +click (\w+) href "([^"]+)"', TEXT, re.MULTILINE)
-LINKS = re.findall(r"\]\(([^)\s]+)\)", TEXT)
+DOCS = REPO / "docs"
+MODEL = (DOCS / "workspace.dsl").read_text(encoding="utf-8")
+PAGE = (DOCS / "architecture.md").read_text(encoding="utf-8")
+DECISIONS = sorted((DOCS / "decisions").glob("[0-9]*.md"))
+MODULES = {path.stem: path for path in (REPO / "podcast").glob("*.py") if path.name != "__init__.py"}
+URLS = re.findall(r'"(\$\{CODE\}/[^"]+|\{workspace\}/[^"]+)"', MODEL)
+LINKS = re.findall(r"\]\(([^)\s]+)\)", PAGE)
+COMPONENTS = re.findall(r'(\w+) = component "([^"]+)"[^\n]* \{\n\s+url "\$\{CODE\}/podcast/(\w+)\.py"', MODEL)
+
+
+def header(path: Path) -> dict[str, str]:
+    block = re.match(r"---\n(.+?)\n---\n\n# ", path.read_text(encoding="utf-8"), re.DOTALL)
+    assert block, path.name
+    return dict(line.split(": ", 1) for line in block[1].splitlines())
 
 
 def anchors(path: Path) -> set[str]:
@@ -18,58 +28,82 @@ def anchors(path: Path) -> set[str]:
     return {re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-") for heading in headings}
 
 
-def in_repo(link: str) -> tuple[Path, str] | None:
-    """The file and heading a link leads to, or None if it leaves the repo."""
-    if link.startswith(ON_GITHUB):
-        path, _, heading = link.removeprefix(ON_GITHUB).partition("#")
-        return REPO / path, heading
-    if link.startswith("https://"):
-        return None
+def imports(module: str) -> set[str]:
+    """The other modules of the program that this one uses."""
+    found = set()
+    for node in ast.walk(ast.parse(MODULES[module].read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom):
+            package = "podcast" if node.level else ""
+            name = ".".join(filter(None, (package, node.module)))
+            found |= {name, *(f"{name}.{alias.name}" for alias in node.names)}
+        elif isinstance(node, ast.Import):
+            found |= {alias.name for alias in node.names}
+    return {name for name in MODULES if f"podcast.{name}" in found}
+
+
+@pytest.mark.parametrize("url", sorted(set(URLS)))
+def test_every_link_in_the_model_leads_somewhere(url):
+    if url.startswith("${CODE}/"):
+        assert (REPO / url.removeprefix("${CODE}/")).exists()
+    else:
+        number = int(url.removeprefix("{workspace}/decisions#"))
+        assert any(path.name.startswith(f"{number:04}-") for path in DECISIONS)
+
+
+@pytest.mark.parametrize("link", sorted({link for link in LINKS if not link.startswith("https://")}))
+def test_every_link_on_the_page_leads_somewhere(link):
     path, _, heading = link.partition("#")
-    return (DOCUMENT.parent / path).resolve() if path else DOCUMENT, heading
+    target = (DOCS / path).resolve() if path else DOCS / "architecture.md"
+    assert target.exists()
+    assert not heading or heading in anchors(target)
 
 
-@pytest.mark.parametrize("link", sorted({url for _, url in CLICKS} | set(LINKS)))
-def test_every_link_leads_somewhere(link):
-    target = in_repo(link)
-    if target:
-        path, heading = target
-        assert path.exists()
-        assert not heading or heading in anchors(path)
+def test_every_element_has_a_link():
+    kinds = "person|softwareSystem|container|component"
+    elements = re.findall(rf"^\s+\w+ = (?:{kinds}) .+$", MODEL, re.MULTILINE)
+    with_link = re.findall(rf"^\s+\w+ = (?:{kinds}) .+\{{\n\s+url ", MODEL, re.MULTILINE)
+    # The podcast itself leads to its parts
+    assert len(elements) - 1 == len(with_link)
 
 
-def test_every_element_can_be_clicked():
-    diagrams = re.findall(r"```mermaid\n(.+?)```", TEXT, re.DOTALL)
-    assert len(diagrams) == 7
-    for diagram in diagrams:
-        elements = set(re.findall(r'(\w+)[\[{]"<?', diagram)) - set(re.findall(r"subgraph (\w+)", diagram))
-        assert elements == set(re.findall(r"^ +click (\w+) ", diagram, re.MULTILINE))
-        styled = re.findall(r"^ +class (\S+) \w+$", diagram, re.MULTILINE)
-        assert elements == {name for names in styled for name in names.split(",")}
+def test_every_module_is_in_the_model():
+    assert set(MODULES) == set(re.findall(r'url "\$\{CODE\}/podcast/(\w+)\.py"', MODEL))
 
 
-def test_the_marking_does_not_rely_on_colour():
-    marks = ("planned", "old", "outside")
-    for diagram in re.findall(r"```mermaid\n(.+?)```", TEXT, re.DOTALL):
-        labels = dict(re.findall(r'(\w+)[\[{]"(.+?)"', diagram))
-        for names, look in re.findall(r"^ +class (\S+) (\w+)$", diagram, re.MULTILINE):
-            for name in names.split(","):
-                words = {mark for mark in marks if re.search(rf"\b{mark}\b", labels[name])}
-                assert look in words if look in marks else not words, name
+def test_connections_match_the_imports():
+    module = {name: file for name, _, file in COMPONENTS}
+    arrow = r"^ {8}podcast\.program\.(\w+) -> podcast\.program\.(\w+)"
+    drawn = {
+        (module[user], module[used])
+        for user, used in re.findall(arrow, MODEL, re.MULTILINE)
+        if user in module and used in module
+    }
+    assert drawn == {(user, used) for user in module.values() for used in imports(user)}
 
 
-def test_mac_and_cloud_have_the_same_shape():
-    """Only then can they be compared at a glance."""
-    section = TEXT.split("## Mac and cloud")[1].split("\n## ")[0]
-    mac, cloud = (
-        re.findall(r"^ +(\w+) -\.?->?\S* .*?(\w+)$", diagram, re.MULTILINE)
-        for diagram in re.findall(r"```mermaid\n(.+?)```", section, re.DOTALL)
-    )
-    assert len(mac) == 5
+def test_mac_and_cloud_run_the_same_parts():
+    places = re.findall(r"= deploymentEnvironment .+?\n        \}", MODEL, re.DOTALL)
+    mac, cloud = (re.findall(r"Instance (\S+)", place) for place in places)
+    assert len(mac) == 4
     assert mac == cloud
 
 
-def test_every_module_is_linked():
-    linked = {target[0].resolve() for link in LINKS if (target := in_repo(link))}
-    modules = {path for path in (REPO / "podcast").glob("*.py") if path.name != "__init__.py"}
-    assert modules | set((REPO / "podcast" / "prompts").glob("*.md")) <= linked
+def test_what_is_planned_or_old_says_so():
+    """The marking must not rely on colour."""
+    kinds = "person|softwareSystem|container|component|deploymentNode"
+    elements = re.findall(rf"^\s+(?:\w+ = )?(?:{kinds}) .+$", MODEL.split("    views {")[0], re.MULTILINE)
+    for element in elements:
+        *texts, last = re.findall(r'"([^"]*)"', element)
+        tags = set(last.split(",")) & {"Planned", "Old"}
+        words = set(re.findall(r"\b(Planned|Old)\b", " ".join(texts if tags else [*texts, last])))
+        assert tags == words, element
+
+
+def test_decisions_can_be_read_by_structurizr():
+    overview = (DOCS / "decisions" / "README.md").read_text(encoding="utf-8")
+    for path in DECISIONS:
+        fields = header(path)
+        assert re.fullmatch(r"\d{4}-\d\d-\d\d", fields["date"]), path.name
+        row = re.search(rf"\]\({re.escape(path.name)}\) \| .+ \| (\w+)", overview)
+        assert row, path.name
+        assert fields["status"].split(",")[0] == row[1], path.name

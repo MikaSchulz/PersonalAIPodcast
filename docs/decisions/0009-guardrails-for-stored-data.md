@@ -1,7 +1,9 @@
-# 0009: Guardrails for stored content and personal data
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0009: Guardrails for stored content and personal data
 
 This is our own working rule, not legal advice.
 

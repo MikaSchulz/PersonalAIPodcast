@@ -14,3 +14,7 @@ venv/
 /private/
 /order*.y*ml
 /profile*.y*ml
+
+# Written by Structurizr when the architecture is opened
+/docs/.structurizr/
+/docs/workspace.json

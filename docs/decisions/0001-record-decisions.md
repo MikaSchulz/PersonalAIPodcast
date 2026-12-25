@@ -1,7 +1,9 @@
-# 0001: Record decisions as ADRs
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0001: Record decisions as ADRs
 
 ## Context
 

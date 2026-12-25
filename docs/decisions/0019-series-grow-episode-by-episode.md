@@ -1,7 +1,9 @@
-# 0019: Series grow episode by episode
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0019: Series grow episode by episode
 
 ## Context
 

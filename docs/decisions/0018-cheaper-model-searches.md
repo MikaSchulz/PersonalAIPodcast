@@ -1,7 +1,9 @@
-# 0018: The cheaper model searches, the stronger one plans and chooses
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0018: The cheaper model searches, the stronger one plans and chooses
 
 ## Context
 

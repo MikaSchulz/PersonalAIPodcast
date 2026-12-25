@@ -29,6 +29,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0021](0021-nothing-against-us-is-enough.md) | A source needs no explicit permission if nothing stands against our use | accepted |
 | [0022](0022-episodes-as-cloud-run-jobs.md) | Produce episodes as Cloud Run jobs in Belgium | proposed |
 | [0023](0023-one-program-with-saved-steps.md) | One program that runs saved steps in order | proposed |
+| [0024](0024-structurizr-for-the-architecture.md) | Structurizr as the one source for the architecture | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

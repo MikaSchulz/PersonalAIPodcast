@@ -1,7 +1,9 @@
-# 0020: Sites that allow private use only are left out
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0020: Sites that allow private use only are left out
 
 ## Context
 
