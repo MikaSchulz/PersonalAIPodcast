@@ -236,10 +236,45 @@ def test_a_repaired_line_that_the_last_check_leaves_out_is_cut(given):
 
 def test_lines_the_first_check_leaves_out_are_named(given):
     first, _ = edit(given, written(given, "Hallo", "Ja"), edited(plain=["k2", "1.2", "3.3"]))
-    assert "the check did not sort these lines: 2.2" in final_edit.finish(first, given)["gaps"]
+    assert "the check did not sort these lines: section 2: Ja" in final_edit.finish(first, given)["gaps"]
 
 
 def test_a_figure_or_date_is_never_background(given):
     draft = written(given, "Im Jahr 2025 waren es 40 Grad.", "Aha")
     first, _ = edit(given, draft, edited(compared("1.1"), compared("3.1"), background=["2.1"]))
     assert [(mark["line"], mark["verdict"]) for mark in first["marks"]] == [("2.1", "unsupported")]
+
+
+def test_a_line_nobody_sorted_is_still_named_after_a_repair(given):
+    first, _ = edit(
+        given,
+        written(given, "Es kostet 5.300 Euro.", "Aha", "Der Chef trat zurück."),
+        edited(WRONG, plain=["k2", "1.2", "2.2", "3.3"]),
+    )
+    repaired = written(given, "Es kostet 3.500 Euro.", "Aha", "Der Chef trat zurück.")
+    final, _ = check(given, first, repaired, [2], edited(compared("2.1"), key_points=False, plain=["2.2"]))
+    assert any("section 2: Der Chef trat zurück." in gap for gap in final["gaps"])
+
+
+@pytest.mark.parametrize("name", ["Zeile 2.1", "2.1.", "(2.1)", "2.1-2.2"])
+def test_a_problem_is_found_however_the_checker_writes_the_line(given, name):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro.", "Aha"), edited(WRONG | {"line": name}))
+    assert first["marks"][0]["line"] == "2.1"
+
+
+def test_a_problem_in_a_line_that_does_not_exist_is_named(given):
+    first, _ = edit(given, written(given, "Hallo", "Aha"), edited(compared("2.1"), WRONG | {"line": "9.9"}))
+    assert "the check named problems in lines that do not exist: 9.9" in final_edit.finish(first, given)["gaps"]
+
+
+def test_a_line_in_two_lists_counts_for_the_stricter_one(given):
+    draft = written(given, "Im Jahr 2025 waren es 40 Grad.", "Aha")
+    answer = edited(compared("1.1"), compared("3.1"), background=["2.1"], plain=["2.1", "2.2"])
+    first, _ = edit(given, draft, answer)
+    assert [mark["line"] for mark in first["marks"]] == ["2.1"]
+
+
+@pytest.mark.parametrize("text", ["Das waren zwei Millionen Menschen.", "Das war im November.", "Etwa zehn Prozent."])
+def test_figures_in_words_and_months_are_no_background(given, text):
+    first, _ = edit(given, written(given, text, "Aha"), edited(compared("1.1"), compared("3.1"), background=["2.1"]))
+    assert [mark["line"] for mark in first["marks"]] == ["2.1"]

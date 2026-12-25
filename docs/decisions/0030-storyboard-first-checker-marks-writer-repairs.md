@@ -37,7 +37,7 @@ This replaces steps 5 and 6 of 0016.
 8. **Repair.** The writer gets the marks, the advice and what a program found, sees the whole script and rewrites the affected sections once, so that the conversation still joins. This step also brings the script to its length. If nothing was marked and the length fits, it is skipped.
 9. **Check of the repair.** Only the rewritten sections are compared with their claims. What is still unsupported there is cut, and so is every new line that this check did not sort, because nobody looks after it.
 
-The checker sorts every line into one of four lists: supported, background, problems, or no statement. A program then counts: a line called background that contains a digit is treated as unsupported, and lines of the first check that are in no list are named with the script.
+The checker sorts every line into one of four lists: supported, background, problems, or no statement. A program then counts: a line called background that contains a digit, a large number in words or a month is treated as unsupported, a line in two lists counts for the stricter one, and lines of the first check that are in no list and still stand at the end are named with the script. Whether they should be cut instead is open until a real run shows how completely the checker sorts.
 
 The repair only starts if its check still fits below the limit, because a repair that cannot be checked is thrown away.
 

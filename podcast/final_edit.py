@@ -32,6 +32,14 @@ KEY_POINTS = 0  # stands for the key points where sections are counted from 1
 NOT_BACKED = "nicht belegt"
 NOT_SORTED = "von der Prüfung nicht eingeordnet"
 NO_BACKGROUND = "Zahlen und Daten sind kein Hintergrundwissen"
+NO_STATEMENT = "no statement"
+# What a program can recognise as a figure or a date. Small numbers in words ("zwei Kammern") are left to the checker.
+FIGURE_OR_DATE = re.compile(
+    r"\d|hundert|tausend|million|milliarde|billion|prozent|\b(januar|februar|märz|april|juni|juli|august|september"
+    r"|oktober|november|dezember)\b",
+    re.IGNORECASE,
+)
+LINE_NAME = re.compile(r"k\d+|\d+\.\d+")
 
 SUPPORTED, BACKGROUND = "supported", "background"
 PROBLEMS = ("unsupported", "contradicts", "overstated", "doubtful")
@@ -134,9 +142,13 @@ def finish(
     result = script.with_sections(checked | {"key_points": points}, sections, dossier)
 
     gaps = [f"the check did not see: {CRITERIA[name]}" for name in CRITERIA if name not in edited["quality"]]
-    if repaired is None and edited["unsorted"]:
-        places = ", ".join(line["line"] for line in edited["unsorted"])
+    still = _texts(result)
+    unsorted = [line for line in edited.get("unsorted", []) if (line["section"], line["text"]) in still]
+    if unsorted:
+        places = "; ".join(f"section {line['section']}: {line['text'][:60]}" for line in unsorted)
         gaps.append(f"the check did not sort these lines: {places}")
+    if edited.get("lost"):
+        gaps.append(f"the check named problems in lines that do not exist: {', '.join(edited['lost'])}")
     if unchecked:
         gaps.append("the repair could not be checked and was left out")
     compared = {fact["section"] for fact in facts}
@@ -199,24 +211,33 @@ def _examine(
     existing = {claim["id"] for claim in script.usable_claims(dossier)}
 
     empty = {"statement": "", "claims": [], "reason": ""}
-    problem_lines = {entry["line"].strip("[] ") for entry in answer["problems"]}
-    # Problems first: a line that is listed as fine and as wrong is wrong
-    entries = (
+    # The strictest list first: a line that is listed as wrong and as fine is wrong, and one that is
+    # listed as a statement and as none is a statement
+    listed = (
         answer["problems"]
         + [empty | entry | {"verdict": SUPPORTED} for entry in answer["supported"]]
         + [empty | {"line": line, "verdict": BACKGROUND} for line in answer["background"]]
+        + [empty | {"line": line, "verdict": NO_STATEMENT} for line in answer["no_statement"]]
     )
-    facts, marks, seen = [], [], {name.strip("[] ") for name in answer["no_statement"]} - problem_lines
-    for entry in entries:
-        name = entry["line"].strip("[] ")
+    # The checker may write "Zeile 2.1" or "2.1-2.2"
+    entries = [(entry, LINE_NAME.findall(entry["line"])) for entry in listed]
+    lost = [
+        entry["line"]
+        for entry, names in entries
+        if entry["verdict"] in PROBLEMS and not any(name in places for name in names)
+    ]
+    facts, marks, seen = [], [], set()
+    for entry, name in [(entry, name) for entry, names in entries for name in names]:
         if name not in places or name in seen:
             continue
         seen.add(name)
+        if entry["verdict"] == NO_STATEMENT:
+            continue
         section, text = places[name]
         claims = material.known(entry["claims"], existing)
         # "Supported" without saying by what is no proof
         verdict = "unsupported" if entry["verdict"] == SUPPORTED and not claims else entry["verdict"]
-        if verdict == BACKGROUND and re.search(r"\d", text):
+        if verdict == BACKGROUND and FIGURE_OR_DATE.search(text):
             verdict, entry = "unsupported", entry | {"statement": NO_BACKGROUND, "reason": NO_BACKGROUND}
         fact = {"section": section, "line": name, "statement": entry["statement"], "claims": claims}
         facts.append(fact | {"verdict": verdict, "note": entry["reason"]})
@@ -243,6 +264,7 @@ def _examine(
             for name, (section, text) in places.items()
             if name not in seen
         ],
+        "lost": lost,
         "advice": advice[:MAX_ADVICE] if whole else [],
         "quality": [name for name in CRITERIA if name in answer["criteria_met"]] if whole else [],
     }

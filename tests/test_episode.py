@@ -647,3 +647,13 @@ def test_the_writer_sees_the_storyboard_again_when_repairing(start, claude):
     claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
     assert start(answer="y") == 0
     assert "<angle>Dreh</angle>" in claude.prompts("revise")[0]
+
+
+def test_a_check_saved_by_an_earlier_version_is_not_continued(start, tmp_path, monkeypatch, capsys, claude):
+    assert start(answer="y") == 0
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    saved = json.loads((folder / "edited.json").read_text())
+    del saved["unsorted"]
+    (folder / "edited.json").write_text(json.dumps(saved))
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "delete written.json" in capsys.readouterr().out

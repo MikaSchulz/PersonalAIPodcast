@@ -26,9 +26,9 @@ Whether an episode really grips and sticks, only a human can say. The criteria b
 
 ## What the final edit does
 
-**Facts.** Every statement about what happened, who said what, figures and dates has to follow from a claim of the research. What does not is marked with a reason, repaired once by the writer and compared again. What is still unsupported is cut, and so is a repaired line that the second check did not sort. Three things may stand without a claim:
+**Facts.** Every statement about what happened, who said what, figures and dates has to follow from a claim of the research. What does not is marked with a reason, repaired once by the writer and compared again. What is still unsupported is cut, and so is a repaired line that the second check did not sort. A line that the first check did not sort and that is still there is named with the script. Three things may stand without a claim:
 
-- timeless, undisputed background: what a term means, what a well-known organisation is, who a well-known person is. Never a figure, a date or anything about the events of the episode. A program enforces the first two: a line with a digit is never accepted as background
+- timeless, undisputed background: what a term means, what a well-known organisation is, who a well-known person is. Never a figure, a date or anything about the events of the episode. A program helps with the first two: a line with a digit, a large number in words or a month is never accepted as background
 - invented everyday examples, if they are recognisable as examples and contain no fact
 - opinions of the hosts, if they are recognisable as opinions
 

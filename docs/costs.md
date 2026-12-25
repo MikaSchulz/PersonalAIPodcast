@@ -97,7 +97,7 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **The script steps only pay for what is needed.** A script in which nothing is marked and whose length fits ends after the final edit. The repair runs only if something was marked, the last check only if the repair changed something. The estimate counts both, because the first complete run needed both.
 
-**If the money runs out before the end,** the repair is left out, every marked line is cut and the script says so. The repair only starts if the repair and its check both still fit, so no repair is paid for and then thrown away. At 15 minutes that leaves room for it as long as the research stayed without an extra round. Nothing unchecked is kept.
+**If the money runs out before the end,** the repair is left out, every marked line is cut and the script says so. The repair only starts if the repair and its check both still fit, so that a repair is normally not paid for and then thrown away. This uses the estimate of the repair; a repair that writes far more than estimated can still leave too little for its check. At 15 minutes that leaves room for it as long as the research stayed without an extra round. Nothing unchecked is kept.
 
 ## Later: series
 

@@ -74,10 +74,10 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | N
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
     written, edited = store.load(episode_id, "written"), store.load(episode_id, "edited")
-    if (written and store.load(episode_id, "storyboard") is None) or (edited and "marks" not in edited):
+    if (written and store.load(episode_id, "storyboard") is None) or (edited and "unsorted" not in edited):
         print(
             "The script of this episode was made with an older version. To have it made again from the same "
-            "research, delete written.json, script.json, edited.json, revised.json and final.json in its folder."
+            "research, delete written.json, edited.json, revised.json and final.json in its folder."
         )
         return 2
     if way:
