@@ -26,6 +26,10 @@ SHUT_OUT = "not accessible to our user agent"
 COUNT_MARGIN = 1.05
 TOKENS_PER_TOOL_DEFINITION = 3_000
 
+# Claude's fetch tool refuses longer addresses (error url_too_long).
+# https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
+MAX_ADDRESS = 250
+
 # How often an answer that Claude paused during long tool use is continued.
 MAX_CONTINUATIONS = 2
 

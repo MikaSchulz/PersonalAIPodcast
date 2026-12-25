@@ -20,6 +20,8 @@ CURRENT, MIXED, KNOWLEDGE = costs.CURRENT, costs.MIXED, costs.KNOWLEDGE
 MAX_POINTS = 5
 MAX_PICKED = 30  # feed entries that go on to the choice of pages
 MAX_PER_OPEN_FEED = 4
+NEWS_FEEDS = "news"  # the group of open feeds with general news in German
+MAX_PER_NEWS_FEED = 15  # with only 4, German news hardly showed up among all the special feeds
 MAX_CHANGES = 3
 MAX_CHANGE_LENGTH = 500
 
@@ -41,16 +43,27 @@ BASIS_NAMES = {
 
 
 def draft(
-    order: dict, open_feeds: list[str], claude: Claude, model: str, today: date, may_read: Callable, fetch=web.fetch
+    order: dict,
+    open_feeds: dict[str, list[str]],
+    claude: Claude,
+    model: str,
+    today: date,
+    may_read: Callable,
+    fetch=web.fetch,
 ) -> dict:
-    """Returns a first plan, together with the feed entries it is based on."""
+    """Returns a first plan, together with the feed entries it is based on. `open_feeds` come in groups."""
     entries, failed_feeds, left_out = read_feeds(order["feeds"], fetch, may_read)
-    others = [address for address in open_feeds if address not in order["feeds"]]
-    more, failed_open, _ = read_feeds(others, fetch, may_read, MAX_PER_OPEN_FEED)
-    known = {entry["url"] for entry in entries}
-    headlines = [entry | {"from": "feed"} for entry in entries]
-    headlines += [entry | {"from": "open"} for entry in more if entry["url"] not in known]
-    feeds = {"headlines": headlines, "failed_feeds": failed_feeds + failed_open, "excluded_entries": left_out}
+    headlines = {entry["url"]: entry | {"from": "feed"} for entry in entries}
+    news, others = [], []
+    for group, addresses in open_feeds.items():
+        wanted = news if group == NEWS_FEEDS else others
+        wanted += [address for address in addresses if address not in order["feeds"]]
+    for addresses, per_feed in ((news, MAX_PER_NEWS_FEED), (others, MAX_PER_OPEN_FEED)):
+        entries, failed, _ = read_feeds(addresses, fetch, may_read, per_feed)
+        failed_feeds += failed
+        for entry in entries:
+            headlines.setdefault(entry["url"], entry | {"from": "open"})
+    feeds = {"headlines": list(headlines.values()), "failed_feeds": failed_feeds, "excluded_entries": left_out}
     return _ask(order, feeds, claude, model, today) | feeds | {"changes": 0}
 
 

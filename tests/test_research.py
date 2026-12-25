@@ -179,7 +179,8 @@ def test_every_reason_for_skipping_is_noted_and_counted():
         ("s7", "opted_out"),
     ]
     assert len(result["sources"]) == 2
-    assert "3 opted out, 1 opt-out could not be checked, 4 not readable" in material.describe(result)
+    skipped = "3 opted out or on our list of unused sites, 1 opt-out could not be checked, 4 not readable"
+    assert skipped in material.describe(result)
     assert not any("https://s0.org" in call[3] or "https://s1.org" in call[3] for call in claude.calls)
 
 

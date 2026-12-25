@@ -17,7 +17,8 @@ def feed_server(url):
 
 
 def draft(claude, may_read=lambda url: True, open_feeds=(), **fields):
-    return planning.draft(order(**fields), list(open_feeds), claude, "planner", TODAY, may_read, feed_server)
+    groups = {"science": list(open_feeds)}
+    return planning.draft(order(**fields), groups, claude, "planner", TODAY, may_read, feed_server)
 
 
 def test_plan_is_based_on_titles_of_the_own_feeds():
@@ -57,7 +58,7 @@ def test_own_and_open_feeds_with_different_entries_are_both_offered():
         body = RSS.replace(b"feed.example.org", b"open.example.org") if "open" in url else RSS
         return web.Response(url, 200, {}, body)
 
-    own, others = order(feeds=[FEED]), ["https://open.example.org/rss"]
+    own, others = order(feeds=[FEED]), {"science": ["https://open.example.org/rss"]}
     plan = planning.draft(own, others, FakeClaude(plan=planned()), "planner", TODAY, lambda url: True, fetch)
     assert [entry["from"] for entry in plan["headlines"]] == ["feed", "feed", "open", "open"]
 
@@ -69,13 +70,25 @@ def test_a_feed_that_is_both_own_and_open_is_the_listeners_and_listed_once():
 
 def test_many_open_feeds_still_give_several_entries_each():
     many = [f"https://feed.example.org/{number}" for number in range(40)]
-    items = "".join(f"<item><title>T</title><link>https://x.org/{n}</link></item>" for n in range(9))
-    body = f'<rss version="2.0"><channel>{items}</channel></rss>'.encode()
+
+    def fetch(url):
+        items = "".join(f"<item><title>T</title><link>{url}/{n}</link></item>" for n in range(9))
+        return web.Response(url, 200, {}, f'<rss version="2.0"><channel>{items}</channel></rss>'.encode())
+
     claude = FakeClaude(plan=planned())
-    plan = planning.draft(
-        order(), many, claude, "planner", TODAY, lambda url: True, lambda url: web.Response(url, 200, {}, body)
-    )
+    plan = planning.draft(order(), {"science": many}, claude, "planner", TODAY, lambda url: True, fetch)
     assert len(plan["headlines"]) == 40 * planning.MAX_PER_OPEN_FEED
+
+
+def test_general_news_feeds_give_more_titles_than_the_others():
+    def fetch(url):
+        items = "".join(f"<item><title>T</title><link>{url}/{n}</link></item>" for n in range(40))
+        return web.Response(url, 200, {}, f'<rss version="2.0"><channel>{items}</channel></rss>'.encode())
+
+    groups = {"science": ["https://science.org"], "news": ["https://news.org", "https://news2.org"]}
+    plan = planning.draft(order(), groups, FakeClaude(plan=planned()), "planner", TODAY, lambda url: True, fetch)
+    given = [entry["url"].split("/")[2] for entry in plan["headlines"]]
+    assert [given.count(host) for host in ("news.org", "news2.org", "science.org")] == [15, 15, 4]
 
 
 def test_an_open_feed_gives_only_its_newest_entries(monkeypatch):

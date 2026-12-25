@@ -14,6 +14,7 @@ from podcast.costs import LimitReached
 from podcast.optout import OptOutCheck
 
 REPO = Path(__file__).resolve().parent.parent
+LISTS = ("never_use", "state_media", "summarisers", "check_first")
 
 
 @pytest.fixture(autouse=True)
@@ -78,7 +79,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.57 to $0.60" in output
+    assert "about $0.58 to $0.61" in output
     assert "Stops at $1.00" in output
 
 
@@ -179,7 +180,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.590" in output
+    assert "$0.120" in output and "$0.598" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -409,7 +410,20 @@ def test_sites_that_forbid_it_in_words_are_given_to_the_check(start, monkeypatch
     real = OptOutCheck.__init__
     monkeypatch.setattr(OptOutCheck, "__init__", lambda self, **kw: given.append(kw) or real(self, **kw))
     start(answer="y")
-    assert {"bbc.co.uk", "dw.com"} <= set(given[0]["never_use"])
+    assert {"bbc.co.uk", "dw.com", "tass.com", "headtopics.com"} <= set(given[0]["never_use"])
+    assert given[0]["max_address"] == 250
+
+
+def test_the_paid_search_leaves_out_every_site_that_is_never_used(start, claude, monkeypatch):
+    def check_site(self, url):
+        closed = urlsplit(url).hostname.removeprefix("www.") in self._never_use
+        return optout.Result(optout.OPTED_OUT if closed else optout.ALLOWED, url)
+
+    monkeypatch.setattr(OptOutCheck, "check_site", check_site)
+    start(answer="y")
+    settings = main.load_config(str(REPO / "config.yaml"))["episode"]
+    (search,) = next(tools for step, *_, tools in claude.calls if step == "search")
+    assert search.definition["blocked_domains"] == [site for key in LISTS[:3] for site in settings[key]]
 
 
 def test_reading_uses_the_full_opt_out_check(start, claude, monkeypatch):
@@ -421,7 +435,7 @@ def test_reading_uses_the_full_opt_out_check(start, claude, monkeypatch):
 def test_open_feeds_come_from_the_settings_and_none_is_known_to_exclude_us(start, claude):
     start(answer="y")
     settings = main.load_config(str(REPO / "config.yaml"))["episode"]
-    closed = settings["never_use"] + settings["check_first"]
+    closed = [site for key in LISTS for site in settings[key]]
+    assert len(claude.feeds) == len(set(claude.feeds)) > 20
     hosts = [urlsplit(address).hostname for address in claude.feeds]
-    assert len(hosts) == len(set(hosts)) > 20
     assert not [host for host in hosts if any(host == site or host.endswith(f".{site}") for site in closed)]

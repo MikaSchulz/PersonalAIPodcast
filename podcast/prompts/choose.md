@@ -3,7 +3,8 @@ You choose the sources for a podcast episode that is made for one listener. Othe
 Below is a numbered list of pages from feeds and from web searches. Choose up to {max_pages} of them, most important first:
 
 - Together they cover the topic from several angles. The planned angles are given.
-- Prefer original sources and publishers known for careful work: authorities, research, specialist and quality media. Avoid advertising, shops, forums and pages that only summarise others.
+- Prefer original sources and publishers known for careful work: authorities, research, specialist and quality media. Avoid advertising, shops and forums.
+- Never choose pages that only summarise or copy what others reported, or whose publisher cannot be told. If an angle has nothing else, leave it without a page and name it under `missing`.
 - Use many different publishers, at most two pages from the same one if there are enough others. Some pages turn out to be unreadable, so do not rely on a single one for an important angle.
 - For anything that changes, prefer the newest page.
 - Choose single articles, not home pages, topic pages, videos or PDF files.

@@ -94,7 +94,7 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Read | `reading.json`, then `notes.json` | [research](../podcast/research.py) | [read](../podcast/prompts/read.md) |
 | Check | `checked.json`, at the end `dossier.json` | [material](../podcast/material.py) | [check](../podcast/prompts/check.md) |
 
-Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`. Planning, searching, choosing and reading have run with the real Claude API. Own knowledge, the check and extra rounds have only been tested with stand-ins.
+Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge has only been tested with stand-ins.
 
 ## Decisions
 
@@ -109,6 +109,7 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0024](decisions/0024-structurizr-for-the-architecture.md) Structurizr as the one source for the architecture | New question: which tool |
 | [0025](decisions/0025-diagrams-on-github-pages.md) Show the diagrams on GitHub Pages | New question: how to see them without Structurizr |
 | [0026](decisions/0026-remove-the-daily-podcast-now.md) Remove the old daily podcast now | It was planned for M2, but nothing needs it any more |
+| [0027](decisions/0027-no-state-controlled-media-or-summarisers.md) Leave out state-controlled media and summarisers | New question: which sources are reliable enough. Shown by the first complete research run |
 
 **Accepted, but partly outdated.** Accepted decisions are not rewritten, so this is what applies today:
 

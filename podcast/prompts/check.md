@@ -4,7 +4,7 @@ You are the editor of a podcast. Before the script is written, you check whether
 
 **irrelevant**: the numbers of claims that do not help to answer the question.
 
-**questions**: two to five questions in German that an attentive listener would ask about this material, at least one of them critical: who says so and what do they gain from it, what speaks against it, is that still true, what does it mean in everyday life? Answer every open question from earlier again and give its number in `earlier`, for example q2. For new questions, leave `earlier` empty. Leave out what the claims already make obvious. For each one:
+**questions**: up to five questions in German, at least two if none were asked yet, that an attentive listener would ask about this material, and at least one of all questions so far is critical: who says so and what do they gain from it, what speaks against it, is that still true, what does it mean in everyday life? Answer every open question from earlier again and give its number in `earlier`, for example q2. For new questions, leave `earlier` empty. Never ask again what is listed under the answered questions, not in other words either. Give their number in `earlier` only if new claims change the answer. Leave out what the claims already make obvious. For each one:
 
 - `based_on` is `material` if the claims answer it. Then give their numbers.
 - `based_on` is `model` if you know the answer for certain without looking it up, because it is established knowledge. Never use this for figures, prices, names, laws or recent events.
