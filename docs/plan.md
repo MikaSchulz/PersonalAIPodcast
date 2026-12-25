@@ -24,6 +24,8 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 
 **Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
 
+**What is kept and for how long:** fast-moving news expires after about two weeks, developments after at most six months, and basics are not stored. The listening history prevents repetition but never blocks a requested episode, see [decision 0010](decisions/0010-knowledge-expires.md).
+
 **Guardrails for data:** store our own summaries instead of full articles, respect opt-outs of websites, protect vectors like text, and keep profiles separate, see [decision 0009](decisions/0009-guardrails-for-stored-data.md).
 
 ## Milestones

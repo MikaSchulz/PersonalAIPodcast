@@ -15,6 +15,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0007](0007-iphone-app-with-capacitor.md) | Package the web app as an iPhone app with Capacitor | proposed |
 | [0008](0008-structured-knowledge-rag-later.md) | Store research in a structured way, add RAG when it pays off | proposed |
 | [0009](0009-guardrails-for-stored-data.md) | Guardrails for stored content and personal data | proposed |
+| [0010](0010-knowledge-expires.md) | Stored knowledge expires, listening history avoids repetition | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 
