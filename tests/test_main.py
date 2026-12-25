@@ -44,6 +44,9 @@ def test_script_file_is_synthesized_and_uploaded(monkeypatch, tmp_path):
 
 def test_empty_script_fails_without_synthesizing(monkeypatch, tmp_path):
     (tmp_path / "script.txt").write_text(" \n", encoding="utf-8")
-    monkeypatch.setattr(main.tts, "synthesize", lambda *args: (_ for _ in ()).throw(AssertionError("must not run")))
+    calls = []
+    monkeypatch.setattr(main.tts, "synthesize", lambda *args: calls.append(args))
+    monkeypatch.setattr(main.drive_uploader, "upload_file", lambda *args: calls.append(args))
 
     assert main.run_from_script_file("script.txt", {"output_dir": "out"}) == 1
+    assert calls == []

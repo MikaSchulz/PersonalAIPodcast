@@ -3,6 +3,10 @@ from types import SimpleNamespace
 from podcast import tts
 
 
+def test_chunk_limit_stays_below_the_google_limit():
+    assert tts.MAX_CHUNK_BYTES < 5000
+
+
 def test_short_text_stays_in_one_chunk():
     assert tts._chunk_text("Hallo Welt. Wie geht es?", 4500) == ["Hallo Welt. Wie geht es?"]
 

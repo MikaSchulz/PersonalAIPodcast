@@ -95,6 +95,33 @@ def test_same_story_from_two_outlets_is_merged_and_ranked_first(feeds):
     assert topics[1].source_count == 1
 
 
+def test_merged_story_keeps_the_best_ranked_version_and_feed_order_decides_ties(feeds):
+    feeds["https://a.example/rss"] = [
+        entry("Zoo welcomes a baby panda"),
+        entry("Volcano erupts overnight"),
+        entry("Parliament passes new climate law"),
+    ]
+    feeds["https://b.example/rss"] = [
+        entry("Museum reopens downtown"),
+        entry("Parliament passes new climate law today"),
+    ]
+
+    topics = news_fetcher.fetch_topics(make_config({"welt": ["https://a.example/rss", "https://b.example/rss"]}))
+
+    assert titles(topics) == [
+        "Parliament passes new climate law today",
+        "Zoo welcomes a baby panda",
+        "Museum reopens downtown",
+        "Volcano erupts overnight",
+    ]
+
+
+def test_similar_wording_about_different_stories_is_not_merged(feeds):
+    feeds["https://a.example/rss"] = [entry("Parliament passes climate law"), entry("Government plans new tax law")]
+
+    assert len(news_fetcher.fetch_topics(make_config({"welt": ["https://a.example/rss"]}))) == 2
+
+
 def test_same_outlet_twice_counts_as_one_source(feeds):
     feeds["https://a.example/rss"] = [
         entry("Parliament passes new climate law"),
@@ -117,6 +144,17 @@ def test_covered_topics_do_not_repeat_on_the_next_run(feeds):
     ]
 
     assert titles(news_fetcher.fetch_topics(config)) == ["Zoo welcomes a baby panda"]
+
+
+def test_recent_history_survives_later_runs(feeds):
+    config = make_config({"welt": ["https://a.example/rss"]})
+    for title in ["Parliament passes new climate law", "Zoo welcomes a baby panda"]:
+        feeds["https://a.example/rss"] = [entry(title)]
+        news_fetcher.fetch_topics(config)
+
+    feeds["https://a.example/rss"] = [entry("Parliament passes new climate law"), entry("Bridge closed after storm")]
+
+    assert titles(news_fetcher.fetch_topics(config)) == ["Bridge closed after storm"]
 
 
 def test_topic_can_return_after_the_retention_window(feeds, tmp_path):
