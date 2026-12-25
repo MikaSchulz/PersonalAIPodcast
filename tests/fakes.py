@@ -107,9 +107,22 @@ def edited(*facts, corrections=(), missing=(), quote="xxx", key_points=True):
         {"name": name, "met": name not in missing, "quote": quote, "missing": "Fehlt" if name in missing else ""}
         for name in final_edit.CRITERIA
     ]
+    replaced = {entry["line"].strip("[]"): entry for entry in corrections}
     facts = facts or [compared(f"{number}.1") for number in (1, 2, 3)]
     facts = [compared("k1"), *facts] if key_points else facts
-    return {"facts": list(facts), "corrections": list(corrections), "criteria": criteria}
+    problems = [
+        {name: fact[name] for name in ("line", "statement", "claims", "verdict")}
+        | {"reason": fact["note"], "replacement": ""}
+        | replaced.pop(fact["line"], {})
+        for fact in facts
+        if fact["verdict"] != "supported"
+    ]
+    # A correction can stand alone in a test, then its statement does not matter
+    problems += [compared(entry["line"], "unsupported") | entry for entry in replaced.values()]
+    supported = [
+        {"line": fact["line"], "claims": fact["claims"]} for fact in facts if fact["verdict"] == "supported"
+    ]
+    return {"supported": supported, "problems": problems, "criteria": criteria}
 
 
 def allow(url):

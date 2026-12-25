@@ -82,11 +82,12 @@ def test_corrections_outside_the_checked_lines_change_nothing(given):
 
 @pytest.mark.parametrize("fact", [compared("2.1", "unsupported", ()), compared("2.1", "supported", ["c99"])])
 def test_an_unsupported_statement_without_correction_is_cut_in_the_end(given, fact):
-    first, _ = edit(given, written(given, "Erfunden", "Aha"), edited(fact))
+    unchanged = [corrected("2.1", "Erfunden", "")] if fact["verdict"] != "supported" else []
+    first, _ = edit(given, written(given, "Erfunden", "Aha"), edited(fact, corrections=unchanged))
     assert texts(first["script"]) == ["Erfunden", "Aha"]
     assert final_edit.to_check(first, []) == [2]
 
-    final, _ = check(given, first, first["script"], [2], edited(fact))
+    final, _ = check(given, first, first["script"], [2], edited(fact, corrections=unchanged))
     assert texts(final) == ["Aha"]
     assert final["corrections"] == [{"section": 2, "before": "Erfunden", "after": "", "reason": "nicht belegt"}]
 
@@ -191,7 +192,8 @@ def test_key_points_that_were_not_compared_are_named(given):
 )
 def test_the_last_check_may_only_leave_words_out(given, replacement, left):
     fact = compared("2.1", "contradicts", ["c1"])
-    first, _ = edit(given, written(given, "Es kostet viel, 5.300 Euro.", "Aha"), edited(fact))
+    line = "Es kostet viel, 5.300 Euro."
+    first, _ = edit(given, written(given, line, "Aha"), edited(fact, corrections=[corrected("2.1", line)]))
     answer = edited(fact, corrections=[corrected("2.1", replacement)])
     final, _ = check(given, first, first["script"], [2], answer)
     assert texts(final) == [*left, "Aha"]
@@ -209,3 +211,16 @@ def test_a_criterion_whose_proof_was_cut_is_no_longer_met(given):
 def test_a_verdict_on_the_whole_script_needs_a_reason(given):
     first, _ = edit(given, written(given), edited(quote=""))
     assert first["quality"]["variety"]["status"] == "unproven"
+
+
+def test_the_editor_has_room_for_a_long_answer(given):
+    """The first real run was cut off at 17,000 tokens, for a script of 15 minutes."""
+    given_room = []
+
+    class Recorder(FakeClaude):
+        def ask(self, step, model, system, prompt, max_written, tools=(), schema=None):
+            given_room.append(max_written)
+            return super().ask(step, model, system, prompt, max_written, tools, schema)
+
+    final_edit.edit(ORDER, given, written(given), Recorder(final_edit=edited()), "editor", TODAY)
+    assert given_room == [25_000]

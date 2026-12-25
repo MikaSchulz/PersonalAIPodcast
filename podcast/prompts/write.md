@@ -10,8 +10,8 @@ The listener should lose track of time and still know the key points tomorrow. I
 - Claims marked "own knowledge, not sure" are only used if the episode needs them, and then with a cautious wording.
 - Where two claims contradict each other, follow the note, or say openly that the reports differ.
 - Something in `<not_found>` is only mentioned if the listener would expect it. Then say in one sentence that nothing reliable was found.
-- You may invent everyday examples and comparisons. They must be recognisable as invented, for example with "stell dir vor", and must not contain any fact that is not in the claims.
-- Real news is time-bound. Say what date the information is from if it may change.
+- You may invent everyday examples and comparisons. They must be recognisable as invented, for example with "stell dir vor" once and in other ways after that, and must not contain any fact that is not in the claims.
+- Real news is time-bound. Say what date the information is from if it may change. Nobody knows when the listener will hear it, so never say "heute", "gestern" or "heute Abend" for an event. Name the day.
 
 ## Key points
 
@@ -35,7 +35,7 @@ The listener's prior knowledge decides what you explain, how deep you go and whi
 ## How it sounds
 
 - Write for the ear: spoken German, mostly short sentences with one thought each, sometimes a longer one. Address the listener with "du". Follow the tone and language style of the order.
-- No headings, lists, brackets, links, emojis or stage directions in the lines. Write out abbreviations unless they are spoken as letters. Few figures, rounded where the claim allows it, and put into a relation one can imagine.
+- No headings, lists, brackets, links, emojis or stage directions in the lines. Write out abbreviations unless they are spoken as letters. Write years, dates and numbers above twelve with digits, for example 3.500 or 25. Dezember 2026. Few figures, rounded where the claim allows it, and put into a relation one can imagine.
 - **dialogue:** two hosts without names, `a` and `b`. `a` knows the material. `b` is curious, thinks along for the listener, objects and sometimes explains something back in their own words. They react to each other, interrupt, doubt and finish a thought together. They do not take turns reading. Lines differ in length, from one word to a few sentences. Both also turn to the listener.
 - **monologue:** only `a`, who talks with the listener, asks questions and leaves room to think.
 

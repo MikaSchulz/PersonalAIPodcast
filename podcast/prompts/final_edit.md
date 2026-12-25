@@ -4,29 +4,28 @@ You compare facts only in the sections named in `<compare_facts_in_sections>` an
 
 ## Facts
 
-Go through these sections line by line. **facts** has one entry for every statement that can be true or false: figures, names, dates, events, quotes, causes, comparisons, also inside questions and side remarks. Compare each one with `<claims>` itself, not with the numbers the writer gave.
+Go through these sections line by line. Check every statement that can be true or false: figures, names, dates, events, quotes, causes, comparisons, also inside questions and side remarks. Compare each one with `<claims>` itself, not with the numbers the writer gave.
 
-- `line`: the number of the line, for example 3.2, or of the key point, for example k1. If "key points" is named, compare them like lines
-- `statement`: the statement in a few German words
-- `claims`: the numbers of the claims that say the same. Empty if there are none
+Every line with such a statement belongs in one of two lists. Lines without one, such as "Und dann?", belong in none.
+
+**supported**: lines in which the claims say everything exactly like this. Only `line`, for example 3.2, or k1 for a key point, and `claims`, the numbers of the claims that say it. If "key points" is named, compare them like lines.
+
+**problems**: lines in which something is not backed. One entry per line, which covers everything that is wrong in it:
+
+- `line`: as above
+- `statement`: what is wrong, in a few German words
+- `claims`: the numbers of the claims it should follow. Empty if there are none
 - `verdict`:
-  - `supported`: the claims say exactly this
   - `unsupported`: no claim says it, even if you know that it is true
   - `contradicts`: a claim says something else
   - `overstated`: stronger, more precise or more general than the claim, "probably" left out, one side's view told as a fact, or something disputed without saying who claims it
   - `doubtful`: it rests on "own knowledge", and you doubt it, or it is a figure, name, date, standard or law marked "not sure"
-- `note`: one short German sentence on what is wrong. Empty if supported
-
-Invented everyday examples are no facts, as long as they are recognisable as invented. A fact hidden in one is. That the episode was made by an AI needs no claim. A rounded figure is supported if it is rounded correctly and said to be approximate. `<figures_not_in_the_claims>` was made by a program. Look at each of these figures closely, many are only rounded or part of an invented example.
-
-**corrections** has one entry for every line with a statement that is not `supported`:
-
-- `replacement`: the complete new text of this line, spoken German in the same tone. Change as little as possible: correct the statement as the claim has it, weaken it, name who says it, or leave it out. Add no new fact. If nothing worth saying is left, leave it empty, then the line is dropped. Make sure the lines around it still fit
-- `reason`: one short German sentence
+- `reason`: one short German sentence on what is wrong
+- `replacement`: the complete new text of this line, spoken German in the same tone. Change as little as possible: correct the statement as the claim has it, weaken it, name who says it, or leave it out. Add no new fact. If nothing worth saying is left, leave it empty, then the line is dropped. Make sure the lines around it still fit. Do not correct style here
 
 If `<last_check>` is yes, nobody looks at your replacement any more. Then only leave words out and add or change none, or leave it empty. Anything else is dropped.
 
-At most one entry per line, which then covers everything that is wrong in it. Do not correct style here.
+Invented everyday examples are no facts, as long as they are recognisable as invented. A fact hidden in one is. That the episode was made by an AI needs no claim. A rounded figure is supported if it is rounded correctly and said to be approximate. `<figures_not_in_the_claims>` was made by a program. Figures may be written as words in the script or in the claims. Look at each of these figures closely, many are only rounded or part of an invented example.
 
 ## Quality
 

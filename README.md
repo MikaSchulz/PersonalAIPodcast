@@ -37,7 +37,7 @@ Change your copies in `private/` and start:
 
 The program shows the order with its estimated cost and asks before it starts. Then it plans the episode for about 4 cents and shows the plan: the question it answers, its points, whether it needs current sources, and the searches. Accept it with `y`, or write what should be different.
 
-After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Writing and checking have not been tried with the real Claude API yet, the research has.
+After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Research and writing have been tried with real Claude, the final edit has not finished a real run yet.
 
 Then it writes the script and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. If the length is off by more than a fifth, it is corrected once. A final edit then checks the [quality](docs/quality.md) and compares every fact with the dossier. Wrong or unsupported statements are corrected or cut, and weak passages are rewritten once. `script.md` lists every correction with its reason, and what is still missing. The check is made by an AI too and can miss mistakes.
 
@@ -60,7 +60,7 @@ claude auth login
 - Only for yourself: a plan must not answer for other listeners. Results can differ a little from the API.
 - Claude Code adds the email address of your account to every call. Nothing else from your computer gets in, apart from its system and folder names.
 
-**Tried with a real plan only once**, with one short question. A whole episode has not run this way yet.
+**Tried with a real plan:** one short question and writing one script. The final edit broke off, because its answer was too long. That is changed, but not tried again yet.
 
 ## Work on the code
 

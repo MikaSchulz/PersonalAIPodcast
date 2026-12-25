@@ -31,11 +31,16 @@ NOT_BACKED = "nicht belegt"
 MET, MISSING, UNPROVEN = "met", "missing", "unproven"
 
 SUPPORTED = "supported"
-VERDICTS = (SUPPORTED, "unsupported", "contradicts", "overstated", "doubtful")
+PROBLEMS = ("unsupported", "contradicts", "overstated", "doubtful")
 
+# What is fine is only listed briefly. With a sentence for every fact, the first real run hit its token limit.
 EDIT_SCHEMA = object_of(
-    facts=list_of(object_of(line=TEXT, statement=TEXT, claims=list_of(TEXT), verdict=one_of(*VERDICTS), note=TEXT)),
-    corrections=list_of(object_of(line=TEXT, replacement=TEXT, reason=TEXT)),
+    supported=list_of(object_of(line=TEXT, claims=list_of(TEXT))),
+    problems=list_of(
+        object_of(
+            line=TEXT, statement=TEXT, claims=list_of(TEXT), verdict=one_of(*PROBLEMS), reason=TEXT, replacement=TEXT
+        )
+    ),
     criteria=list_of(object_of(name=one_of(*CRITERIA), met={"type": "boolean"}, quote=TEXT, missing=TEXT)),
 )
 
@@ -43,7 +48,7 @@ EDIT_SCHEMA = object_of(
 def edit(order: dict, dossier: dict, draft: dict, claude: AI, model: str, today: date) -> dict:
     """Checks the whole script. Returns it with corrected facts, and what the editor found."""
     everything = list(range(KEY_POINTS, len(draft["sections"]) + 1))
-    room = round(8_000 + 600 * order["length_minutes"])
+    room = round(10_000 + 1_000 * order["length_minutes"])
     return _examine(
         "final_edit", order, dossier, draft, everything, list(CRITERIA), claude, model, today, room, cut=False
     )
@@ -82,7 +87,7 @@ def check_changes(
         # A revision can also take away what was good before
         if entry["status"] != MET or (was_revised and (name in WITHOUT_QUOTE or not _contains(text, entry["quote"])))
     ]
-    room = round(4_000 + 300 * order["length_minutes"])
+    room = round(6_000 + 400 * order["length_minutes"])
     checked = _examine(
         "check_changes", order, dossier, revised, sections, criteria, claude, model, today, room, cut=True
     )
@@ -156,8 +161,8 @@ def finish(edited: dict, dossier: dict, unchecked: bool = False) -> dict:
 def describe(final: dict) -> str:
     met = sum(entry["status"] == MET for entry in final["quality"].values())
     return (
-        f"Checked: {met} of {len(CRITERIA)} quality criteria met, {len(final['facts'])} facts compared with the "
-        f"material, {len(final['corrections'])} passages corrected"
+        f"Checked: {met} of {len(CRITERIA)} quality criteria met, {len(final['facts'])} passages compared with the "
+        f"material, {len(final['corrections'])} corrected or cut"
     )
 
 
@@ -199,7 +204,7 @@ def _examine(
         places |= {point["id"]: (KEY_POINTS, point) for point in examined["key_points"]}
     existing = {claim["id"] for claim in script.usable_claims(dossier)}
     corrections = {}
-    for entry in answer["corrections"]:
+    for entry in answer["problems"]:
         name = entry["line"].strip("[] ")
         after = entry["replacement"].strip()
         if name in places and after != places[name][1]["text"]:
@@ -208,7 +213,8 @@ def _examine(
             corrections.setdefault(name, (after, entry["reason"]))
 
     facts, unsettled = [], []
-    for entry in answer["facts"]:
+    supported = [entry | {"statement": "", "verdict": SUPPORTED, "reason": ""} for entry in answer["supported"]]
+    for entry in supported + answer["problems"]:
         name = entry["line"].strip("[] ")
         if name not in places:
             continue
@@ -216,10 +222,10 @@ def _examine(
         # "Supported" without saying by what is no proof
         verdict = "unsupported" if entry["verdict"] == SUPPORTED and not claims else entry["verdict"]
         fact = {"section": places[name][0], "statement": entry["statement"], "claims": claims, "verdict": verdict}
-        facts.append(fact | {"note": entry["note"]})
+        facts.append(fact | {"note": entry["reason"]})
         if verdict != SUPPORTED and name not in corrections:
             if cut:
-                corrections[name] = ("", entry["note"] or NOT_BACKED)
+                corrections[name] = ("", entry["reason"] or NOT_BACKED)
             else:
                 unsettled.append(facts[-1] | {"text": places[name][1]["text"]})
 

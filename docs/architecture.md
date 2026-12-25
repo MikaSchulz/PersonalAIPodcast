@@ -104,7 +104,7 @@ If the last check cannot be paid or fails, the revision is left out. In the last
 
 Every section of the script names the key points and claims it covers. Claims that do not exist are taken out by the program, and so are sources that went on one of our lists after they were read.
 
-Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge, writing and the final edit have only been tested with stand-ins.
+Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. The script has been written once with real Claude, on a plan. The final edit has not finished a real run yet, and own knowledge has only been tested with stand-ins.
 
 ## Decisions
 
