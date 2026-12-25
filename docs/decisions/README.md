@@ -32,7 +32,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0024](0024-structurizr-for-the-architecture.md) | Structurizr as the one source for the architecture | accepted |
 | [0025](0025-diagrams-on-github-pages.md) | Show the diagrams on GitHub Pages | accepted |
 | [0026](0026-remove-the-daily-podcast-now.md) | Remove the old daily podcast now, keep the voice | accepted |
-| [0027](0027-no-state-controlled-media-or-summarisers.md) | Media controlled by a state and sites that only summarise others are left out | proposed |
+| [0027](0027-no-state-controlled-media-or-summarisers.md) | Media controlled by a state and sites that only summarise others are left out | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 
