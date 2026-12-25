@@ -93,12 +93,34 @@ episode:
     - quantamagazine.org
     - sciencedaily.com
     - watson.ch
+    # Terms or robots.txt forbid robots, data mining or storing. "aws.amazon.com" also covers its documentation.
+    - apa.at
+    - aws.amazon.com
+    - entrepreneur.com
+    - infosecurity-magazine.com
+    - malwarebytes.com
+    - mashable.com
+    - nytimes.com
+    - offsec.com
+    - ots.at
+    - socprime.com
+    - thenewhumanitarian.org
+    - trendaisecurity.com
+    - trendmicro.com
+    - zdnet.com
+    - der-postillon.com  # satire
     # Terms allow private use only: docs/decisions/0020
     - deutschlandfunk.de
     - deutschlandfunkkultur.de
     - deutschlandfunknova.de
     - euronews.com
+    - exploit-db.com
+    - grahamcluley.com
+    - kb.cert.org
+    - microsoft.com
+    - mongabay.com
     - pbs.org
+    - securelist.com
     - zdf.de
     - zdfheute.de
   # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
@@ -106,20 +128,24 @@ episode:
   check_first:
     - aljazeera.com
     - apnews.com
+    - bleepingcomputer.com
+    - businessinsider.com
     - capital.de
     - chip.de
     - cnn.com
     - darkreading.com
+    - fastcompany.com
     - faz.net
     - france24.com
     - handelsblatt.com
+    - hbr.org
     - heise.de
+    - inc.com
     - mdr.de
     - n-tv.de
     - nbcnews.com
     - netzpolitik.org
     - npr.org
-    - nytimes.com
     - orf.at
     - reuters.com
     - rnd.de
@@ -148,6 +174,7 @@ episode:
       - https://correctiv.org/feed/
       - https://kurier.at/xml/rss
       - https://uebermedien.de/feed/
+      - https://www.presseportal.de/rss/presseportal.rss2  # press releases
       - https://www.bundestag.de/static/appdata/includes/rss/aktuellethemen.rss
     world:  # English
       - https://www.propublica.org/feeds/propublica/main
@@ -156,6 +183,8 @@ episode:
       - https://www.opendemocracy.net/rss/
       - https://www.bellingcat.com/feed/
       - https://notesfrompoland.com/feed/
+      - https://agenciabrasil.ebc.com.br/en/rss/ultimasnoticias/feed.xml
+      - https://360info.org/feed/
     economy:
       - https://www.destatis.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/Aktuell.xml
       - https://www.ecb.europa.eu/rss/press.html
@@ -164,16 +193,31 @@ episode:
       - https://www.scinexx.de/feed/
       - https://www.nasa.gov/feed/
       - https://www.carbonbrief.org/feed/
+      - https://www.scidev.net/global/rss.xml/?type=header
     technology:
       - https://www.computerbase.de/rss/news.xml
       - https://www.ccc.de/de/rss/updates.rdf
       - https://www.eff.org/rss/updates.xml
+      - https://blog.google/rss/
+      - https://www.legal-tech.de/feed/
+    software architecture:
+      - https://www.codecentric.de/rss/feed.xml
+      - https://architectelevator.com/feed.xml
+      - https://microservices.io/feed.xml
+      - http://verraes.net/feed.atom
+      - https://www.ben-morris.com/rss.xml
     security:
       - https://wid.cert-bund.de/content/public/buergercert/rss
       - https://krebsonsecurity.com/feed/
       - https://www.schneier.com/feed/
       - https://therecord.media/feed/
       - https://feeds.feedburner.com/TheHackersNews
+      - https://www.troyhunt.com/rss/
+      - https://isc.sans.edu/rssfeed.xml
+      - https://cyberscoop.com/feed/
+      - https://blog.qualys.com/feed
+      - https://tldrsec.com/feed.xml
+      - https://taosecurity.blogspot.com/feeds/posts/default
   # Why which model does what: docs/decisions/0012, 0016 and 0018
   models:
     plan: "claude-sonnet-5-6"  # question, points and searches

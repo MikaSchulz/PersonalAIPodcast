@@ -57,7 +57,7 @@ Sonnet plans, chooses, checks and writes, because everything else builds on that
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
-| Plan: kind, driving question, points, searches | Sonnet 5.6 | 7,000 | 1,500 | $0.029 |
+| Plan: kind, driving question, points, searches | Sonnet 5.6 | 10,000 | 1,500 | $0.035 |
 | Search and note the results | Haiku 5.5 | 5 × 9,300 | 5 × 800 | $0.057, of which $0.050 for searches |
 | Choose the pages | Sonnet 5.6 | 6,000 | 3,000 | $0.042 |
 | Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
@@ -72,11 +72,11 @@ What the episode is based on decides how much is searched and read. If the model
 
 | Based on | Searches | Pages | Own knowledge | 15 minutes | with one extra round | with two | 30 minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Current sources | 5 | 15 | no | **$0.58** | $0.69 | $0.81 | $0.93 |
-| Both | 3 | 10 | yes | **$0.59** | $0.70 | $0.82 | $0.94 |
-| Own knowledge | 2 | 5 | yes | **$0.56** | $0.67 | $0.79 | $0.91 |
+| Current sources | 5 | 15 | no | **$0.58** | $0.70 | $0.81 | $0.94 |
+| Both | 3 | 10 | yes | **$0.60** | $0.71 | $0.83 | $0.95 |
+| Own knowledge | 2 | 5 | yes | **$0.56** | $0.68 | $0.79 | $0.92 |
 
-Daily episodes of 15 minutes come to about $17 per month. An extra round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. At 30 minutes with one round, the estimate is above $1.00, so a round only starts if the steps before cost less than expected. The program scales the last four steps with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.03. Planning includes the titles from [open feeds](sources.md), about 100 lines, which add almost a cent.
+Daily episodes of 15 minutes come to about $17 per month. An extra round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. At 30 minutes with one round, the estimate is above $1.00, so a round only starts if the steps before cost less than expected. The program scales the last four steps with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.04. Planning includes the titles from [open feeds](sources.md), up to 180 lines, which add about 1.4 cents.
 
 **Corrected on 25 December 2026, when the loop was built:** the design estimated $0.49 for a timeless topic and $0.09 per extra round. Both were too low, because the design had left out part of the work: choosing the pages in an extra round, and searching and choosing for a timeless topic. A timeless topic is therefore hardly cheaper, but needs far fewer pages.
 

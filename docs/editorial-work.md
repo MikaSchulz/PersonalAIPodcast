@@ -29,6 +29,6 @@ Looked up on 25 December 2026. It checks the design in [decision 0016](decisions
 | The [quality criteria](quality.md) are written for one topic. In a news overview, one open question for the whole episode and a return to every key point feel forced | For overviews, each story needs its own "what does this mean for you", and only the most important point returns |
 | Suggesting the kind of episode in an extra call and comparing contradictions in another are steps nobody needs | Planning also decides the kind, checking the material also finds contradictions |
 | #9 and #16 check the same script twice with the same material | One final edit |
-| [0011](decisions/0011-free-wish-fixed-order.md) spends nothing before the order is confirmed, but the plan costs about 3 cents | Confirm the order first as today, then show the plan. Both steps stay quick, and a set rhythm skips the second |
+| [0011](decisions/0011-free-wish-fixed-order.md) spends nothing before the order is confirmed, but the plan costs about 4 cents | Confirm the order first as today, then show the plan. Both steps stay quick, and a set rhythm skips the second |
 | 0011 lets a confirmed rhythm run without asking, while a series should ask before each episode | Rhythm is for news and similar formats. A series asks, unless the listener switches that off |
 | [0010](decisions/0010-knowledge-expires.md) keeps claims as long as a series runs, but a series without a fixed end never stops running | A series counts as finished six months after its last episode |

@@ -44,7 +44,7 @@ class StepAssumption:
 # Tokens per call for a 15-minute episode. "search" and "read" follow the first real run, the rest is assumed.
 # "choose" is counted per search, because every search adds pages to choose from.
 ASSUMPTIONS = {
-    "plan": StepAssumption(read=7_000, written=1_500),
+    "plan": StepAssumption(read=10_000, written=1_500),
     "knowledge": StepAssumption(read=1_000, written=6_000),
     "search": StepAssumption(read=9_300, written=800),
     "choose": StepAssumption(read=1_200, written=600),
