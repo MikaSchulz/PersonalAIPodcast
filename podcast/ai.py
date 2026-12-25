@@ -5,6 +5,7 @@ Every call goes through the cost meter. The old daily podcast (script_writer.py)
 
 import json
 import logging
+import os
 import time
 from dataclasses import dataclass, field, replace
 
@@ -21,9 +22,6 @@ RETRY_STATUS = (408, 409, 429)
 # Counting tokens is only an estimate and does not accept tools that run at Anthropic.
 COUNT_MARGIN = 1.05
 TOKENS_PER_TOOL_DEFINITION = 3_000
-
-# The SDK finds a sign-in on its own, a key is only one of several ways.
-SIGN_IN_HELP = "No valid sign-in for Claude. On your own computer, `ant auth login` creates one."
 
 # How often an answer that Claude paused during long tool use is continued.
 MAX_CONTINUATIONS = 2
@@ -63,7 +61,7 @@ class Claude:
         try:
             self._client = client or anthropic.Anthropic(max_retries=0)
         except anthropic.AnthropicError as exc:
-            raise AIError(f"{SIGN_IN_HELP}\n{exc}") from exc
+            raise AIError(f"{_sign_in_help()}\n{exc}") from exc
         self._meter = meter
 
     def ask(
@@ -87,10 +85,10 @@ class Claude:
             counted = self._client.messages.count_tokens(**request).input_tokens
         except (anthropic.APIConnectionError, anthropic.APIStatusError) as exc:
             if isinstance(exc, anthropic.AuthenticationError):
-                raise AIError(f"{SIGN_IN_HELP}\n{exc}") from exc
+                raise AIError(f"{_sign_in_help()}\n{exc}") from exc
             raise AIError(f"Claude cannot be reached: {exc}") from exc
         except (anthropic.AnthropicError, TypeError) as exc:  # TypeError: the SDK found no sign-in at all
-            raise AIError(f"{SIGN_IN_HELP}\n{exc}") from exc
+            raise AIError(f"{_sign_in_help()}\n{exc}") from exc
         prompt_tokens = round(counted * COUNT_MARGIN) + TOKENS_PER_TOOL_DEFINITION * len(tools)
         if tools:  # the limit counts for the whole answer, also when it is continued
             request["tools"] = [{**tool.definition, "max_uses": tool.max_uses} for tool in tools]
@@ -134,6 +132,16 @@ class Claude:
                     raise AIError("Claude's answer broke off.")
                 self._meter.settle(number, _usage(message.usage))
                 return message
+
+
+def _sign_in_help() -> str:
+    """The SDK finds a sign-in on its own, but a set key always wins, even an invalid one."""
+    if "ANTHROPIC_API_KEY" in os.environ:
+        return (
+            "Claude does not accept the ANTHROPIC_API_KEY that is set, maybe in .env. "
+            "Remove that line to use the sign-in from `ant auth login` instead."
+        )
+    return "No valid sign-in for Claude. On your own computer, `ant auth login` creates one."
 
 
 def highest_usage(prompt_tokens: int, max_written: int, tools: tuple[ServerTool, ...]) -> Usage:

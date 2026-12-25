@@ -162,7 +162,10 @@ def test_broken_sign_in_is_explained(meter, monkeypatch):
         Claude(meter)
 
 
-def test_expired_sign_in_is_explained(meter):
+@pytest.mark.parametrize("key, help_text", [(None, "ant auth login` creates one"), ("sk-ant-...", "Remove that line")])
+def test_refused_sign_in_is_explained(meter, monkeypatch, key, help_text):
+    if key:  # wins over any sign-in, like the old placeholder in .env.example
+        monkeypatch.setenv("ANTHROPIC_API_KEY", key)
     sdk = FakeSDK()
     refused = anthropic.AuthenticationError("expired", response=httpx2.Response(401, request=REQUEST), body=None)
 
@@ -170,7 +173,7 @@ def test_expired_sign_in_is_explained(meter):
         raise refused
 
     sdk.count_tokens = count_tokens
-    with pytest.raises(AIError, match="ant auth login"):
+    with pytest.raises(AIError, match=help_text):
         ask(meter, sdk)
 
 
