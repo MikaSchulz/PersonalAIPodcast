@@ -71,7 +71,11 @@ def parse_args() -> argparse.Namespace:
     episode_parser = commands.add_parser("episode", help="Start one episode from an order file")
     episode_parser.add_argument("order", help="Path to the order, see examples/order.yaml")
     episode_parser.add_argument("--yes", action="store_true", help="Start without asking")
-    return parser.parse_args()
+    args = parser.parse_args()
+    old_options = (args.minutes, args.num_topics, args.categories, args.fetch_topics_only, args.script_file)
+    if args.command == "episode" and any(option not in (None, False) for option in old_options):
+        parser.error("options before 'episode' only apply to the daily podcast. Set the length in the order file.")
+    return args
 
 
 def apply_overrides(config: dict, args: argparse.Namespace) -> dict:

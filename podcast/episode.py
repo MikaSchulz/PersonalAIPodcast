@@ -1,5 +1,7 @@
 """Starts an episode on request: read the order, show it with its estimated cost, ask, save."""
 
+import os
+
 from podcast import costs
 from podcast.episode_store import EpisodeStore
 from podcast.order import Order, OrderError, load_order
@@ -19,6 +21,8 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
 
     limit = settings["limit_usd"]
     print(summary(order, estimated, limit))
+    if not os.path.exists(settings["profile_path"]):
+        print(f"\nNo profile found at {settings['profile_path']}, so the episode is not tailored to one.")
     if estimated > limit:
         print("\nThe estimate is above the limit. Choose a shorter length.")
         return 2
@@ -42,6 +46,7 @@ def summary(order: Order, estimated: float, limit: float) -> str:
         ("Length", f"{order.length_minutes:g} minutes"),
         ("Tone", order.tone),
         ("Language style", order.language_style),
+        ("About you", order.about or "not given"),
         ("Prior knowledge", order.prior_knowledge or "not given"),
         ("Interests", ", ".join(order.interests) or "not given"),
         ("Own feeds", str(len(order.feeds)) if order.feeds else "none"),

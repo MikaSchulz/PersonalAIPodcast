@@ -12,5 +12,5 @@ venv/
 .topic_history.json
 # Profile, orders and episodes of the listener. The repo is public.
 /private/
-/order*.yaml
-/profile*.yaml
+/order*.y*ml
+/profile*.y*ml

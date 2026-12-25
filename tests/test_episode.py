@@ -43,6 +43,53 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
     assert "Stops at $1.00" in output
 
 
+def test_everything_that_was_ordered_is_shown_before_the_question(start, tmp_path, capsys):
+    (tmp_path / "private").mkdir()
+    (tmp_path / "private" / "profile.yaml").write_text("about: A carpenter\ninterests: [cooking]", encoding="utf-8")
+    order = """
+topic: Heat pumps
+format: monologue
+length_minutes: 7
+tone: serious
+language_style: technical
+prior_knowledge: a little
+feeds: ["https://www.example.org/feed.xml"]
+note: Include numbers.
+"""
+    start(order, "n")
+
+    shown = dict(line.split(":", 1) for line in capsys.readouterr().out.splitlines() if ":" in line)
+    shown = {name: value.strip() for name, value in shown.items()}
+    del shown["Estimated cost"]
+    assert shown == {
+        "Topic": "Heat pumps",
+        "Type": "single",
+        "Format": "monologue",
+        "Length": "7 minutes",
+        "Tone": "serious",
+        "Language style": "technical",
+        "About you": "A carpenter",
+        "Prior knowledge": "a little",
+        "Interests": "cooking",
+        "Own feeds": "1",
+        "Note": "Include numbers.",
+    }
+
+
+def test_missing_profile_is_pointed_out(start, capsys):
+    start(answer="n")
+
+    assert "No profile found at private/profile.yaml" in capsys.readouterr().out
+
+
+def test_options_of_the_daily_podcast_are_refused(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["main.py", "--minutes", "5", "episode", "order.yaml"])
+
+    with pytest.raises(SystemExit):
+        main.main()
+    assert "only apply to the daily podcast" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("answer", ["", "n", None])
 def test_nothing_is_started_without_a_yes(start, tmp_path, answer):
     assert start(answer=answer) == 1
@@ -72,7 +119,7 @@ def test_estimate_above_the_limit_is_refused(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize(
     "path",
-    ["private/profile.yaml", "private/order.yaml", "private/episodes/x/order.json", "order.yaml", "profile.yaml"],
+    ["private/profile.yaml", "private/order.yaml", "private/episodes/x/order.json", "order.yaml", "profile.yml"],
 )
 def test_personal_files_are_ignored_by_git(path):
     settings = main.load_config(str(REPO / "config.yaml"))["episode"]
