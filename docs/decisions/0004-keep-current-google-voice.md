@@ -1,7 +1,9 @@
-# 0004: Keep the current Google voice, replaceable
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0004: Keep the current Google voice, replaceable
 
 ## Context
 

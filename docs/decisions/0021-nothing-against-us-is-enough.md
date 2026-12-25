@@ -1,7 +1,9 @@
-# 0021: A source needs no explicit permission if nothing stands against our use
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0021: A source needs no explicit permission if nothing stands against our use
 
 ## Context
 

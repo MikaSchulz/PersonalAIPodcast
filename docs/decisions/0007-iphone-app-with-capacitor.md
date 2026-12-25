@@ -1,7 +1,9 @@
-# 0007: Package the web app as an iPhone app with Capacitor
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0007: Package the web app as an iPhone app with Capacitor
 
 ## Context
 

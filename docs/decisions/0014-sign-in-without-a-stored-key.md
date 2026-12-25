@@ -1,7 +1,9 @@
-# 0014: Sign in to Claude without a stored key
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0014: Sign in to Claude without a stored key
 
 ## Context
 

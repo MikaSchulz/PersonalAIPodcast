@@ -1,7 +1,9 @@
-# 0016: Work like an editorial team, with a research loop and a final edit
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0016: Work like an editorial team, with a research loop and a final edit
 
 ## Context
 

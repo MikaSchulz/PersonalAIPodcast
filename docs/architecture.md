@@ -1,0 +1,117 @@
+# Architecture
+
+How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 25 December 2026.
+
+Today, a program on the owner's Mac takes an order and researches it up to a finished dossier. Script, voice, app and Google Cloud are planned.
+
+The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
+
+## Open the diagrams
+
+In the folder of the repo, with [Docker](https://docs.docker.com/desktop/):
+
+```
+docker run -it --rm -p 127.0.0.1:8080:8080 -v "$PWD/docs:/usr/local/structurizr" structurizr/structurizr:2026.10.26 local
+```
+
+Or with Java 21 and [structurizr.war](https://download.structurizr.com/structurizr.war), saved outside the repo. This is always the newest version, while the Docker one is pinned:
+
+```
+java -jar ~/Downloads/structurizr.war local docs
+```
+
+Then open <http://localhost:8080>. It takes about 20 seconds to start and stops with Ctrl+C. The diagrams and decisions stay on the computer, only links to code open GitHub.
+
+## Jump around
+
+- **Double-click a box** to go one level deeper, to its code or to the decision behind it. If there are several targets, a list appears.
+- **Alt and double-click** goes straight to the main link of the box, even if there is a deeper level.
+- **Decisions** on the start page shows all decisions with status and date. Links between them work there too.
+
+Where it does not work:
+
+- On GitHub. It shows the model only as text, so the diagrams need the steps above.
+- On arrows, on the frames of groups, and on the frames "Folder private/" and "Outside".
+- Inside the other frames in 6 and 7. Double-click their name at the bottom left.
+- On links to files that are not on `main` yet, such as decisions waiting for approval.
+
+| Diagram | Shows |
+| --- | --- |
+| 1 Context | who and what the podcast works with |
+| 2 All parts | program, files, and later app and database |
+| 3 The steps, 4 The safeguards | the inside of the program |
+| 5 How an episode is made | the order of the steps |
+| 6 On the Mac, 7 On Google Cloud | where the same parts run |
+| 8 The previous daily podcast | switched off, code still in the repo |
+
+Blue exists. White with a dashed border is planned. Grey is old. Light grey is run by someone else.
+
+## Mac and cloud
+
+The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is decided in [0022](decisions/0022-episodes-as-cloud-run-jobs.md), but not built. Setting it up needs its own approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
+
+| | On the Mac | On Google Cloud | Go to |
+| --- | --- | --- | --- |
+| Used for | trying out changes | producing the real episodes | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
+| Program | the same | the same, as a Cloud Run job | [why one program](decisions/0023-one-program-with-saved-steps.md) |
+| Files | folder `private/` | private bucket | [code](../podcast/episode_store.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
+| Sign-in to Claude | browser, with `ant` | Google identity | [why no key](decisions/0014-sign-in-without-a-stored-key.md) |
+| Approving the plan | question in the terminal | before the production starts | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
+| New version | `git pull` | automatic after a merge | [checks](../.github/workflows/checks.yml) |
+| Settings | `config.yaml` | the same file | [settings](../config.yaml) |
+
+**How both stay alike:** same program, same commands, same settings, and the same tests for both kinds of storage. Details are in [0022](decisions/0022-episodes-as-cloud-run-jobs.md).
+
+**What is still missing in the program for the cloud:** storage in the bucket, also for order and profile, sign-in through Google's identity, separate commands for planning and producing, and protection against running the same episode twice at once.
+
+**Where the plan is made:** until the app exists, a short first run of the same program in the cloud makes only the plan and ends. After the approval, a second run produces the episode. Later the app makes the plan.
+
+0022 changes two points of #24: Firestore waits until M3 instead of being set up right away, and an episode takes two commands instead of one. A budget alert warns about costs but does not stop anything.
+
+## How an episode is made
+
+Every step saves its result as a file. After an interruption, the program goes on with the first step that has no result. Before every AI call, the cost limit is checked.
+
+| Step | Result | Code | Instructions to the AI |
+| --- | --- | --- | --- |
+| Order | `order.json` | [order](../podcast/order.py) | none |
+| Plan | `draft.json`, once approved `plan.json` | [planning](../podcast/planning.py) | [plan](../podcast/prompts/plan.md) |
+| Approval | | [episode](../podcast/episode.py) | none |
+| Own knowledge, before the search. Empty for plans that rely on current sources | `known.json` | [material](../podcast/material.py) | [knowledge](../podcast/prompts/knowledge.md) |
+| Search | `hits.json` | [research](../podcast/research.py) | [search](../podcast/prompts/search.md) |
+| Choose | `links.json` | [research](../podcast/research.py) | [choose](../podcast/prompts/choose.md) |
+| Read | `reading.json`, then `notes.json` | [research](../podcast/research.py) | [read](../podcast/prompts/read.md) |
+| Check | `checked.json`, at the end `dossier.json` | [material](../podcast/material.py) | [check](../podcast/prompts/check.md) |
+
+Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`. Planning, searching, choosing and reading have run with the real Claude API. Own knowledge, the check and extra rounds have only been tested with stand-ins.
+
+## Decisions
+
+All decisions are in the [list](decisions/README.md). Checked against the code and the plan on 25 December 2026:
+
+**New since this check**
+
+| Decision | Why it was missing |
+| --- | --- |
+| [0022](decisions/0022-episodes-as-cloud-run-jobs.md) Produce episodes as Cloud Run jobs in Belgium | The owner decided to move to Google Cloud earlier. [0013](decisions/0013-produce-on-own-computer-first.md) still says the computer until M4 |
+| [0023](decisions/0023-one-program-with-saved-steps.md) One program that runs saved steps in order | Built, but never written down |
+| [0024](decisions/0024-structurizr-for-the-architecture.md) Structurizr as the one source for the architecture | New question: which tool |
+
+**Accepted, but partly outdated.** Accepted decisions are not rewritten, so this is what applies today:
+
+| Decision | What applies today |
+| --- | --- |
+| [0003](decisions/0003-claude-api-with-fixed-steps.md) Claude API with fixed steps | The choice stands. Order of steps: [0016](decisions/0016-work-like-an-editorial-team.md). Its $0.40 per episode was too low, see [costs](costs.md) |
+| [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
+| [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 chooses Belgium |
+| [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 keeps them as files until M3. The profile is not mentioned there, 0022 adds it, apart from general knowledge |
+| [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
+
+**Not decided yet, on purpose**
+
+| Question | When |
+| --- | --- |
+| Setting up Google Cloud with a script or with Terraform | with the approval of [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) |
+| Voices for the dialogue | M2 |
+| Removing the old daily podcast | M2, once the voice has moved |
+| How the listener signs in to the app | M4 |

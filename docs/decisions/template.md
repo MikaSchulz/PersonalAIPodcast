@@ -1,7 +1,9 @@
-# NNNN: Title phrased as a decision
+---
+status: proposed | accepted | rejected | superseded by NNNN
+date: YYYY-MM-DD
+---
 
-- **Status:** proposed | accepted | rejected | superseded by NNNN
-- **Date:** YYYY-MM-DD
+# NNNN: Title phrased as a decision
 
 ## Context
 

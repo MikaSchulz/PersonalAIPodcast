@@ -1,7 +1,9 @@
-# 0015: Firestore as the database
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0015: Firestore as the database
 
 ## Context
 

@@ -1,7 +1,9 @@
-# 0002: Web app on Cloud Run
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0002: Web app on Cloud Run
 
 ## Context
 

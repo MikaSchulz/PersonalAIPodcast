@@ -1,7 +1,9 @@
-# 0005: Tasks in GitHub issues and milestones
+---
+status: accepted
+date: 2026-12-25
+---
 
-- **Status:** accepted
-- **Date:** 2026-12-25
+# 0005: Tasks in GitHub issues and milestones
 
 ## Context
 

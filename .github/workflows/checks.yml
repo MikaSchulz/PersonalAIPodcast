@@ -22,3 +22,5 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+      - name: Architecture model is valid
+        run: docker run --rm -v "$PWD/docs:/usr/local/structurizr" structurizr/structurizr:2026.10.26 validate -w workspace.dsl

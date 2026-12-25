@@ -1,7 +1,9 @@
-# 0013: Produce episodes on the owner's computer until the app exists
+---
+status: accepted, the API key is superseded by 0014 and the place by 0022
+date: 2026-12-25
+---
 
-- **Status:** accepted, the sentence about the API key is superseded by [0014](0014-sign-in-without-a-stored-key.md)
-- **Date:** 2026-12-25
+# 0013: Produce episodes on the owner's computer until the app exists
 
 ## Context
 
