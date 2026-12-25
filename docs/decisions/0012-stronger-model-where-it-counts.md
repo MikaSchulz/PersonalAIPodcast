@@ -21,7 +21,7 @@ The second option: Sonnet finds pages, writes and checks. Haiku only reads the p
 
 The proposed limit is $1.00 per episode. It is an emergency stop, not the expected price, and is lowered once we have measured values.
 
-In M1, Haiku also checks the test scripts with planted errors. If it finds as many as Sonnet, it takes over the checks.
+In M1, Haiku also checks the test scripts with planted errors. The human then decides, with the results at hand, whether it takes over the checks.
 
 ## Consequences
 
