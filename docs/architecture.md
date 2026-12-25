@@ -140,6 +140,8 @@ flowchart TB
 
 **What is still missing in the program for the cloud:** storage in the bucket, also for order and profile, sign-in through Google's identity, separate commands for planning and producing, and protection against running the same episode twice at once.
 
+**Where the plan is made:** until the app exists, a short first run of the same program in the cloud makes only the plan and ends. After the approval, a second run produces the episode. Later the app makes the plan.
+
 0022 changes two points of #24: Firestore waits until M3 instead of being set up right away, and an episode takes two commands instead of one. A budget alert warns about costs but does not stop anything.
 
 ## Later
@@ -210,6 +212,7 @@ flowchart TB
     end
     episode --> content
     content --> rules
+    content --> providers
     rules --> providers
     classDef exists fill:#1158a7,stroke:#0b3a6b,color:#ffffff
     classDef planned fill:#ffffff,stroke:#1158a7,stroke-width:2px,stroke-dasharray:6 4,color:#12263a
@@ -275,6 +278,7 @@ flowchart TB
     end
     setup --> finding
     finding -.->|"dossier"| making
+    making -.->|"a fact is missing"| finding
     classDef exists fill:#1158a7,stroke:#0b3a6b,color:#ffffff
     classDef person fill:#0b3a6b,stroke:#0b3a6b,color:#ffffff
     classDef planned fill:#ffffff,stroke:#1158a7,stroke-width:2px,stroke-dasharray:6 4,color:#12263a
