@@ -14,6 +14,8 @@ In the folder of the repo, with [Docker](https://docs.docker.com/desktop/):
 docker run -it --rm -p 127.0.0.1:8080:8080 -v "$PWD/docs:/usr/local/structurizr" structurizr/structurizr:2026.10.26 local
 ```
 
+To keep it running in the background, use `-d --name podcast-structurizr` instead of `-it`, and stop it with `docker stop podcast-structurizr`.
+
 Or with Java 21 and [structurizr.war](https://download.structurizr.com/structurizr.war), saved outside the repo. This is always the newest version, while the Docker one is pinned:
 
 ```
@@ -24,8 +26,9 @@ Then open <http://localhost:8080>. It takes about 20 seconds to start and stops 
 
 ## Jump around
 
-- **Double-click a box** to go one level deeper, to its code or to the decision behind it. If there are several targets, a list appears.
-- **Alt and double-click** goes straight to the main link of the box, even if there is a deeper level.
+- **Double-click a box** to go one level deeper, to its code or to the decision behind it. If there are several targets, a list appears: "Podcast program" offers three diagrams and the code.
+- **Alt and double-click** skips the list and opens the main link of the box.
+- Code and decisions open in a new tab. If nothing happens, the browser may block new tabs.
 - **Decisions** on the start page shows all decisions with status and date. Links between them work there too.
 
 Where it does not work:
@@ -44,7 +47,7 @@ Where it does not work:
 | 6 On the Mac, 7 On Google Cloud | where the same parts run |
 | 8 The previous daily podcast | switched off, code still in the repo |
 
-Blue exists. White with a dashed border is planned. Grey is old. Light grey is run by someone else.
+Blue exists. A dashed border means planned. Grey is old or run by someone else, and the text in the box says which. The diagrams follow the light or dark mode of the computer.
 
 ## Mac and cloud
 
