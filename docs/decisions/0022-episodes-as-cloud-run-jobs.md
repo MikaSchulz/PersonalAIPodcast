@@ -37,6 +37,18 @@
 
 5. The job does not repeat itself after an error. Google's default is [three automatic repeats](https://docs.cloud.google.com/run/docs/configuring/max-retries), but a call that broke off may already have been paid. A human continues the episode instead.
 
+**How computer and cloud stay alike**
+
+| Part | What we do |
+| --- | --- |
+| Program | One program, packed into one container image. The image is built from every merge and can also be started on the computer. For quick tries, plain Python is enough |
+| Commands | The same on both sides: first plan, then produce. Today one command does both and asks in between |
+| Settings | The same `config.yaml`. Only the place of the files differs, set in one variable. The sign-in is found automatically ([0014](0014-sign-in-without-a-stored-key.md)) |
+| Storage | One set of tests runs against the folder and the bucket. Later, Google's [emulators](https://firebase.google.com/docs/emulator-suite) stand in for bucket and Firestore, so nothing is paid and no real data is touched |
+| Before a new image is used | One short run in the cloud with stand-ins instead of the AI, which costs nothing. A run with the real AI only after a yes |
+
+Three differences remain and only show up in the cloud: other sign-in, other internet address, which news sites may refuse, and Google's time limit.
+
 If accepted, this replaces the "where" in 0013. Building it is a separate approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
 
 ## Consequences

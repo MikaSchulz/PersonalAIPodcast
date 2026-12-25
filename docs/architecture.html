@@ -18,6 +18,8 @@ nav a,#back{display:inline-flex;align-items:center;min-height:44px;padding:0 14p
 nav a[aria-current]{background:var(--on);border-color:var(--link)}
 h2{font-size:32px;line-height:1.1;margin:20px 0 8px}
 p,ul{max-width:70ch}a{color:var(--link)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px 32px}
+h3{margin:16px 0 0}
 .diagram{overflow:auto;margin:16px 0;text-align:center}
 .diagram svg{max-width:100%;height:auto}
 .diagram svg a{cursor:pointer}
@@ -25,7 +27,7 @@ p,ul{max-width:70ch}a{color:var(--link)}
 table{border-collapse:collapse;width:100%;margin:12px 0}
 th,td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left;vertical-align:top;overflow-wrap:break-word}
 code{overflow-wrap:anywhere}
-@media(max-width:600px){.diagram svg{min-width:640px}table{font-size:14px}h2{font-size:26px}}
+@media(max-width:600px){nav{flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}table{font-size:14px}h2{font-size:26px}}
 </style>
 </head>
 <body>
@@ -57,6 +59,21 @@ code{overflow-wrap:anywhere}
     else { link.setAttribute("target", "_blank"); link.setAttribute("rel", "noopener"); }
   }
 
+  // Diagrams with their own small heading belong together and are easier to compare next to each other.
+  function sideBySide(part) {
+    const headings = [...part.querySelectorAll("h3")];
+    if (!headings.length) return;
+    const pair = document.createElement("div");
+    pair.className = "pair";
+    headings[0].before(pair);
+    for (const heading of headings) {
+      const column = document.createElement("div");
+      const diagram = heading.nextElementSibling;
+      column.append(heading, diagram);
+      pair.append(column);
+    }
+  }
+
   async function show() {
     const wanted = decodeURIComponent(location.hash.slice(1));
     const name = sections.has(wanted) ? wanted : "context";
@@ -64,16 +81,22 @@ code{overflow-wrap:anywhere}
     const { title, markdown } = sections.get(name);
     const next = document.createElement("div");
     next.innerHTML = marked.parse(`## ${title}\n${markdown}`);
+    let count = 0;
     for (const code of next.querySelectorAll("code.language-mermaid")) {
       const box = document.createElement("div");
       box.className = "diagram";
-      box.innerHTML = (await mermaid.render(`diagram${mine}`, code.textContent)).svg;
+      box.innerHTML = (await mermaid.render(`diagram${mine}-${count++}`, code.textContent)).svg;
+      // Shrinks on a phone only as far as it stays readable, then it scrolls.
+      const svg = box.querySelector("svg");
+      svg.style.minWidth = `${Math.round(svg.viewBox.baseVal.width * 0.72)}px`;
       code.parentElement.replaceWith(box);
     }
+    sideBySide(next);
     if (mine !== drawn) return;  // another view was chosen meanwhile
     next.querySelectorAll("a").forEach(relink);
     page.replaceChildren(next);
     for (const link of views.children) link.toggleAttribute("aria-current", link.hash === `#${name}`);
+    views.querySelector("[aria-current]").scrollIntoView({ block: "nearest", inline: "center" });
     scrollTo(0, 0);
   }
 
@@ -96,7 +119,7 @@ code{overflow-wrap:anywhere}
       link.textContent = title;
       views.append(link);
     }
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", flowchart: { useMaxWidth: true },
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", flowchart: { useMaxWidth: true, wrappingWidth: 260 },
       themeVariables: { fontFamily: "system-ui, sans-serif", lineColor: "#6b87a5", edgeLabelBackground: "#eef3f8",
         clusterBkg: "transparent", clusterBorder: "#8a97a6", titleColor: "#6b87a5", textColor: "#12263a" } });
     addEventListener("hashchange", show);
