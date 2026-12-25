@@ -25,10 +25,18 @@ HEAD = """
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <style>
+        body { padding-top: 48px; }
         #views { position: fixed; inset: 0 0 auto; z-index: 50; display: flex; gap: 4px; overflow-x: auto;
+                 box-sizing: border-box; height: 48px;
                  padding: 6px 8px; font: 14px sans-serif; background: #ffffff; border-bottom: 1px solid #8a97a6; }
         #views a { padding: 8px; white-space: nowrap; color: #0b3a6b; }
+        #targets { width: min(420px, 90vw); padding: 8px; font: 16px sans-serif; border: 1px solid #8a97a6;
+                   border-radius: 8px; background: #ffffff; }
+        #targets::backdrop { background: rgb(0 0 0 / 50%); }
+        #targets a { display: block; padding: 12px; color: #0b3a6b; }
         @media (prefers-color-scheme: dark) {
+            #targets { background: #222222; }
+            #targets a { color: #a9cdf5; }
             #views { background: #111111; }
             #views a { color: #a9cdf5; }
         }
@@ -46,6 +54,31 @@ HEAD = """
             event.target.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: now.x, clientY: now.y }));
         }, { capture: true, passive: false });
     </script>
+"""
+
+END = """
+<script>
+    // Structurizr's list of targets cannot be used by touch, so they become links
+    const structurizrList = openNavigationModal;
+    openNavigationModal = (options, selected, handler) => {
+        if (handler) return structurizrList(options, selected, handler);
+        if (!options.length) return;
+        const targets = document.createElement("dialog");
+        targets.id = "targets";
+        targets.setAttribute("aria-label", "Where to?");
+        for (const { value, label } of options) {
+            const link = document.createElement("a");
+            link.href = value;
+            if (!value.startsWith("#")) { link.target = "_blank"; link.rel = "noopener"; }
+            link.textContent = label === value ? "Open " + value.split("/").pop() : label.replace(/ \\(#\\w+\\)$/, "");
+            targets.append(link);
+        }
+        targets.addEventListener("click", () => targets.close());
+        targets.addEventListener("close", () => targets.remove());
+        document.body.append(targets);
+        targets.showModal();
+    };
+</script>
 """
 
 
@@ -69,7 +102,9 @@ def with_menu(page: str, model: str) -> str:
     links = "".join(f'<a href="#{key}">{html.escape(title)}</a>' for key, title in views(model))
     page = page.replace("<head>", "<head>" + HEAD, 1)
     menu = f'\n<nav id="views" aria-label="Diagrams">{links}</nav>'
-    return re.sub(r"<body[^>]*>", lambda body: body[0] + menu, page, count=1)
+    page = re.sub(r"<body[^>]*>", lambda body: body[0] + menu, page, count=1)
+    # The diagram must fit below the menu
+    return page.replace("return window.innerHeight;", "return window.innerHeight - 48;") + END
 
 
 def build(output: Path, war: Path | None = None) -> None:
@@ -77,6 +112,9 @@ def build(output: Path, war: Path | None = None) -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         work = Path(folder)
         shutil.copytree(DOCS / "decisions", work / "decisions")
+        (work / "site").mkdir()
+        for path in (work, work / "site"):
+            path.chmod(0o777)  # Structurizr runs as another user in its container
         names = [path.name for path in (work / "decisions").glob("[0-9]*.md")]
         (work / "workspace.dsl").write_text(for_the_web(model, names), encoding="utf-8")
         if war:
