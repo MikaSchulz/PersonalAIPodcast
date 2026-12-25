@@ -85,6 +85,8 @@ Cost is no argument either way. The vector search of Firestore bills one read pe
 
 ## Consequences
 
+How this is built, together with 0033, is designed in [style-profile.md](../style-profile.md): the questions and their order, the sample a user corrects, the records, the guards and the build steps.
+
 - The instructions keep only the craft. How an episode sounds becomes data that can be measured against what listeners say.
 - The work moves to the library: its entries decide the quality, and each has to be read by a human. A dozen rated entries is the smallest useful start.
 - Examples written by a model can carry the tone we want to leave. Rating by a human is the guard, and an entry the owner dislikes is a useful negative example to keep out of the prompt.

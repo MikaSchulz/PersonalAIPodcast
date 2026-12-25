@@ -48,6 +48,8 @@ D. To be built in [#65](https://github.com/MikaSchulz/PersonalAIPodcast/issues/6
 
 ## Consequences
 
+How this is built, together with 0034, is designed in [style-profile.md](../style-profile.md): the questions and their order, the sample a user corrects, the records, the guards and the build steps.
+
 - The fields `listener` and `explain` of the storyboard move into the concept. `views` stays in the storyboard, because it depends on the material.
 - Cost by calculation, not measured: two or three proposals in the planning step are about 1,000 to 1,500 tokens more written there, 1 to 1.5 cents. A longer prompt of up to 2,000 characters is read by about eight calls, below 1 cent. Each change of the concept by the user costs what a change of the plan costs today, about 5 cents.
 - Quality will vary more than with a closed list. The check for level and tone in the final edit and the fixed test orders are what holds it.
