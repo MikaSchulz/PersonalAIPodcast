@@ -97,7 +97,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.87 to $0.90" in output
+    assert "about $0.95 to $0.98" in output
     assert "Stops at $1.00" in output
 
 
@@ -198,7 +198,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.893" in output
+    assert "$0.120" in output and "$0.966" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -291,7 +291,7 @@ def test_a_gap_starts_an_extra_round_and_one_is_the_most(start, tmp_path, claude
 
 @pytest.mark.parametrize(
     "minutes, before, check, rounds",
-    [(15, 0.1, 0.06, 1), (15, 0.17, 0.06, 1), (15, 0.17, 0.115, 0), (17, 0.1, 0.06, 0)],
+    [(15, 0.05, 0.06, 1), (15, 0.1, 0.06, 1), (15, 0.1, 0.115, 0), (15, 0.12, 0.06, 0)],
 )
 def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys, minutes, before, check, rounds):
     """`before` is what was spent before the first check, `check` what the check really cost."""
@@ -626,7 +626,7 @@ def test_an_unchecked_script_can_be_read_and_says_so(start, tmp_path, claude):
 
 def test_nothing_is_repaired_if_its_check_would_no_longer_fit(start, capsys, claude):
     def marked(prompt):
-        spend(claude, 0.70)
+        spend(claude, 0.75)
         return WRONG
 
     claude.replies |= {"final_edit": marked, "revise": REPAIRED}

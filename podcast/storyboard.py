@@ -85,14 +85,14 @@ def max_written(length_minutes: float) -> int:
     return round(6_000 + 200 * length_minutes)
 
 
-def listing(board: dict) -> str:
-    """The storyboard for the writer."""
+def listing(board: dict, stretch: float = 1.0) -> str:
+    """The storyboard for the writer. `stretch` asks for longer sections than planned."""
     points = "\n".join(
         f"{number}. {point['text']} ({', '.join(point['claims'])})"
         for number, point in enumerate(board["key_points"], 1)
     )
     sections = "\n".join(
-        f'<section number="{number}" form="{section["form"]}" characters="{section["characters"]:,}" '
+        f'<section number="{number}" form="{section["form"]}" characters="{_stretched(section, stretch)}" '
         f'key_points="{", ".join(map(str, section["key_points"]))}" claims="{", ".join(section["claims"])}">\n'
         f"{section['title']}\nidea: {section['idea']}\nscene: {section['scene'] or 'none'}\n</section>"
         for number, section in enumerate(board["sections"], 1)
@@ -105,3 +105,7 @@ def listing(board: dict) -> str:
 
 def describe(board: dict) -> str:
     return f"Storyboard: {len(board['sections'])} sections, {len(board['key_points'])} key points"
+
+
+def _stretched(section: dict, stretch: float) -> str:
+    return f"{round(section['characters'] * stretch, -1):,.0f}"

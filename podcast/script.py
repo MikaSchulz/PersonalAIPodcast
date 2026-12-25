@@ -20,7 +20,10 @@ OPENING, CLOSING, BRIEFS = "opening", "closing", "briefs"
 FORMS = (OPENING, "story", "explanation", "example", "question", "comparison", "objection", BRIEFS, CLOSING)
 
 MIN_KEY_POINTS, MAX_KEY_POINTS = 2, 4
-TOLERANCE = 0.2  # how far the length may be off
+TOLERANCE = 0.1  # how far the length may be off
+# In both measured runs the writer delivered 82 to 83% of the length it was asked for, section by section.
+# It is asked for more, so that it lands near the length that was ordered.
+ASK_FOR = 1.15
 CHARACTERS_PER_WORD = 6.3  # spoken German including the space, assumed
 
 SECTION = {
@@ -48,7 +51,14 @@ def write(order: dict, dossier: dict, storyboard: str, claude: AI, model: str, t
     `order` must include what the profile says about the listener.
     """
     prompt = f"{briefing(order, dossier, today)}\n\n{storyboard}"
-    answer = claude.ask("write", model, _instructions(target), prompt, _max_written(order), schema=SCRIPT_SCHEMA).data
+    answer = claude.ask(
+        "write",
+        model,
+        _instructions(round(target * ASK_FOR / 100) * 100),
+        prompt,
+        _max_written(order),
+        schema=SCRIPT_SCHEMA,
+    ).data
     usable = {claim["id"] for claim in usable_claims(dossier)}
     key_points = [
         {"id": f"k{number}", "text": point["text"], "claims": material.known(point["claims"], usable)}

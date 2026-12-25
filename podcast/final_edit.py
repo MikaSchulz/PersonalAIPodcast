@@ -35,7 +35,7 @@ NO_BACKGROUND = "Zahlen und Daten sind kein Hintergrundwissen"
 NO_STATEMENT = "no statement"
 # What a program can recognise as a figure or a date. Small numbers in words ("zwei Kammern") are left to the checker.
 FIGURE_OR_DATE = re.compile(
-    r"\d|hundert|tausend|million|milliarde|billion|prozent|\b(januar|februar|märz|april|juni|juli|august|september"
+    r"hundert|tausend|million|milliarde|billion|prozent|\b(januar|februar|märz|april|juni|juli|august|september"
     r"|oktober|november|dezember)\b",
     re.IGNORECASE,
 )
@@ -123,7 +123,7 @@ def finish(
     sections = [
         section
         | {
-            "lines": [line for line in section["lines"] if (number, line["text"]) not in left],
+            "lines": _cut(section["lines"], number, left),
             "key_points": [point for point in section["key_points"] if point in kept],
         }
         for number, section in enumerate(checked["sections"], 1)
@@ -211,6 +211,7 @@ def _examine(
     existing = {claim["id"] for claim in script.usable_claims(dossier)}
 
     empty = {"statement": "", "claims": [], "reason": ""}
+    figures_in_claims = {figure for claim in script.usable_claims(dossier) for figure in _figures(claim["text"])}
     # The strictest list first: a line that is listed as wrong and as fine is wrong, and one that is
     # listed as a statement and as none is a statement
     listed = (
@@ -237,7 +238,7 @@ def _examine(
         claims = material.known(entry["claims"], existing)
         # "Supported" without saying by what is no proof
         verdict = "unsupported" if entry["verdict"] == SUPPORTED and not claims else entry["verdict"]
-        if verdict == BACKGROUND and FIGURE_OR_DATE.search(text):
+        if verdict == BACKGROUND and _own_figure(text, figures_in_claims):
             verdict, entry = "unsupported", entry | {"statement": NO_BACKGROUND, "reason": NO_BACKGROUND}
         fact = {"section": section, "line": name, "statement": entry["statement"], "claims": claims}
         facts.append(fact | {"verdict": verdict, "note": entry["reason"]})
@@ -268,6 +269,30 @@ def _examine(
         "advice": advice[:MAX_ADVICE] if whole else [],
         "quality": [name for name in CRITERIA if name in answer["criteria_met"]] if whole else [],
     }
+
+
+def _cut(lines: list[dict], number: int, left: dict) -> list[dict]:
+    kept = [line for line in lines if (number, line["text"]) not in left]
+    return _joined(kept) if len(kept) < len(lines) else kept
+
+
+def _own_figure(text: str, figures_in_claims: set[str]) -> bool:
+    """A figure or date that the claims do not contain. A figure from the claims may be explained as background."""
+    return any(figure not in figures_in_claims for figure in _figures(text)) or bool(
+        FIGURE_OR_DATE.search(re.sub(r"\d", "", text))
+    )
+
+
+def _joined(lines: list[dict]) -> list[dict]:
+    """After a cut the same host may speak twice in a row. Both lines become one."""
+    joined: list[dict] = []
+    for line in lines:
+        last = joined[-1] if joined else None
+        if last and line["text"] and last["text"] and last["speaker"] == line["speaker"] != script.PAUSE:
+            joined[-1] = last | {"text": f"{last['text']} {line['text']}"}
+        else:
+            joined.append(line)
+    return joined
 
 
 def _texts(examined: dict) -> set[tuple[int, str]]:

@@ -60,7 +60,7 @@ def test_the_writer_knows_the_listener_and_the_wanted_length():
     _, _, system, prompt, _ = claude.calls[0]
     for part in ("prior knowledge: Beginner", "about: Carpenter", "interests: cooking", "relaxed", "dialogue"):
         assert part in prompt
-    assert "about 11,000 characters" in system and "Carpenter" not in system
+    assert "about 12,600 characters" in system and "Carpenter" not in system
 
 
 def test_sections_record_key_points_and_claims_but_no_made_up_ones():
@@ -113,8 +113,8 @@ def test_what_is_visibly_wrong_is_named(answer, gap):
     assert gap in script.describe(result) and gap in script.readable(result)
 
 
-@pytest.mark.parametrize("characters, off", [(13_200, False), (13_194, True), (19_800, False), (19_806, True)])
-def test_the_length_may_be_off_by_a_fifth(characters, off):
+@pytest.mark.parametrize("characters, off", [(14_850, False), (14_844, True), (18_150, False), (18_156, True)])
+def test_the_length_may_be_off_by_a_tenth(characters, off):
     assert script.length_is_off(write(scripted(characters))) == off
 
 
@@ -134,7 +134,7 @@ def repair(written, *sections, key_points=(), marked=("[2.1] unsupported: Zahl. 
 
 def test_only_the_repaired_sections_are_replaced():
     written = write(scripted(9_000))
-    longer = section("y" * 4_000, key_points=(1, 2), claims=("c2", "c99"))
+    longer = section("y" * 5_250, key_points=(1, 2), claims=("c2", "c99"))
     result, changed, prompt = repair(
         written,
         {"number": 2} | longer,
@@ -146,7 +146,7 @@ def test_only_the_repaired_sections_are_replaced():
     assert '<section number="2" form="explanation" characters="3000" key_points="k1, k2" claims="c1">' in prompt
     assert "[3.2] (pause)" in prompt and "[1.1] a: xxx" in prompt
     assert [result["sections"][n] == written["sections"][n] for n in (0, 1, 2)] == [True, False, True]
-    assert (result["characters"], result["gaps"], changed) == (14_000, [], [2])
+    assert (result["characters"], result["gaps"], changed) == (16_500, [], [2])
     assert [source["id"] for source in result["sources"]] == ["s1", "s2"]
 
 
@@ -173,7 +173,7 @@ def test_a_script_as_it_should_be_gives_the_writer_nothing_to_repair():
 
 def test_a_host_who_answers_themselves_is_named_but_not_after_the_pause():
     answer = scripted(
-        sections=[*scripted()["sections"][:2], section("x" * 2_750, "closing", speakers="aab", pause=True)]
+        sections=[*scripted()["sections"][:2], section("x" * 1_833, "closing", speakers="aab", pause=True)]
     )
     assert write(answer)["gaps"] == []
     answer["sections"][1]["lines"].append({"speaker": "b", "text": "Noch was"})

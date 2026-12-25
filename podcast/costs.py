@@ -51,11 +51,11 @@ ASSUMPTIONS = {
     "choose": StepAssumption(read=1_200, written=600),
     "read": StepAssumption(read=14_500, written=1_600),
     "check": StepAssumption(read=12_000, written=4_000),
-    "storyboard": StepAssumption(read=15_500, written=4_500, grows_with_length=True),
-    "write": StepAssumption(read=17_500, written=14_500, grows_with_length=True),
-    "final_edit": StepAssumption(read=25_000, written=9_000, grows_with_length=True),
-    "revise": StepAssumption(read=26_000, written=11_000, grows_with_length=True),
-    "check_changes": StepAssumption(read=25_000, written=4_000, grows_with_length=True),
+    "storyboard": StepAssumption(read=14_500, written=7_000, grows_with_length=True),
+    "write": StepAssumption(read=19_000, written=15_500, grows_with_length=True),
+    "final_edit": StepAssumption(read=24_000, written=13_700, grows_with_length=True),
+    "revise": StepAssumption(read=29_000, written=8_500, grows_with_length=True),
+    "check_changes": StepAssumption(read=24_000, written=5_300, grows_with_length=True),
 }
 AFTER_RESEARCH = ("storyboard", "write", "final_edit", "revise", "check_changes")
 

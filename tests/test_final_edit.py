@@ -230,7 +230,8 @@ def test_a_repaired_line_that_the_last_check_leaves_out_is_cut(given):
     repaired = written(given, "Es kostet 3.500 Euro.", "Aha", "Und 9.000 Euro Zuschuss.", "Na dann")
     answer = edited(compared("2.1"), key_points=False, plain=["2.4"])
     final, _ = check(given, first, repaired, [2], answer)
-    assert texts(final) == ["Es kostet 3.500 Euro.", "Aha", "Na dann"]
+    # the same host would speak twice after the cut, so both lines become one
+    assert texts(final) == ["Es kostet 3.500 Euro.", "Aha Na dann"]
     assert "von der Prüfung nicht eingeordnet" in script.readable(final)
 
 
@@ -278,3 +279,10 @@ def test_a_line_in_two_lists_counts_for_the_stricter_one(given):
 def test_figures_in_words_and_months_are_no_background(given, text):
     first, _ = edit(given, written(given, text, "Aha"), edited(compared("1.1"), compared("3.1"), background=["2.1"]))
     assert [mark["line"] for mark in first["marks"]] == ["2.1"]
+
+
+def test_a_figure_from_the_claims_may_be_explained_as_background(given):
+    figure = final_edit._figures(given["claims"][0]["text"])[0]
+    draft = written(given, f"Das heißt {figure}, nicht mehr.", "Aha")
+    first, _ = edit(given, draft, edited(compared("1.1"), compared("3.1"), background=["2.1"]))
+    assert first["marks"] == []
