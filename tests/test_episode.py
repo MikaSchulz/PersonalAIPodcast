@@ -456,7 +456,7 @@ def test_script_is_saved_for_the_next_step_and_for_reading(start, tmp_path, caps
 
 def test_a_script_of_the_wrong_length_is_corrected_once(start, tmp_path, claude):
     claude.replies["write"] = scripted(9_000)
-    claude.replies["fit_length"] = {"sections": [{"number": 2} | section("y" * 4_500)]}
+    claude.replies["fit_length"] = {"sections": [{"number": 2} | section("y" * 4_500, key_points=(1, 2))]}
     assert start(answer="y") == 0
     assert claude.steps().count("fit_length") == 1
     assert (saved(tmp_path, "written")["characters"], saved(tmp_path, "script")["characters"]) == (9_000, 15_000)
@@ -493,3 +493,16 @@ def test_sources_that_went_on_a_list_after_the_research_are_not_written_about(
     claude.replies["write"] = working
     assert run_command(monkeypatch, "continue", folder.name) == 0
     assert "[c1]" not in claude.prompts("write")[-1] and "[c2]" in claude.prompts("write")[-1]
+
+
+def test_nothing_is_written_if_too_few_sources_are_left(start, tmp_path, monkeypatch, capsys, claude):
+    claude.replies["write"] = AIError("problem")
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    dossier = saved(tmp_path, "dossier")
+    for source in dossier["sources"][:2]:
+        source["url"] = "https://www.tass.com/a"
+    (folder / "dossier.json").write_text(json.dumps(dossier), encoding="utf-8")
+    assert run_command(monkeypatch, "continue", folder.name) == 1
+    assert claude.steps().count("write") == 1
+    assert "not enough material" in capsys.readouterr().out

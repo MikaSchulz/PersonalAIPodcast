@@ -94,7 +94,8 @@ def fit_length(order: dict, dossier: dict, script: dict, claude: Claude, model: 
         if 1 <= changed["number"] <= len(sections) and _spoken([section]):
             sections[changed["number"] - 1] = section
     result = _complete(script | {"sections": sections}, dossier, target)
-    return min(script, result, key=lambda version: abs(version["characters"] - target))
+    closer = abs(result["characters"] - target) < abs(current - target)
+    return result if closer and set(_missing(result)) <= set(_missing(script)) else script
 
 
 def without_sources(dossier: dict, refused: Callable[[str], bool]) -> dict:
@@ -220,10 +221,13 @@ def _complete(script: dict, dossier: dict, target: int) -> dict:
         "sources": [{key: source[key] for key in fields} for source in dossier["sources"] if source["id"] in read],
         "own_knowledge": [claim["id"] for claim in claims if claim["origin"] == material.MODEL],
     }
-    return result | {"gaps": _gaps(result)}
+    gaps = _missing(result)
+    if length_is_off(result):
+        gaps.append(f"{result['characters']:,} characters instead of {target:,}")
+    return result | {"gaps": gaps}
 
 
-def _gaps(script: dict) -> list[str]:
+def _missing(script: dict) -> list[str]:
     """What code can see without judging the text. The rest is up to the final edit."""
     sections, gaps = script["sections"], []
     if len(script["key_points"]) < MIN_KEY_POINTS:
@@ -235,15 +239,14 @@ def _gaps(script: dict) -> list[str]:
         if not point["claims"]:
             gaps.append(f"key point {point['id']} names no claim")
     for number, section in enumerate(sections, 1):
-        if section["key_points"] and not section["claims"] and section["form"] not in (OPENING, CLOSING):
+        frame = section["form"] in (OPENING, CLOSING)
+        if not section["claims"] and (section["key_points"] or not frame):
             gaps.append(f"section {number} names no claim")
     if sections[-1]["form"] != CLOSING or not any(line["speaker"] == PAUSE for line in sections[-1]["lines"]):
         gaps.append("no closing question with a pause to think")
     speakers = {line["speaker"] for section in sections for line in section["lines"]} - {PAUSE}
     if len(speakers) != (2 if script["format"] == "dialogue" else 1):
         gaps.append(f"{len(speakers)} speaker(s) in a {script['format']}")
-    if length_is_off(script):
-        gaps.append(f"{script['characters']:,} characters instead of {script['target_characters']:,}")
     return gaps
 
 

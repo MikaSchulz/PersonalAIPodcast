@@ -97,7 +97,10 @@ def test_a_complete_script_has_no_gaps():
         (scripted(key_points=[{"text": "P", "claims": ["c1"]}] * 3), "no section covers key point k3"),
         (scripted(key_points=[{"text": "P", "claims": ["c99"]}] * 2), "key point k1 names no claim"),
         (scripted(sections=scripted()["sections"][:2]), "no closing question with a pause to think"),
-        (scripted(sections=[section("x" * 8_250, claims=())]), "section 1 names no claim"),
+        (scripted(sections=[section(form="closing")]), "no closing question with a pause to think"),
+        (scripted(sections=[section(claims=())]), "section 1 names no claim"),
+        (scripted(sections=[section(key_points=(), claims=["c99"])]), "section 1 names no claim"),
+        (scripted(sections=[section(form="closing", claims=())]), "section 1 names no claim"),
         (scripted(sections=[section("x" * 16_500, speakers="a")]), "1 speaker(s) in a dialogue"),
     ],
 )
@@ -136,8 +139,9 @@ def test_only_the_changed_sections_are_replaced():
 
 def test_a_correction_that_makes_it_worse_is_dropped():
     written = write(scripted(9_000))
-    result, _ = fit(written, {"number": 2} | section("kurz"))
-    assert result == written
+    assert fit(written, {"number": 2} | section("kurz"))[0] == written
+    without_question = section("y" * 4_000, "closing")
+    assert fit(written, {"number": 3} | without_question)[0] == written
 
 
 def test_sources_on_a_list_disappear_with_everything_that_rests_on_them():

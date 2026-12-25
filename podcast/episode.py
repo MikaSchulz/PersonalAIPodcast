@@ -111,6 +111,7 @@ def _write(
         return with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
 
     def write(results: dict) -> dict:
+        material.require_enough(usable)  # sources may have gone on a list since the research
         print("\nWriting the script ...")
         return script.write(for_writing(), usable, claude, models["write"], today, chars_per_minute)
 
