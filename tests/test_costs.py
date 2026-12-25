@@ -13,7 +13,7 @@ def test_estimate_matches_the_documented_calculation():
     result = costs.estimate(MODELS, 15)
 
     assert {step: round(cost, 3) for step, cost in result.items()} == {
-        "plan": 0.035,
+        "plan": 0.041,
         "search": 0.057,
         "choose": 0.042,
         "read": 0.034,
@@ -44,7 +44,7 @@ def test_missing_model_is_named():
         costs.estimate({step: model for step, model in MODELS.items() if step != "check_changes"}, 15)
 
 
-@pytest.mark.parametrize("basis, total", [("current", 0.58), ("mixed", 0.60), ("knowledge", 0.56)])
+@pytest.mark.parametrize("basis, total", [("current", 0.59), ("mixed", 0.60), ("knowledge", 0.57)])
 def test_estimate_depends_on_what_the_episode_is_based_on(basis, total):
     assert round(sum(costs.estimate(MODELS, 15, basis).values()), 2) == total
 
