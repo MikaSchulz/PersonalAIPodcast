@@ -1,14 +1,18 @@
 # Project plan
 
-The daily news podcast becomes a personal podcast on demand. The repo also serves as a template for how a human and an AI take a project from idea to acceptance.
+> **Goal:** The app creates podcasts and whole series based on each user's wishes, on current events and on the topics that interest them.
+
+A daily episode is one possible wish; three short episodes a day on different topics is another. New ideas are measured against this goal: what serves it directly goes into a milestone, everything else into the [ideas for later](#ideas-for-later).
+
+The repo also serves as a template for how a human and an AI take a project from idea to acceptance.
 
 ## What this is about
 
 | Question | Answer |
 | --- | --- |
 | **What** | Episodes on any topic, tailored to the listener's knowledge and interests. A topic can become a series that goes deeper and picks up new developments. |
-| **Why** | Today the AI only sees headlines and teasers, services are hard-wired, and there is only one daily run in a fixed format. |
-| **Who for** | The project owner first. The way of working should carry over to other projects. |
+| **Why** | Today the AI only sees headlines and teasers, services are hard-wired, and there is only one daily run in a fixed format, whatever the listener wants. |
+| **Who for** | One user first, the project owner. The structure allows for more users later. The way of working should carry over to other projects. |
 | **How** | In milestones. Each one ends with something to read, hear or use, and with an approval. |
 | **With what** | An app with its server on Cloud Run, the Claude API for text, Google for the voice. The reasons are in the [decisions](decisions/README.md). |
 | **Who does what** | The human decides and accepts. Claude plans, builds, tests and reviews. |
@@ -17,6 +21,8 @@ The daily news podcast becomes a personal podcast on demand. The repo also serve
 **How episodes reach the listener:** they are stored in a private bucket and played in our own app, see [decision 0006](decisions/0006-episodes-in-a-private-bucket.md).
 
 **Out of scope for now:** publishing to other listeners, multiple user accounts, an app store release.
+
+**How much the user controls:** users describe their wish freely, and the app turns it into an order with a few fields and an estimated cost to confirm. Steps, fact check and limits stay with the app, see [decision 0011](decisions/0011-free-wish-fixed-order.md).
 
 **App:** one web interface, packaged as an iPhone app and installed through Xcode, see [decision 0007](decisions/0007-iphone-app-with-capacitor.md).
 
@@ -38,18 +44,18 @@ The order settles the biggest uncertainty first: whether the content is actually
 | **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics convince, and ten spot-checked claims per script are backed by sources |
 | **M2 Voice** | Finished audio episodes, as a dialogue or with one narrator | a full episode has been listened to and sounds right |
 | **M3 Series** | Episodes that build on earlier ones | three episodes of a series repeat nothing needlessly and each adds something new |
-| **M4 App** | Request and play episodes, manage series and feeds, switch voice and model | an episode has been created and listened to entirely on a phone, including with the screen locked |
-| **M5 Schedule** | Series produce new episodes on a schedule, the daily episode is one of them | new episodes appear in the app on their own for seven days |
+| **M4 App** | Describe a wish, confirm the order, play episodes, manage series and feeds, switch voice and model | an episode has been created and listened to entirely on a phone, including with the screen locked |
+| **M5 Schedule** | New episodes appear in the rhythm the user wants, for example daily or three short ones a day | two different rhythms run on their own for seven days and stay within the limits |
 | **M6 Template** | Way of working separated from the podcast and reusable | a second, small project has been started with it |
 
 Only the current and the next milestone are broken down into tasks. Later ones are broken down when their turn comes, because much will become clearer by then.
 
 ## Ideas for later
 
-Not planned, no tasks yet. Each idea is looked at again when the milestone it fits comes up. Episode length and a fixed schedule are already part of M1 and M5.
+Not planned, no tasks yet. Each idea is looked at again when the milestone it fits comes up. Length, tone and rhythm are already part of the milestones.
 
 - **Answer questions:** an episode answers a specific question or teaches a topic step by step instead of summarising news.
-- **Choose tone and hosts:** for example factual or relaxed, and which voices speak.
+- **Choose hosts:** which voices and personalities speak.
 - **Very recent news:** reports from the last few hours, possibly including posts from X. Likely costs more, because of access to X and more frequent updates. To be checked first.
 - **More users:** every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
