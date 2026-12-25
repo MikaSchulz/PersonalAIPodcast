@@ -4,7 +4,7 @@ import pytest
 from fakes import TODAY, FakeClaude, allow, dossier, found, note, order
 
 from podcast import material, optout, research
-from podcast.ai import AIError, Answer, AnswerError
+from podcast.ai import AIError, Answer, AnswerError, SiteRefused
 
 MAX_READ = 15
 
@@ -17,9 +17,10 @@ def links(count=4, **fields):
     return {"pages": pages, **gaps, **fields}
 
 
-def read(claude, given=None, check=allow, before=None, **fields):
+def read(claude, given=None, check=allow, before=None, so_far=None, save=lambda _: None):
     return research.read(
-        order(**fields), given or links(), before or dossier(), claude, "reader", TODAY, check, MAX_READ, lambda _: None
+        order(), given or links(), before or dossier(), claude, "reader", TODAY, check, MAX_READ, so_far, save,
+        progress=lambda _: None,
     )
 
 
@@ -158,6 +159,7 @@ def test_every_reason_for_skipping_is_noted_and_counted():
             4: Answer("x", note()),  # answered without opening the page
             5: note(readable=False, problem="paywall"),
             6: AnswerError("incomplete"),
+            7: SiteRefused("not accessible"),
         }.items():
             if f"https://s{number}.org" in prompt:
                 return answer
@@ -174,9 +176,10 @@ def test_every_reason_for_skipping_is_noted_and_counted():
         ("s4", "unreadable"),
         ("s5", "unreadable"),
         ("s6", "unreadable"),
+        ("s7", "opted_out"),
     ]
-    assert len(result["sources"]) == 3
-    assert "2 opted out, 1 opt-out could not be checked, 4 not readable" in material.describe(result)
+    assert len(result["sources"]) == 2
+    assert "3 opted out, 1 opt-out could not be checked, 4 not readable" in material.describe(result)
     assert not any("https://s0.org" in call[3] or "https://s1.org" in call[3] for call in claude.calls)
 
 
@@ -202,6 +205,31 @@ def test_a_second_round_adds_to_the_first_and_reads_nothing_twice():
     assert [claim["id"] for claim in second["claims"]] == ["c1", "c2", "c3", "c4"]
     assert len(second["skipped"]) == 1 and len(claude.calls) == 5
     assert len(first["sources"]) == 2  # the saved result of the first round stays as it was
+
+
+def test_reading_goes_on_after_the_last_page_that_was_saved():
+    def reply(prompt):
+        return AIError("no connection") if "s3.org" in prompt else note(readable="s1.org" not in prompt)
+
+    steps, claude = [], FakeClaude(read=reply)
+    with pytest.raises(AIError):
+        read(claude, links(5, missing=["critics"]), save=lambda step: steps.append(json.loads(json.dumps(step))))
+    assert [(len(step["sources"]), len(step["skipped"])) for step in steps] == [(1, 0), (1, 1), (2, 1)]
+
+    claude = FakeClaude(read=note())
+    result = read(claude, links(5, missing=["critics"]), so_far=steps[-1])
+    assert len(claude.calls) == 2
+    assert [source["id"] for source in result["sources"]] == ["s1", "s2", "s3", "s4"]
+    assert result["missing"] == ["critics"]
+
+
+def test_pages_read_before_an_interruption_count_towards_the_most(monkeypatch):
+    monkeypatch.setattr("test_research.MAX_READ", 3)
+    before = dossier()
+    so_far = read(FakeClaude(read=note()), links(2), before=before)
+    claude = FakeClaude(read=note())
+    assert len(read(claude, links(9), before=before, so_far=so_far)["sources"]) == 3
+    assert len(claude.calls) == 1
 
 
 def test_general_problem_with_claude_stops_the_run():

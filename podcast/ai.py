@@ -19,6 +19,9 @@ logger = logging.getLogger(__name__)
 RETRY_DELAYS = (2, 10, 30)
 RETRY_STATUS = (408, 409, 429)
 
+# Claude refuses the whole request if a page to fetch is on a site that shuts it out. There is no code for it.
+SHUT_OUT = "not accessible to our user agent"
+
 # Counting tokens is only an estimate and does not accept tools that run at Anthropic.
 COUNT_MARGIN = 1.05
 TOKENS_PER_TOOL_DEFINITION = 3_000
@@ -33,6 +36,10 @@ class AIError(RuntimeError):
 
 class AnswerError(AIError):
     """Claude answered, but this one answer cannot be used. Other calls can still work."""
+
+
+class SiteRefused(AnswerError):
+    """The site shuts out Claude's own web access, although its rules for bots may let us in."""
 
 
 @dataclass(frozen=True)
@@ -127,6 +134,8 @@ class Claude:
                 if exc.response.status_code < 400:
                     raise AIError(f"Claude's answer broke off: {exc}") from exc
                 self._meter.release(number)
+                if exc.response.status_code == 400 and SHUT_OUT in str(exc):
+                    raise SiteRefused("the site shuts out Claude") from exc
                 busy = exc.status_code in RETRY_STATUS or exc.status_code >= 500
                 if not busy or delay is None:
                     raise AIError(f"Claude refused the request: {exc}") from exc

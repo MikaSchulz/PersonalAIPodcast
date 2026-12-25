@@ -342,6 +342,16 @@ def test_interrupted_episode_goes_on_after_the_last_finished_step(
     assert claude.steps().count(step) == 2
 
 
+def test_pages_that_were_read_are_not_paid_for_again(start, tmp_path, monkeypatch, claude):
+    replies = iter([note(), note(), AIError("problem")])
+    claude.replies["read"] = lambda prompt: next(replies, note())
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+    assert claude.steps().count("read") == 5  # four pages, one of them twice
+    assert len(saved(tmp_path, "dossier")["sources"]) == 4
+
+
 def test_interrupted_extra_round_goes_on_where_it_stopped(start, tmp_path, monkeypatch, claude):
     answers = iter([checked("gap"), AIError("problem"), checked()])
     claude.replies["check"] = lambda prompt: next(answers)

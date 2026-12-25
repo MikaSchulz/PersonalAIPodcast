@@ -12,7 +12,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from podcast import optout
-from podcast.ai import AnswerError, Claude, ServerTool
+from podcast.ai import AnswerError, Claude, ServerTool, SiteRefused
 from podcast.material import SOURCE, add_claim
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
@@ -137,12 +137,18 @@ def read(
     today: date,
     check: Callable[[str], optout.Result],
     max_read: int,
+    so_far: dict | None = None,
+    save: Callable[[dict], None] = lambda so_far: None,
     progress: Callable[[str], None] = print,
 ) -> dict:
-    """Reads the pages one by one and returns the dossier with what they say. No page is read twice."""
-    sources, claims, skipped = (list(dossier[key]) for key in ("sources", "claims", "skipped"))
-    seen = looked_at(dossier)
-    enough = len(sources) + max_read
+    """Reads the pages one by one and returns the dossier with what they say. No page is read twice.
+
+    After every page, `save` gets what was noted so far. Given back as `so_far`, reading goes on from there.
+    """
+    so_far = so_far or {key: dossier[key] for key in ("sources", "claims", "skipped")}
+    sources, claims, skipped = (list(so_far[key]) for key in ("sources", "claims", "skipped"))
+    seen = looked_at(so_far)
+    enough = len(dossier["sources"]) + max_read
     for page in links["pages"]:
         if len(sources) == enough:
             break
@@ -156,6 +162,7 @@ def read(
             result = _skip(allowed.status, allowed.detail)
         if "reason" in result:
             skipped.append({"url": allowed.url, **result})
+            save({"sources": sources, "claims": claims, "skipped": skipped})
             progress(f"  skipped: {allowed.url} ({result['detail']})")
             continue
 
@@ -165,6 +172,7 @@ def read(
         origin = {"origin": SOURCE, "published": published, "source": source["id"], "link": allowed.url}
         for claim in result["claims"][:MAX_CLAIMS_PER_PAGE]:
             add_claim(claims, claim["text"], claim["topic"], claim["type"], **origin)
+        save({"sources": sources, "claims": claims, "skipped": skipped})
         progress(f"  read: {allowed.url}")
 
     left_out = Counter(dossier["excluded_entries"])
@@ -218,6 +226,8 @@ def _read_page(order: dict, url: str, claude: Claude, model: str) -> dict:
     system = system_prompt("read", max_claims=MAX_CLAIMS_PER_PAGE)
     try:
         answer = claude.ask("read", model, system, prompt, 4_000, (_fetch_only(url),), schema=READ_SCHEMA)
+    except SiteRefused as exc:
+        return _skip(optout.OPTED_OUT, str(exc))
     except AnswerError as exc:  # one bad page must not stop the others
         return _skip(optout.UNREADABLE, str(exc))
     if not answer.fetched:  # then the notes would come from the model's memory
