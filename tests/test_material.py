@@ -104,7 +104,7 @@ def test_gaps_that_the_check_does_not_mention_are_kept():
     given = filled() | {"missing": ["critics", "prices"]}
     reply = checked(questions=[question("open", text="Eins?"), question("open", text="Zwei?")])
     first = check(FakeClaude(check=reply), given)["dossier"]
-    reply = checked(covered=["a2"], questions=[question("material", "So", ["c1"], earlier="q2")])
+    reply = checked(covered=["[a2]"], questions=[question("material", "So", ["[c1]"], earlier="[q2]")])
     text = material.describe(check(FakeClaude(check=reply), first)["dossier"])
     assert "Still open: Eins?" in text and "Zwei?" not in text
     assert "No good page found for: critics" in text and "prices" not in text

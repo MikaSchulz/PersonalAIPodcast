@@ -195,8 +195,9 @@ def test_two_addresses_of_the_same_page_count_once():
 
 def test_a_second_round_adds_to_the_first_and_reads_nothing_twice():
     claude = FakeClaude(read=lambda prompt: note(readable="s1.org" not in prompt))
-    first = read(claude, links(3))
-    second = read(claude, links(5), before=first)
+    first = read(claude, links(3, missing=["critics"]))
+    second = read(claude, links(5, missing=["prices"]), before=first)
+    assert second["missing"] == ["critics", "prices"]
     assert [source["id"] for source in second["sources"]] == ["s1", "s2", "s3", "s4"]
     assert [claim["id"] for claim in second["claims"]] == ["c1", "c2", "c3", "c4"]
     assert len(second["skipped"]) == 1 and len(claude.calls) == 5

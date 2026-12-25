@@ -123,7 +123,7 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
             based_on = OPEN
         if based_on == FROM_MODEL:
             known = [add_claim(claims, entry["answer"], "Nachfrage", "basic", origin=MODEL, sure=False)]
-        earlier = questions.get(entry["earlier"])
+        earlier = questions.get(entry["earlier"].strip("[] "))
         number = earlier["id"] if earlier else f"q{len(questions) + 1}"
         questions[number] = {
             "id": number,
@@ -132,6 +132,7 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
             "based_on": based_on,
             "claims": [] if based_on == OPEN else known,
         }
+    covered = {number.strip("[] ") for number in answer["covered"]}
     contradictions = []
     for entry in answer["contradictions"]:
         ids = _known(entry["claims"], source_of)
@@ -141,7 +142,7 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
     result = dossier | {
         "claims": claims,
         "questions": list(questions.values()),
-        "missing": [angle for number, angle in gaps.items() if number not in answer["covered"]],
+        "missing": [angle for number, angle in gaps.items() if number not in covered],
         "contradictions": contradictions,
         "irrelevant": _known(answer["irrelevant"], source_of),
         "points": answer["points"][: planning.MAX_POINTS] or dossier["points"],
@@ -194,4 +195,4 @@ def _origin(claim: dict, publishers: dict[str, str]) -> str:
 
 def _known(numbers: list[str], existing: dict) -> list[str]:
     """The numbers without repetitions and without made-up ones."""
-    return [number for number in dict.fromkeys(numbers) if number in existing]
+    return [number for number in dict.fromkeys(number.strip("[] ") for number in numbers) if number in existing]
