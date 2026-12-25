@@ -130,7 +130,7 @@ flowchart TB
 
 ## On Google Cloud, proposed
 
-Nothing here exists yet. The design is in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) and not approved. One point differs: #24 sets up Firestore right away, [0022](decisions/0022-episodes-as-cloud-run-jobs.md) proposes to wait until M3. To keep the picture readable, websites are left out: they are used exactly as on the Mac.
+Nothing here exists yet. The design is in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) and not approved. [0022](decisions/0022-episodes-as-cloud-run-jobs.md) changes two points of it: Firestore waits until M3 instead of being set up right away, and an episode takes two commands instead of one, first the plan, then the start after the approval. Until the app exists, a short extra run of the program makes the plan. To keep the picture readable, websites are left out: they are used exactly as on the Mac.
 
 ```mermaid
 flowchart TB
@@ -143,7 +143,7 @@ flowchart TB
         clock["<b>Schedule</b><br/>[Cloud Scheduler, planned for M5]"]
         job["<b>Podcast program</b><br/>[Cloud Run job, planned]<br/>runs an approved plan to the end"]
         bucket["<b>Private bucket</b><br/>[Cloud Storage, planned]<br/>files: results, scripts, audio"]
-        database["<b>Firestore</b><br/>[Firebase database, planned for M3]<br/>orders, series, claims, history"]
+        database["<b>Firestore</b><br/>[Firebase database, planned for M3]<br/>orders, profile, series, claims, history"]
         identity["<b>Service identity</b><br/>[Workload Identity, planned]<br/>access without a stored key"]
         budget["<b>Budget alert</b><br/>[planned]<br/>warns, does not stop"]
     end
@@ -158,7 +158,9 @@ flowchart TB
     actions -.->|"new version"| job
     job -.->|"reads the plan, saves every step"| bucket
     job -.->|"looks up earlier claims"| database
-    app -.->|"plays from"| bucket
+    app -.->|"saves the plan, plays from"| bucket
+    app -.->|"plan"| claude
+    app -.->|"proves who it is"| identity
     app -.->|"orders, series, history"| database
     job -.->|"proves who it is"| identity
     job -.->|"steps of an episode"| claude
@@ -204,7 +206,7 @@ flowchart TB
 | --- | --- | --- |
 | Program | started in the terminal | the same program as a Cloud Run job |
 | Files such as results and audio | folder `private/` | private bucket |
-| Orders, series, claims, listening history | orders in `private/`, the rest does not exist yet | Firestore from M3, until then orders in the bucket |
+| Orders, profile, series, claims, listening history | orders and profile in `private/`, claims in the dossier of each episode, the rest does not exist yet | Firestore from M3, until then orders, profile and dossiers in the bucket |
 | Access to Claude | browser sign-in with `ant` | Workload Identity Federation |
 | Approving the plan | question in the terminal | before the job starts, which then runs through without asking |
 | New version | `git pull` by hand | after every merge |
@@ -426,7 +428,7 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0003](decisions/0003-claude-api-with-fixed-steps.md) Claude API with fixed steps | The choice stands. Order of steps: [0016](decisions/0016-work-like-an-editorial-team.md). Its $0.40 per episode was too low, see [costs](costs.md) |
 | [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
 | [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 proposes Belgium |
-| [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 proposes to keep them as files until M3 |
+| [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 proposes to keep them as files until M3. The profile is not mentioned there, 0022 proposes to add it, apart from general knowledge |
 | [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
 
 **Not decided yet, on purpose**

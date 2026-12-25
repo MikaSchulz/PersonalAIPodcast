@@ -25,8 +25,8 @@
 
 1. Episodes run as a Cloud Run job in an own Google Cloud project in `europe-west1`. Bucket and database are in the same region. This is in the EU, as [0009](0009-guardrails-for-stored-data.md) asks.
 2. Changes to prompts or code are tried out on the owner's computer first. When they work and are merged, Google Cloud gets the same program. Real episodes are produced there, not on the computer.
-3. **Everything is settled before the job starts.** The listener fills in the order, gets the plan, changes it and approves it. Only then does the job start. It researches, writes and later voices the episode without asking or waiting. Episodes in a confirmed rhythm ([0011](0011-free-wish-fixed-order.md), from M5) do not ask for each plan.
-4. **Two kinds of storage, each for what it does well.** Firestore, the database of Google's Firebase, stays as decided in [0015](0015-firestore-as-database.md).
+3. **Everything is settled before the job starts.** The listener fills in the order, gets the plan, changes it and approves it. Only then does the production start. It researches, writes and later voices the episode without asking or waiting. Episodes in a confirmed rhythm ([0011](0011-free-wish-fixed-order.md), from M5) do not ask for each plan. Until the app exists, a short separate run makes the plan.
+4. **Two kinds of storage, each for what it does well.** Firestore, the database of Google's Firebase, stays as decided in [0015](0015-firestore-as-database.md). New is the profile: it moves there too, apart from general knowledge and fully deletable, as [0009](0009-guardrails-for-stored-data.md) asks.
 
 | | Private bucket ([0006](0006-episodes-in-a-private-bucket.md)) | Firestore |
 | --- | --- | --- |
