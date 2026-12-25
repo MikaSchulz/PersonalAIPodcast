@@ -3,7 +3,7 @@ status: proposed
 date: 2026-12-25
 ---
 
-# 0031: Voice every line on its own and join the episode ourselves
+# 0031: Voice dialogues line by line and join the episode ourselves
 
 ## Context
 
@@ -27,24 +27,24 @@ M2 turns the finished script into an episode to listen to. The script is a list 
 
 ## Decision
 
-1. **Voices:** `a` is Achernar, `b` is Charon, both Chirp 3 HD, set in `config.yaml`. A monologue uses only `a`, and its lines are voiced together per section, because one speaker sounds better in one flow.
-2. **Every piece is saved as soon as it is there**, uncompressed, under a name made from its text, voice and settings. After an interruption, only missing pieces are voiced. If one line changes, only that line is voiced again.
-3. **The program sets the gaps**, not the voice. It cuts the silence around each line and adds its own. Starting values, to be tuned by ear:
+1. **Voices:** `a` is Achernar, `b` is Charon, both Chirp 3 HD, set in `config.yaml`. The text is voiced in pieces. In a dialogue, a piece is one line. A monologue uses only `a`, and a piece is one whole section, because one speaker sounds better in one flow. A section is split where it has a `pause`.
+2. **Every piece is saved as soon as it is there**, uncompressed, under a name made from its text, voice and settings. After an interruption, only missing pieces are voiced. If the text changes, only the pieces concerned are voiced again.
+3. **The program sets the gaps**, not the voice. It cuts the silence around each piece and adds its own. Starting values, to be tuned by ear:
 
    | Where | Gap |
    | --- | --- |
-   | before a short reaction, under 60 characters | 0.2 seconds |
-   | before any other line | 0.35 seconds |
+   | dialogue: before a short reaction, under 60 characters | 0.2 seconds |
+   | dialogue: before any other line | 0.35 seconds |
    | between sections | 0.9 seconds |
    | `pause`, time to think before the answer | 4 seconds |
 
 4. **Loudness:** both hosts are brought to the same level, each with one fixed value for the whole episode, then the episode as a whole to a usual podcast level. The result is one MP3 in mono at 64 kbps, about 7 MB for 15 minutes.
-5. **A timeline is saved with the audio:** when each section and each line starts. Key points in the description can link to their moment, and in M4 a marked moment leads back to its line and its claims.
+5. **A timeline is saved with the audio:** when each piece starts, so every line of a dialogue and every section of a monologue. Key points in the description can link to their moment. In M4, a marked moment leads back to its section, and with it to the claims, which the script names per section anyway.
 6. **What is spoken may differ from what is written.** A short list in the settings says how to speak what the voice gets wrong, for example names and abbreviations. The script stays unchanged. The list only gets entries for mistakes that were heard.
 7. **The voice is a step of its own after the final script**, started with its own command. In M2, the script can be read first. In the cloud it follows without asking, as [0022](0022-episodes-as-cloud-run-jobs.md) says.
-8. **One small interface:** a voice gets a series of lines with speakers and returns audio with start times. Chirp works line by line behind it, another voice may take a whole section at once. Only Chirp is built now. A second one follows when it is really needed.
+8. **One small interface:** a voice gets a series of lines with speakers and returns pieces of audio, each with the lines it covers. A voice that takes a whole section at once, such as Gemini, gives larger pieces, so the timeline is only exact to the section. Only Chirp is built now. A second one follows when it is really needed.
 9. **Sign-in and place:** the owner's Google sign-in on the computer, the job's own identity in the cloud, no stored key. Requests go to Google's [EU address](https://docs.cloud.google.com/text-to-speech/docs/endpoints). Google says it [does not log text or audio](https://docs.cloud.google.com/text-to-speech/docs/data-logging) of this service.
-10. **A stop before it costs anything:** the program adds up the characters voiced this month and stops before 900,000. Google charges from 1,000,000. Repeated tries count too.
+10. **A stop before it costs anything:** the program adds up the characters voiced this month and stops before 900,000. Google charges from 1,000,000. Repeated tries count too. The count is kept next to the episodes. Computer and cloud each see only their own, so once episodes run in the cloud, the 900,000 are divided between them in the settings.
 
 **The ear decides first.** Before this is built, the owner listens to about two minutes of a real script made this way ([#15](https://github.com/MikaSchulz/PersonalAIPodcast/issues/15)). If it sounds too stiff, the same passage is voiced with Gemini, for about 5 cents, and we decide again.
 
