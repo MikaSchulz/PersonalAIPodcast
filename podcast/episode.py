@@ -173,8 +173,9 @@ def _write(
             print("Something was marked, but repairing and checking it would no longer fit below the cost limit.")
             return {"script": edited["script"], "changed": []}
         # Habits of speech are not worth a repair alone. They are mended in sections that are repaired anyway.
-        concerned = {entry["section"] for entry in edited["marks"] + edited["advice"]}
-        whole = 0 in concerned or script.length_is_off(edited["script"])
+        advised = {entry["section"] for entry in edited["advice"]}
+        concerned = advised | {mark["section"] for mark in edited["marks"]} - {final_edit.KEY_POINTS}
+        whole = final_edit.KEY_POINTS in advised or script.length_is_off(edited["script"])
         marked += script.habits(edited["script"], None if whole else concerned)
         board = storyboard.listing(results["storyboard"])
         print(f"Repairing {len(marked)} marked passage(s) ...")

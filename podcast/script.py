@@ -106,7 +106,10 @@ def findings(script: dict) -> list[str]:
 # The writer is not told them beforehand: a list of bans tends to bring in what it bans.
 HABITS = {
     "start by agreeing, such as Genau or Stimmt. Delete the agreement where the line works without it": (
-        re.compile(r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!]", re.IGNORECASE),
+        re.compile(
+            r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!](?!\s*(aber|nur|doch)\b)",
+            re.IGNORECASE,
+        ),
         1 / 15,
     ),
     "start with Also and sum up what was just said. Delete what only repeats": (re.compile(r"^also\b", re.I), 1 / 25),

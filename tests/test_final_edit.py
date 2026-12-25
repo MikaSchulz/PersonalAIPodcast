@@ -139,7 +139,7 @@ def test_criteria_are_reported_and_lead_to_no_repair(given):
     first, _ = edit(given, written(given), edited(not_met=["examples"]))
     final = final_edit.finish(first, given)
     assert final_edit.marked(first) == [] and final["quality"]["examples"] is False and final["quality"]["tact"]
-    assert "the check did not see: concrete examples or scenes for the key points" in final["gaps"]
+    assert "the check did not see: key points made concrete at the level of the listener" in final["gaps"]
     assert "10 of 11 quality criteria seen as met" in final_edit.describe(final)
 
 
@@ -286,3 +286,12 @@ def test_a_figure_from_the_claims_may_be_explained_as_background(given):
     draft = written(given, f"Das heißt {figure}, nicht mehr.", "Aha")
     first, _ = edit(given, draft, edited(compared("1.1"), compared("3.1"), background=["2.1"]))
     assert first["marks"] == []
+
+
+def test_a_line_nobody_sorted_is_named_even_if_it_was_joined_with_another_after_a_cut(given):
+    draft = written(given, "Erste Zeile.", "Es kostet 5.300 Euro.", "Dritte Zeile mit 1999.")
+    answer = edited(compared("1.1"), compared("3.1"), WRONG | {"line": "2.2"}, plain=["k2", "1.2", "3.3"])
+    first, _ = edit(given, draft, answer)
+    final = final_edit.finish(first, given)
+    assert texts(final) == ["Erste Zeile. Dritte Zeile mit 1999."]
+    assert any("Dritte Zeile mit 1999." in gap for gap in final["gaps"])

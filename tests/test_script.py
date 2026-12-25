@@ -244,3 +244,8 @@ def test_a_program_counts_habits_of_speech_but_one_of_each_is_fine():
     assert "start with Also" in found[1] and found[1].endswith(": 2.3, 2.4")
     assert script.habits(write(tics), {1, 3}) == []
     assert script.habits(write(scripted())) == []
+
+
+def test_an_objection_that_starts_with_ja_is_no_agreement():
+    pattern = next(iter(script.HABITS.values()))[0]
+    assert pattern.search("Ja. Das stimmt.") and not pattern.search("Ja, aber wer bezahlt das?")

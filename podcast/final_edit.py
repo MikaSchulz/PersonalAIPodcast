@@ -17,7 +17,7 @@ from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_
 CRITERIA = {
     "open_question": "an open question at the start, answered later",
     "key_points": "key points that stand out",
-    "examples": "concrete examples or scenes for the key points",
+    "examples": "key points made concrete at the level of the listener",
     "listener_questions": "likely questions of the listener, one of them critical, answered",
     "return": "the most important key point returns in a new way",
     "closing_question": "a closing question with a pause and an answer",
@@ -123,7 +123,7 @@ def finish(
     sections = [
         section
         | {
-            "lines": _cut(section["lines"], number, left),
+            "lines": _cut(section["lines"], number, left, checked["format"] == "dialogue"),
             "key_points": [point for point in section["key_points"] if point in kept],
         }
         for number, section in enumerate(checked["sections"], 1)
@@ -142,7 +142,7 @@ def finish(
     result = script.with_sections(checked | {"key_points": points}, sections, dossier)
 
     gaps = [f"the check did not see: {CRITERIA[name]}" for name in CRITERIA if name not in edited["quality"]]
-    still = _texts(result)
+    still = _texts(checked) - set(left)  # before lines of the same host were joined
     unsorted = [line for line in edited.get("unsorted", []) if (line["section"], line["text"]) in still]
     if unsorted:
         places = "; ".join(f"section {line['section']}: {line['text'][:60]}" for line in unsorted)
@@ -271,9 +271,9 @@ def _examine(
     }
 
 
-def _cut(lines: list[dict], number: int, left: dict) -> list[dict]:
+def _cut(lines: list[dict], number: int, left: dict, dialogue: bool) -> list[dict]:
     kept = [line for line in lines if (number, line["text"]) not in left]
-    return _joined(kept) if len(kept) < len(lines) else kept
+    return _joined(kept) if dialogue and len(kept) < len(lines) else kept
 
 
 def _own_figure(text: str, figures_in_claims: set[str]) -> bool:

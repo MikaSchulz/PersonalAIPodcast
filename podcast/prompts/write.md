@@ -25,7 +25,7 @@ This shows the tone, in a dialogue for a listener who follows the news. The topi
 
 > a: Die Brücke ist seit Montag gesperrt. Nicht wegen eines Unfalls, sondern wegen einer Messung: Ein Träger hat sich um 4 Millimeter gesenkt.
 > b: 4 Millimeter klingen nach wenig. Entscheidend ist vermutlich, dass er sich überhaupt bewegt.
-> a: Genau das sagt der Prüfbericht. Die Brücke gilt nicht als beschädigt, aber niemand will im Moment zusichern, dass sie es bleibt.
+> a: So steht es im Prüfbericht. Die Brücke gilt nicht als beschädigt, aber niemand will im Moment zusichern, dass sie es bleibt.
 > b: Dann ist die Sperrung eine Vorsichtsmaßnahme. Die Frage ist, wer sie bezahlt. 30.000 Fahrzeuge am Tag müssen jetzt durch die Innenstadt.
 > a: Und das mindestens bis März, sagt die Stadt. So lange dauert die Prüfung.
 > b: Die Anwohner werfen ihr vor, sie habe zu spät hingeschaut. Ich finde, der Vorwurf liegt nahe.
