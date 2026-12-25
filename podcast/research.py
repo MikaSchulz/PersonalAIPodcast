@@ -12,7 +12,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from podcast import optout
-from podcast.ai import AnswerError, Claude, ServerTool, SiteRefused
+from podcast.ai import AI, AnswerError, ReadPage, SiteRefused, WebSearch
 from podcast.material import SOURCE, add_claim
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
@@ -21,28 +21,7 @@ MAX_TEXT = 200  # characters per title or note in the list to choose from
 SPARE_PAGES = 10  # chosen in addition to those we read, because some cannot be used
 MAX_CLAIMS_PER_PAGE = 10
 
-# The basic versions of both tools. The newer ones run extra code at Anthropic to filter results.
-# Nobody knows the length of search results in advance, so 10,000 tokens is a generous guess.
-SEARCH_TOKENS = 10_000
 PAGE_TOKENS = 12_000
-
-
-def _search_without(domains: list[str]) -> ServerTool:
-    definition = {"type": "web_search_20250305", "name": "web_search"}
-    if domains:
-        definition["blocked_domains"] = domains
-    return ServerTool(definition, max_uses=1, max_tokens_per_use=SEARCH_TOKENS, is_search=True)
-
-
-def _fetch_only(url: str) -> ServerTool:
-    definition = {
-        "type": "web_fetch_20250910",
-        "name": "web_fetch",
-        "max_content_tokens": PAGE_TOKENS,
-        "allowed_domains": [urlsplit(url).hostname],
-    }
-    return ServerTool(definition, max_uses=1, max_tokens_per_use=PAGE_TOKENS)
-
 
 SEARCH_SCHEMA = object_of(results=list_of(object_of(url=TEXT, note=TEXT)))
 CHOOSE_SCHEMA = object_of(pages=list_of(object_of(number={"type": "integer"}, angle=TEXT)), missing=list_of(TEXT))
@@ -59,7 +38,7 @@ READ_SCHEMA = object_of(
 def search(
     order: dict,
     searches: list[dict],
-    claude: Claude,
+    claude: AI,
     model: str,
     check_site: Callable[[str], optout.Result],
     check_first: list[str],
@@ -99,7 +78,7 @@ def search(
     }
 
 
-def choose(order: dict, hits: dict, claude: Claude, model: str, today: date, max_read: int) -> dict:
+def choose(order: dict, hits: dict, claude: AI, model: str, today: date, max_read: int) -> dict:
     """Returns candidates for reading, most important first."""
     pages, chosen, missing, limit = hits["pages"], {}, hits["angles"], max_read + SPARE_PAGES
     if pages:
@@ -132,7 +111,7 @@ def read(
     order: dict,
     links: dict,
     dossier: dict,
-    claude: Claude,
+    claude: AI,
     model: str,
     today: date,
     check: Callable[[str], optout.Result],
@@ -193,10 +172,10 @@ def looked_at(dossier: dict) -> set[str]:
     return {page["url"] for page in dossier["sources"] + dossier["skipped"]}
 
 
-def _run_search(order: dict, terms: str, claude: Claude, model: str, excluded: list[str]) -> list[dict]:
+def _run_search(order: dict, terms: str, claude: AI, model: str, excluded: list[str]) -> list[dict]:
     prompt = f"{wish(order)}\n\n<search_terms>{terms}</search_terms>"
     system = system_prompt("search", max_results=MAX_RESULTS)
-    answer = claude.ask("search", model, system, prompt, 3_000, (_search_without(excluded),), schema=SEARCH_SCHEMA)
+    answer = claude.ask("search", model, system, prompt, 3_000, (WebSearch(tuple(excluded)),), schema=SEARCH_SCHEMA)
     if not answer.found:
         raise AnswerError(", ".join(answer.search_errors) or "no results")
     # Title and date come from the search itself. Addresses that it did not return may be made up.
@@ -221,11 +200,11 @@ def _may_read_all(urls: list[str], check_site: Callable[[str], optout.Result]) -
         return list(pool.map(lambda url: check_site(url).status == optout.ALLOWED, urls))
 
 
-def _read_page(order: dict, url: str, claude: Claude, model: str) -> dict:
+def _read_page(order: dict, url: str, claude: AI, model: str) -> dict:
     prompt = f"{wish(order)}\n\n<address>{url}</address>"
     system = system_prompt("read", max_claims=MAX_CLAIMS_PER_PAGE)
     try:
-        answer = claude.ask("read", model, system, prompt, 4_000, (_fetch_only(url),), schema=READ_SCHEMA)
+        answer = claude.ask("read", model, system, prompt, 4_000, (ReadPage(url, PAGE_TOKENS),), schema=READ_SCHEMA)
     except SiteRefused as exc:
         return _skip(optout.OPTED_OUT, str(exc))
     except AnswerError as exc:  # one bad page must not stop the others

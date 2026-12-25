@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import date
 
 from podcast import material, planning
-from podcast.ai import AnswerError, Claude
+from podcast.ai import AI, AnswerError
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
 FIRST, SECOND, PAUSE = "a", "b", "pause"
@@ -38,7 +38,7 @@ SCRIPT_SCHEMA = object_of(
 CHANGE_SCHEMA = object_of(sections=list_of(object_of(number={"type": "integer"}, **SECTION)))
 
 
-def write(order: dict, dossier: dict, claude: Claude, model: str, today: date, chars_per_minute: int) -> dict:
+def write(order: dict, dossier: dict, claude: AI, model: str, today: date, chars_per_minute: int) -> dict:
     """Returns the script. `order` must include what the profile says about the listener."""
     target = round(order["length_minutes"] * chars_per_minute)
     system = _instructions(order, target)
@@ -65,7 +65,7 @@ def length_is_off(script: dict) -> bool:
     return abs(script["characters"] - script["target_characters"]) > TOLERANCE * script["target_characters"]
 
 
-def fit_length(order: dict, dossier: dict, script: dict, claude: Claude, model: str, today: date) -> dict:
+def fit_length(order: dict, dossier: dict, script: dict, claude: AI, model: str, today: date) -> dict:
     """Returns the script with some sections rewritten to come closer to the wanted length."""
     target, current = script["target_characters"], script["characters"]
     listed = "\n\n".join(

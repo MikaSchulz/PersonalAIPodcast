@@ -66,3 +66,14 @@ On 25 December 2026 with Claude Code 2.1.358 against a stand-in for the API on t
 - **Not tested yet:** a real call on the plan, and what `claude auth status` reports for it on a Mac. That is the first step on the owner's computer. If the sign-in does not work with these settings, we decide again.
 - An update of Claude Code can change its behaviour. The program records the version it used.
 - We decide again if Anthropic changes how `claude -p` counts, or if Claude Code can block sites reliably.
+
+## Added while building it, on 25 December 2026
+
+The decision above stays as it was accepted. This is what building and the first real call showed:
+
+| Question | Result |
+| --- | --- |
+| Does a real call on the plan work with these settings? | Yes. One small call on the owner's Mac with Claude Code 2.1.358 gave JSON in the wanted form. `claude auth status` reports `claude.ai` as sign-in and no API key. Longer answers and a reached limit have not been tried |
+| Can text from the web bring in files from the computer? | **Yes, against point 6.** `@~/file.txt` in the text added that file, even without tools and with `--safe-mode`. `CLAUDE_CODE_DISABLE_ATTACHMENTS=1` stops it, so the program always sets it |
+| Does anything personal still get in? | **Yes, one exception to point 6.** Claude Code adds the email address of the signed-in account to every call, with the note to keep it private. We found no documented way to switch it off. It goes to Anthropic, which knows it from the account. It is not saved with the episode, unless the model repeated it in an answer |
+| What does an answer cost that broke off? | Unknown, so it counts with the highest possible cost |

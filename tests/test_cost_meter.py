@@ -106,3 +106,22 @@ def test_report_compares_measured_and_estimated_cost(store, episode_id):
     assert rows["revise"] == ["0", "0", "0", "0", "-", "$0.066"]
     assert rows["Total"] == ["$0.122", "$0.196"]
     assert "1 interrupted call(s)" in text
+
+
+def test_calls_on_a_plan_count_for_the_limit_and_are_shown_apart(store, episode_id):
+    meter = CostMeter(store, episode_id, limit_usd=0.25)
+    meter.reserve("search", SONNET, TEN_CENTS)
+    meter.reserve("write", SONNET, TEN_CENTS, plan="Claude Code 1")
+    assert (meter.spent, meter.on_plan) == (pytest.approx(0.20), pytest.approx(0.10))
+    with pytest.raises(LimitReached):
+        meter.reserve("revise", SONNET, TEN_CENTS, plan="Claude Code 1")
+
+    lines = costs.report(store.load(episode_id, "usage")["calls"], {}).splitlines()
+
+    assert [line.split("  ")[0] for line in lines[-3:-1]] == ["Covered by the Claude plan", "Paid with API credit"]
+    assert [line.split()[-1] for line in lines[-3:-1]] == ["$0.100", "$0.100"]
+
+
+def test_report_without_a_plan_does_not_mention_it(store, episode_id):
+    CostMeter(store, episode_id, limit_usd=1).reserve("write", SONNET, TEN_CENTS)
+    assert "plan" not in costs.report(store.load(episode_id, "usage")["calls"], {})

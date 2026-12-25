@@ -1,4 +1,5 @@
 import json
+from urllib.parse import urlsplit
 
 import pytest
 from fakes import TODAY, FakeClaude, allow, dossier, found, note, order
@@ -95,11 +96,11 @@ def test_sites_that_exclude_us_are_left_out_of_the_search():
         return optout.Result(status.get(url, optout.ALLOWED), url)
 
     result = search(claude, check=check_site, check_first=["no.org", "yes.org", "unclear.org"])
-    assert claude.calls[0][4][0].definition["blocked_domains"] == ["no.org", "unclear.org"]
+    assert claude.calls[0][4][0].without == ("no.org", "unclear.org")
     assert result["excluded_sites"] == ["no.org", "unclear.org"]
 
     search(claude, check=check_site, check_first=["yes.org"])
-    assert "blocked_domains" not in claude.calls[-1][4][0].definition
+    assert claude.calls[-1][4][0].without == ()
 
 
 def test_a_refused_search_names_the_reason():
@@ -251,7 +252,7 @@ def test_only_the_checked_page_counts():
     result = read(claude)
 
     assert [page["url"] for page in result["skipped"]] == ["https://s0.org/a"]
-    assert [call[4][0].definition["allowed_domains"] for call in claude.calls][:2] == [["s0.org"], ["s1.org"]]
+    assert [urlsplit(call[4][0].url).hostname for call in claude.calls][:2] == ["s0.org", "s1.org"]
 
 
 def test_link_leads_to_where_the_page_really_is():

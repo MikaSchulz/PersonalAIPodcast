@@ -154,15 +154,25 @@ class CostMeter:
     def spent(self) -> float:
         return sum(call["cost_usd"] for call in self._calls)
 
-    def reserve(self, step: str, model: str, highest: Usage) -> int:
-        """Records a call that is about to start and returns its number, or raises LimitReached."""
+    @property
+    def on_plan(self) -> float:
+        """The part of `spent` that a Claude plan covers, so it was not paid."""
+        return sum(call["cost_usd"] for call in self._calls if "plan" in call)
+
+    def reserve(self, step: str, model: str, highest: Usage, plan: str = "") -> int:
+        """Records a call that is about to start and returns its number, or raises LimitReached.
+
+        `plan` names the program that makes the call on a Claude plan. Such a call counts with what it
+        would cost on the API, so that a test stops at about the same point as a real run.
+        """
         highest_cost = cost(model, highest)
         if self.spent + highest_cost > self._limit:
             raise LimitReached(
                 f"Stopped before step '{step}': ${self.spent:.2f} spent, the next call could cost up to "
                 f"${highest_cost:.2f}, the limit is ${self._limit:.2f}."
             )
-        self._calls.append({"step": step, "model": model, "status": "unknown", "cost_usd": highest_cost})
+        call = {"step": step, "model": model, "status": "unknown", "cost_usd": highest_cost}
+        self._calls.append(call | ({"plan": plan} if plan else {}))
         self._save()
         return len(self._calls) - 1
 
@@ -199,6 +209,10 @@ def report(calls: list[dict], estimated: dict[str, float]) -> str:
         rows.append(f"{step:<15}{len(own):>6}{read:>10,}{written:>10,}{searches:>10}{measured:>11}{expected:>11}")
     total, expected = sum(call["cost_usd"] for call in calls), sum(estimated.values())
     rows.append(f"{'Total':<51}{f'${total:.3f}':>11}{f'${expected:.3f}':>11}")
+    on_plan = sum(call["cost_usd"] for call in calls if "plan" in call)
+    if on_plan:
+        rows.append(f"{'Covered by the Claude plan':<51}{f'${on_plan:.3f}':>11}")
+        rows.append(f"{'Paid with API credit':<51}{f'${total - on_plan:.3f}':>11}")
     unknown = sum(call["status"] == "unknown" for call in calls)
     if unknown:
         rows.append(f"{unknown} interrupted call(s) are counted with their highest possible cost.")
