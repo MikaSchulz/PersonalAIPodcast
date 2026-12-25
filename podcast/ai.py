@@ -62,6 +62,7 @@ class Answer:
     found: tuple[Found, ...] = ()
     fetched: tuple[str, ...] = ()  # addresses of pages that were really fetched
     fetch_errors: tuple[str, ...] = ()
+    search_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -217,4 +218,5 @@ def _answer(stop_reason: str, content: list, schema: dict | None) -> Answer:
         ),
         fetched=tuple(page.url for page in fetches if page.type == "web_fetch_result"),
         fetch_errors=tuple(page.error_code for page in fetches if page.type != "web_fetch_result"),
+        search_errors=tuple(pages.error_code for pages in searches if not isinstance(pages, list)),
     )

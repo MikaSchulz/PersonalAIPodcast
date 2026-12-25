@@ -34,4 +34,4 @@ For summarisers:
 - Al Jazeera is rated as state-controlled too. It was closed to us by its rules for bots already.
 - Radio Free Europe stays. The monitor rates its funder as state-controlled since 2025, but says that the broadcasters it funds need an assessment of their own.
 - The lists have to be looked after. New sites are added when a run finds them, and the ratings are checked again once a year.
-- The search gets a longer list of sites to leave out, up to 133 instead of about 80. The provider names no limit, only that a very long list can be refused. Whether this one is accepted shows in the next real run.
+- The search gets a longer list of sites to leave out, up to 137 instead of about 80. The provider names no limit, only that a very long list can be refused. Whether this one is accepted shows in the next real run. A refusal is named in the summary of the run as a failed search with its reason.

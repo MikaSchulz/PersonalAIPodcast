@@ -103,12 +103,14 @@ def test_open_questions_are_asked_again_and_replaced():
 def test_answered_questions_are_shown_so_that_they_are_not_asked_again():
     questions = [question("material", "So", ["c1"], text="Wie viel?"), question("open", text="Und jetzt?")]
     first = check(FakeClaude(check=checked(questions=questions)))["dossier"]
-    claude = FakeClaude(check=checked(questions=[question("open", earlier="q1")]))
+    again = [question("open", earlier="q1"), question("model", "Nein", earlier="q1")]
+    claude = FakeClaude(check=checked(questions=again))
     second = check(claude, first)["dossier"]
     still_open, answered = claude.calls[0][3].split("<answered_questions>")
     assert "- [q1] Wie viel? So" in answered and "Und jetzt?" not in answered
     assert "- [q2] Und jetzt?" in still_open and "Wie viel?" not in still_open
-    assert second["questions"] == first["questions"]  # and the answer is not lost
+    # The answer with a source is not lost, and nothing is noted for the other one.
+    assert (second["questions"], second["claims"]) == (first["questions"], first["claims"])
 
 
 def test_gaps_that_the_check_does_not_mention_are_kept():

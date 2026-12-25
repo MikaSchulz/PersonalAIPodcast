@@ -127,11 +127,11 @@ def check(order: dict, dossier: dict, claude: Claude, model: str, today: date, n
             based_on = FROM_MODEL  # says that it is in the material, but not where
         if not entry["answer"].strip():
             based_on = OPEN
+        earlier = questions.get(entry["earlier"].strip("[] "))
+        if earlier and earlier["based_on"] != OPEN and based_on != FROM_MATERIAL:
+            continue  # an answer that was already found is only replaced by one with a source
         if based_on == FROM_MODEL:
             known = [add_claim(claims, entry["answer"], "Nachfrage", "basic", origin=MODEL, sure=False)]
-        earlier = questions.get(entry["earlier"].strip("[] "))
-        if earlier and earlier["based_on"] != OPEN and based_on == OPEN:
-            continue  # an answer that was already found is not lost again
         number = earlier["id"] if earlier else f"q{len(questions) + 1}"
         questions[number] = {
             "id": number,

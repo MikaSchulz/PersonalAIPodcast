@@ -102,6 +102,11 @@ def test_sites_that_exclude_us_are_left_out_of_the_search():
     assert "blocked_domains" not in claude.calls[-1][4][0].definition
 
 
+def test_a_refused_search_names_the_reason():
+    hits = search(FakeClaude(search=Answer("x", {"results": []}, search_errors=("request_too_large",))))
+    assert hits["failed_searches"] == [{"terms": "one", "detail": "request_too_large"}]
+
+
 def test_one_failed_search_does_not_stop_the_others():
     def reply(prompt):
         return AnswerError("broken") if "bad" in prompt else found("https://found.org")

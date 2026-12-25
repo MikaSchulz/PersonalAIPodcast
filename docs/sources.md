@@ -67,8 +67,8 @@ See [decision 0027](decisions/0027-no-state-controlled-media-or-summarisers.md).
 | --- | --- | --- |
 | Russia | TASS, Rossiya Segodnya (RIA Novosti, Sputnik), RT, VGTRK, Zvezda, Rossiyskaya Gazeta, Channel One, New Eastern Outlook, Strategic Culture Foundation | [Russia](https://statemediamonitor.com/russia/) |
 | Belarus | BelTA, Belteleradio, Belarus Segodnya | [Belarus](https://statemediamonitor.com/belarus/) |
-| China | Xinhua, People's Daily (also publishes the Global Times), China Media Group (CCTV, CGTN), China Daily, China News Service | [China](https://statemediamonitor.com/china/) |
-| Iran | IRIB (Press TV), IRNA, Fars, ISNA, Tasnim | [Iran](https://statemediamonitor.com/iran/) |
+| China | Xinhua, People's Daily (also publishes the Global Times), China Media Group (CCTV, CGTN, CRI), China Daily, China News Service | [China](https://statemediamonitor.com/china/) |
+| Iran | IRIB (Press TV, Pars Today), IRNA, Fars, ISNA, Tasnim | [Iran](https://statemediamonitor.com/iran/) |
 | Turkey | TRT, Anadolu | [Turkey](https://statemediamonitor.com/turkey/) |
 | Qatar | Al Jazeera, Qatar News Agency | [Qatar](https://statemediamonitor.com/qatar/) |
 | Saudi Arabia | Saudi Press Agency, Al Arabiya, Arab News | [Saudi Arabia](https://statemediamonitor.com/saudi-arabia/) |
