@@ -1,0 +1,125 @@
+import json
+
+import pytest
+
+from podcast import optout, web
+from podcast.optout import OptOutCheck
+
+PAGE = "https://example.org/news/article"
+
+
+def site(files=None, headers=None, body="<html><head></head><body>Text</body></html>", content_type="text/html"):
+    """A pretend web server. Files that are not listed do not exist, and the article always does."""
+    files = files or {}
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        if url == PAGE and url not in files:
+            return web.Response(url, 200, {"content-type": content_type, **(headers or {})}, body.encode())
+        answer = files.get(url, files.get(url.removeprefix("https://example.org"), 404))
+        if isinstance(answer, Exception):
+            raise answer
+        if isinstance(answer, web.Response):
+            return answer
+        if isinstance(answer, int):
+            return web.Response(url, answer, {}, b"")
+        return web.Response(url, 200, {}, answer.encode())
+
+    fetch.asked = asked
+    return fetch
+
+
+def status(**options):
+    return OptOutCheck(site(**options)).check(PAGE).status
+
+
+def test_site_without_rules_may_be_read():
+    assert status() == optout.ALLOWED
+
+
+@pytest.mark.parametrize("bot", ["*", "ClaudeBot", "Claude-User", "Claude-SearchBot", "anthropic-ai"])
+def test_robots_rule_for_everyone_or_for_anthropic_excludes_us(bot):
+    assert status(files={"/robots.txt": f"User-agent: {bot}\nDisallow: /news/"}) == optout.OPTED_OUT
+
+
+@pytest.mark.parametrize("rules", ["User-agent: GPTBot\nDisallow: /", "User-agent: *\nDisallow: /shop/", ""])
+def test_robots_rule_for_others_does_not(rules):
+    assert status(files={"/robots.txt": rules}) == optout.ALLOWED
+
+
+@pytest.mark.parametrize("answer", [403, 429, 500, web.WebError("ConnectTimeout")])
+@pytest.mark.parametrize("path", ["/robots.txt", "/.well-known/tdmrep.json", PAGE])
+def test_failed_check_means_do_not_read(path, answer):
+    assert status(files={path: answer}) == optout.UNCLEAR
+
+
+def tdmrep(*rules):
+    return {"/.well-known/tdmrep.json": json.dumps([{"location": p, "tdm-reservation": v} for p, v in rules])}
+
+
+@pytest.mark.parametrize(
+    "rules, expected",
+    [
+        ([("/", 1)], optout.OPTED_OUT),
+        ([("/news/*", 1)], optout.OPTED_OUT),
+        ([("/*article$", 1)], optout.OPTED_OUT),
+        ([("/news$", 1)], optout.ALLOWED),
+        ([("/shop/", 1)], optout.ALLOWED),
+        ([("/news/", 0), ("/", 1)], optout.ALLOWED),  # the first match counts
+        ([("/", 7)], optout.ALLOWED),  # not a valid value, counts as not set
+    ],
+)
+def test_tdmrep_file(rules, expected):
+    assert status(files=tdmrep(*rules)) == expected
+
+
+@pytest.mark.parametrize("content", ["{", "[1]", '[{"location": "/"}]', "null"])
+def test_damaged_tdmrep_file_means_do_not_read(content):
+    assert status(files={"/.well-known/tdmrep.json": content}) == optout.UNCLEAR
+
+
+def test_web_page_instead_of_a_tdmrep_file_counts_as_missing():
+    assert status(files={"/.well-known/tdmrep.json": "\n<!doctype html><p>Not found"}) == optout.ALLOWED
+
+
+def meta(value):
+    return f'<html><head><META name="TDM-Reservation" content="{value}"></head><body></body></html>'
+
+
+def test_header_and_meta_tag():
+    assert status(headers={"tdm-reservation": "1"}) == optout.OPTED_OUT
+    assert status(body=meta(1)) == optout.OPTED_OUT
+
+
+def test_later_signal_wins_but_a_missing_one_changes_nothing():
+    assert status(files=tdmrep(("/", 1)), headers={"tdm-reservation": "0"}) == optout.ALLOWED
+    assert status(headers={"tdm-reservation": "0"}, body=meta(1)) == optout.OPTED_OUT
+    assert status(files=tdmrep(("/", 1)), body=meta("?")) == optout.OPTED_OUT
+
+
+def test_redirect_to_a_site_that_excludes_us():
+    moved = web.Response(PAGE, 301, {"location": "https://other.org/x"}, b"")
+    files = {PAGE: moved, "https://other.org/robots.txt": "User-agent: *\nDisallow: /"}
+
+    result = OptOutCheck(site(files)).check(PAGE)
+
+    assert (result.status, result.url) == (optout.OPTED_OUT, "https://other.org/x")
+
+
+def test_missing_page_and_other_files_are_unreadable():
+    assert status(files={PAGE: 404}) == optout.UNREADABLE
+    assert status(content_type="application/pdf") == optout.UNREADABLE
+
+
+def test_page_too_long_to_check():
+    page = web.Response(PAGE, 200, {"content-type": "text/html"}, b"<html><head><script>", complete=False)
+    assert status(files={PAGE: page}) == optout.UNCLEAR
+
+
+def test_excluded_page_is_not_even_opened_and_rules_are_fetched_once():
+    fetch = site({"/robots.txt": "User-agent: *\nDisallow: /"})
+    check = OptOutCheck(fetch)
+    check.check(PAGE)
+    check.check(PAGE + "2")
+    assert fetch.asked == ["https://example.org/robots.txt"]

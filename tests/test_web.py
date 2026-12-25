@@ -1,0 +1,71 @@
+import socket
+
+import pytest
+import requests
+
+from podcast import web
+from podcast.web import WebError
+
+
+def resolve_to(monkeypatch, *addresses):
+    found = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 443)) for address in addresses]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: found)
+
+
+class FakeReply:
+    def __init__(self, chunks, status=200, headers=None):
+        self.chunks, self.status_code, self.headers = chunks, status, headers or {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def iter_content(self, size):
+        yield from self.chunks
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "192.168.1.1", "10.0.0.5", "169.254.169.254", "::1"])
+def test_private_servers_are_never_contacted(monkeypatch, address):
+    resolve_to(monkeypatch, "93.184.216.34", address)
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: pytest.fail("contacted"))
+    with pytest.raises(WebError, match="not a public server"):
+        web.fetch("https://example.org/")
+
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://example.org", "https://", "http://[bad", "https://a:b"])
+def test_only_web_addresses_are_accepted(url):
+    with pytest.raises(WebError):
+        web.fetch(url)
+
+
+def test_long_files_are_cut_off(monkeypatch):
+    resolve_to(monkeypatch, "93.184.216.34")
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: FakeReply([b"x" * 600_000] * 9, headers={"TDM": "1"}))
+
+    response = web.fetch("https://example.org/")
+
+    assert (len(response.body), response.complete, response.headers) == (web.MAX_BYTES, False, {"tdm": "1"})
+
+
+def test_connection_problems_become_web_errors(monkeypatch):
+    resolve_to(monkeypatch, "93.184.216.34")
+
+    def fail(*args, **kwargs):
+        raise requests.ConnectTimeout()
+
+    monkeypatch.setattr(requests, "get", fail)
+    with pytest.raises(WebError, match="ConnectTimeout"):
+        web.fetch("https://example.org/")
+
+
+def test_redirects_are_followed_but_not_forever():
+    def fetch(url):
+        if url.endswith("/old"):
+            return web.Response(url, 301, {"location": "/new"}, b"")
+        return web.Response(url, 200, {}, b"ok")
+
+    assert web.fetch_following("https://example.org/old", fetch).url == "https://example.org/new"
+    with pytest.raises(WebError, match="too many"):
+        web.fetch_following("https://example.org", lambda url: web.Response(url, 302, {"location": url}, b""))

@@ -57,13 +57,14 @@ Sonnet finds the pages, because everything else builds on good sources. Haiku on
 | --- | --- | --- | --- | --- |
 | Find: 5 searches | Sonnet 5.6 | 40,000 | 2,000 | $0.150, of which $0.050 for searches |
 | Read: 15 pages | Haiku 5.5 | 15 × 8,000 | 15 × 1,500 | $0.023 |
+| Compare: find contradictions | Haiku 5.5 | 6,000 | 1,500 | $0.001 |
 | Write the script | Sonnet 5.6 | 15,000 | 10,000 | $0.130 |
 | Check quality | Sonnet 5.6 | 10,000 | 3,000 | $0.050 |
 | Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
 | Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
 | **Total** | | | | **about $0.51** |
 
-For other lengths, the program scales the last four steps with the length and leaves finding and reading unchanged. A 30-minute episode comes to about $0.85.
+For other lengths, the program scales the last four steps with the length and leaves the research unchanged. A 30-minute episode comes to about $0.85.
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
@@ -75,7 +76,7 @@ The limit is $1.00 per episode, set in `config.yaml`.
 2. If that could break the limit, the call is not made and the run stops. Finished steps are kept, and a later run continues after them.
 3. After the call, the highest cost is replaced by the measured one. If the connection breaks off, the highest cost stays, because the call may have been charged. Requests that Claude refuses cost nothing.
 
-**One gap remains:** nobody knows in advance how long the results of a web search are. The program assumes a generous maximum. The second barrier is the prepaid credit without auto-reload.
+**One gap remains:** nobody knows in advance how long the results of a web search are. The program assumes 10,000 tokens per search, which should be generous. The second barrier is the prepaid credit without auto-reload.
 
 `python3 main.py costs <episode>` compares measured and estimated cost per step.
 

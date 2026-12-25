@@ -17,7 +17,9 @@ Three ways to run this:
    python3 main.py --script-file output/script.txt  # TTS + upload only
 
 Episodes on request (being built, see docs/plan.md):
-   python3 main.py episode private/order.yaml
+   python3 main.py episode private/order.yaml     # start one
+   python3 main.py continue <episode>             # go on after an interruption
+   python3 main.py costs <episode>                # what it has cost
 
 See README.md before wiring either mode up to cron / a workflow.
 """
@@ -71,6 +73,8 @@ def parse_args() -> argparse.Namespace:
     episode_parser = commands.add_parser("episode", help="Start one episode from an order file")
     episode_parser.add_argument("order", help="Path to the order, see examples/order.yaml")
     episode_parser.add_argument("--yes", action="store_true", help="Start without asking")
+    continue_parser = commands.add_parser("continue", help="Go on with an episode after its last finished step")
+    continue_parser.add_argument("episode", help="Name of the episode's folder")
     costs_parser = commands.add_parser("costs", help="Show what an episode has cost, compared with the estimate")
     costs_parser.add_argument("episode", help="Name of the episode's folder")
     args = parser.parse_args()
@@ -169,6 +173,8 @@ def main() -> int:
     config = load_config(args.config)
     if args.command == "episode":
         return episode.run(args.order, config, assume_yes=args.yes)
+    if args.command == "continue":
+        return episode.resume(args.episode, config)
     if args.command == "costs":
         return episode.show_costs(args.episode, config)
     config = apply_overrides(config, args)

@@ -14,7 +14,9 @@ cp examples/order.yaml examples/profile.yaml private/
 python3 main.py episode private/order.yaml
 ```
 
-The program shows the order with its estimated cost and asks before it starts. So far it only saves the order. `python3 main.py costs <episode>` will show what an episode has cost. Everything in `private/` stays on your computer.
+The program shows the order with its estimated cost and asks before it starts. So far it does the research and saves a dossier: claims in our own words with links to their sources. Writing the script comes next. Pages that opt out of automated use are skipped and counted. Nothing of this has been tried with the real Claude API yet.
+
+If a run stops, `python3 main.py continue <episode>` goes on after the last finished step. `python3 main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
 ## Zwei Betriebsarten
 

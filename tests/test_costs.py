@@ -15,6 +15,7 @@ def test_estimate_matches_the_documented_calculation():
     assert {step: round(cost, 3) for step, cost in result.items()} == {
         "find": 0.150,
         "read": 0.023,
+        "compare": 0.001,
         "write": 0.130,
         "check_quality": 0.050,
         "revise": 0.066,
