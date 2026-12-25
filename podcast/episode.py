@@ -59,7 +59,8 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
         print(f"No episode '{episode_id}' in {store.root}.")
         return 2
     draft = store.load(episode_id, "draft")
-    if (draft and "headlines" not in draft) or (not draft and store.load(episode_id, "links")):
+    searched = store.load(episode_id, "hits") or store.load(episode_id, "links")
+    if (draft and "headlines" not in draft) or (not draft and searched):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
     return _produce(store, episode_id, settings, assume_yes)

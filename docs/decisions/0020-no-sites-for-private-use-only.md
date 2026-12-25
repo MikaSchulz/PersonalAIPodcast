@@ -5,7 +5,7 @@
 
 ## Context
 
-Some sites let our program in by their rules for bots and say nothing about AI, but their terms allow private use only and forbid copying or changing without consent. Whether claims in our own words count as that is unclear. Among them are important German news sites: ZDFheute, Deutschlandfunk and Euronews.
+Some sites let our program in by their rules for bots and say nothing about AI, but their terms allow private use only and forbid copying or changing without consent. Whether claims in our own words count as that is unclear. Among them are important German news sites: ZDFheute, Deutschlandfunk and Euronews. PBS likewise forbids reproduction without consent.
 
 ## Options
 
@@ -19,4 +19,4 @@ These sites are listed under `never_use`, so neither the feeds nor the web searc
 
 ## Consequences
 
-There is less daily news in German. This is not legal advice.
+There is less daily news in German. Sites that only exclude commercial use stay possible, because the podcast is not commercial. This is not legal advice.

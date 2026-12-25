@@ -364,7 +364,7 @@ def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert "No episode 'missing'" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("name", ["links", "draft"])
+@pytest.mark.parametrize("name", ["hits", "links", "draft"])
 def test_episode_from_an_older_version_is_not_continued(tmp_path, monkeypatch, capsys, name):
     folder = tmp_path / "private/episodes/old"
     folder.mkdir(parents=True)

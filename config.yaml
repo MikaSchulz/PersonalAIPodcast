@@ -98,6 +98,7 @@ episode:
     - deutschlandfunkkultur.de
     - deutschlandfunknova.de
     - euronews.com
+    - pbs.org
     - zdf.de
     - zdfheute.de
   # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
@@ -149,7 +150,6 @@ episode:
       - https://uebermedien.de/feed/
       - https://www.bundestag.de/static/appdata/includes/rss/aktuellethemen.rss
     world:  # English
-      - https://www.pbs.org/newshour/feeds/rss/headlines
       - https://www.propublica.org/feeds/propublica/main
       - https://www.rferl.org/api/
       - https://globalvoices.org/feed/

@@ -52,6 +52,16 @@ def test_an_article_in_own_and_open_feeds_is_listed_once():
     assert [entry["from"] for entry in plan["headlines"]] == ["feed", "feed"]
 
 
+def test_own_and_open_feeds_with_different_entries_are_both_offered():
+    def fetch(url):
+        body = RSS.replace(b"feed.example.org", b"open.example.org") if "open" in url else RSS
+        return web.Response(url, 200, {}, body)
+
+    own, others = order(feeds=[FEED]), ["https://open.example.org/rss"]
+    plan = planning.draft(own, others, FakeClaude(plan=planned()), "planner", TODAY, lambda url: True, fetch)
+    assert [entry["from"] for entry in plan["headlines"]] == ["feed", "feed", "open", "open"]
+
+
 def test_a_feed_that_is_both_own_and_open_is_the_listeners_and_listed_once():
     plan = draft(FakeClaude(plan=planned()), feeds=[FEED], open_feeds=[FEED])
     assert [entry["from"] for entry in plan["headlines"]] == ["feed", "feed"]

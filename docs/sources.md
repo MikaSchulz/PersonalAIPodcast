@@ -18,13 +18,13 @@ Checked on 25 December 2026 from the owner's computer: 110 sites by a script, an
 | --- | --- |
 | **Free licence** | globalvoices.org ([CC BY 3.0](https://globalvoices.org/about/global-voices-attribution-policy/)), eff.org (CC BY 4.0), opendemocracy.net ([mostly Creative Commons](https://www.opendemocracy.net/en/syndication/), stated per article) |
 | **Licence without changes or commercial use** | propublica.org (CC BY-NC-ND 3.0), carbonbrief.org (CC BY-NC-ND 4.0). We take facts, not texts |
-| **Not commercial** | pbs.org ([terms](https://www.pbs.org/about/about-pbs/terms-of-use/)), taz.de (reserves commercial text and data mining) |
+| **Not commercial** | taz.de (reserves commercial text and data mining) |
 | **Excerpts allowed with the source named** | notesfrompoland.com ([terms](https://notesfrompoland.com/terms-of-use/)) |
 | **Forbids training AI, which we do not do** | rferl.org |
 | **Legal pages searched, no clause found** | correctiv.org, kurier.at, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com |
 | **Public bodies and associations, keyword search only** | bundestag.de, destatis.de, bundesbank.de, ecb.europa.eu, nasa.gov, wid.cert-bund.de, ccc.de |
 
-**Left out because they allow private use only** ([decision 0020](decisions/0020-no-sites-for-private-use-only.md)): zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de, deutschlandfunkkultur.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)) and euronews.com ([terms](https://www.euronews.com/terms-and-conditions)). Their rules for bots let us in, and their terms allow private use and say nothing about AI. But they forbid copying, changing and storing without consent, and it is unclear whether claims in our own words count as that.
+**Left out because they allow private use only or forbid copying** ([decision 0020](decisions/0020-no-sites-for-private-use-only.md)): zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de, deutschlandfunkkultur.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)), euronews.com ([terms](https://www.euronews.com/terms-and-conditions)) and pbs.org ([terms](https://www.pbs.org/about/about-pbs/terms-of-use/)). Their rules for bots let us in, and their terms say nothing about AI. But they forbid copying, and most of them also changing and storing, without consent, and it is unclear whether claims in our own words count as that.
 
 ## Left out because of their terms
 
