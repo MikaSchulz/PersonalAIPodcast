@@ -63,6 +63,8 @@ Sonnet finds the pages, because everything else builds on good sources. Haiku on
 | Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
 | **Total** | | | | **about $0.51** |
 
+For other lengths, the program scales the last four steps with the length and leaves finding and reading unchanged. A 30-minute episode comes to about $0.85.
+
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
 ## Measured values

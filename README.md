@@ -2,7 +2,19 @@
 
 Erstellt automatisch einen News-Podcast: Themen aus RSS-Feeds holen, zu einem Sprechtext verarbeiten, mit Google Cloud Text-to-Speech vertonen und als MP3 in einen Google Drive Ordner hochladen (synct dann automatisch auf dein Handy über die Drive App).
 
-> This project is being rebuilt. Goal and milestones are in the [project plan](docs/plan.md), the reasons in the [decisions](docs/decisions/README.md). Everything below describes the current state.
+> This project is being rebuilt. Goal and milestones are in the [project plan](docs/plan.md), the reasons in the [decisions](docs/decisions/README.md). Everything below the next section describes the old daily podcast.
+
+## Episodes on request (being built)
+
+Copy the examples, change the copies, then start:
+
+```
+mkdir -p private
+cp examples/order.yaml examples/profile.yaml private/
+python3 main.py episode private/order.yaml
+```
+
+The program shows the order with its estimated cost and asks before it starts. So far it only saves the order. Everything in `private/` stays on your computer.
 
 ## Zwei Betriebsarten
 
