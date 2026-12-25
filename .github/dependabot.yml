@@ -1,5 +1,6 @@
 # Updates arrive as pull requests, one a month for each block below. Known security problems do not wait
-# for that: they need "Dependabot security updates" to be switched on in the settings of the repo.
+# for that. They need two switches in the settings of the repo under "Advanced Security":
+# "Dependabot alerts" and "Dependabot security updates".
 version: 2
 updates:
   - package-ecosystem: uv  # requirements*.in and the exact versions in requirements*.txt

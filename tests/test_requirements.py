@@ -4,16 +4,16 @@ import re
 from pathlib import Path
 
 import pytest
+from packaging.requirements import Requirement
 
 ROOT = Path(__file__).parent.parent
 FILES = ("requirements", "requirements-dev")
 
 
-def names(file_name: str) -> set[str]:
-    """The packages a list asks for, without versions."""
+def wanted(file_name: str) -> list[Requirement]:
+    """The packages someone asked for, with the range of versions that is fine."""
     lines = (ROOT / file_name).read_text(encoding="utf-8").splitlines()
-    found = (re.match(r"[A-Za-z0-9][\w.-]*", line) for line in lines)
-    return {match.group().lower().replace("_", "-") for match in found if match}
+    return [Requirement(line) for line in lines if line.strip() and not line.startswith("#")]
 
 
 def locked(file_name: str) -> dict[str, str]:
@@ -28,8 +28,11 @@ def locked(file_name: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("name", FILES)
-def test_every_package_has_an_exact_version(name):
-    assert names(f"{name}.in") <= set(locked(f"{name}.txt"))
+def test_every_wanted_package_has_an_exact_version_in_its_range(name):
+    versions = locked(f"{name}.txt")
+    for package in wanted(f"{name}.in"):
+        version = versions.get(package.name.lower())
+        assert version and package.specifier.contains(version), f"{package}: update {name}.txt, see {name}.in"
 
 
 def test_program_and_checks_agree_on_shared_packages():
