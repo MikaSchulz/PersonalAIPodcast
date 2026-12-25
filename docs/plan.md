@@ -58,6 +58,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 
 - **Answer questions:** an episode answers a specific question or teaches a topic step by step instead of summarising news.
 - **Choose hosts:** which voices and personalities speak.
+- **Feedback after listening:** too long, too simple or more of this, with one tap. It goes into the private profile and shapes the next episode. Fits M4, once there is a player.
 - **Very recent news:** reports from the last few hours, possibly including posts from X. Likely costs more, because of access to X and more frequent updates. To be checked first.
 - **More users:** every personal episode costs AI and voice, and the free voice quota covers only about two daily listeners. Before opening up, we need measured costs per episode, a limit per user and an idea of who pays. Episodes shared by several listeners would be created only once.
 
@@ -68,6 +69,8 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 | Goal, scope, milestones, risks | this plan |
 | Tasks and their status | [Milestones](https://github.com/MikaSchulz/PersonalAIPodcast/milestones) and [issues](https://github.com/MikaSchulz/PersonalAIPodcast/issues) on GitHub |
 | What makes a good episode | [quality criteria](quality.md) |
+| How editorial teams work, and what we take from it | [editorial work](editorial-work.md) |
+| Which news sites can be used | [sources](sources.md) |
 | Cost per episode, assumptions and measured values | [costs](costs.md) |
 | Key decisions and their reasons | [docs/decisions](decisions/README.md) |
 | Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |

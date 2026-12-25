@@ -80,13 +80,11 @@ Not built yet. The project owner decides, see [decision 0016](decisions/0016-wor
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
-| Suggest the kind of episode | Haiku 5.5 | 1,000 | 300 | below $0.001 |
-| Plan questions and searches | Sonnet 5.6 | 3,000 | 1,500 | $0.021 |
+| Plan: kind, driving question, points, searches | Sonnet 5.6 | 3,000 | 1,500 | $0.021 |
 | Search and note the results | Haiku 5.5 | 5 × 9,300 | 5 × 800 | $0.057, of which $0.050 for searches |
 | Choose the pages | Sonnet 5.6 | 6,000 | 3,000 | $0.042 |
 | Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
-| Compare: find contradictions | Haiku 5.5 | 6,000 | 1,500 | $0.001 |
-| Check the material, ask and answer questions | Sonnet 5.6 | 12,000 | 4,000 | $0.064 |
+| Check the material, find contradictions, ask and answer questions | Sonnet 5.6 | 12,000 | 4,000 | $0.064 |
 | Write the script | Sonnet 5.6 | 17,000 | 10,000 | $0.134 |
 | Final edit: quality and facts | Sonnet 5.6 | 22,000 | 7,000 | $0.114 |
 | Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
@@ -105,6 +103,27 @@ For a timeless topic, the model writes down what it knows ($0.062), and only two
 Only the size of a search result, the amounts for "Read" and the prices are backed by data. Everything else is an assumption and can be off by a factor of two.
 
 **Feeds instead of searches** would save a cent per search. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
+
+## Proposal: series
+
+Planned for M3, see [decision 0019](decisions/0019-series-grow-episode-by-episode.md). The listener pays for each episode only when approving it.
+
+| When | What | Cost |
+| --- | --- | --- |
+| Start | Overview episode with full research | $0.57 |
+| Start | Rough plan for three to six more episodes | $0.05 |
+| Changing the plan | One short call | about $0.03 |
+| Each further episode | Plan and check of the stored research ($0.05), two searches ($0.02), choice ($0.02), five pages ($0.01), then writing and final edit as usual ($0.35) | **$0.46** |
+
+| Episodes made | Series in total | Per episode | As single episodes | Saved |
+| --- | --- | --- | --- | --- |
+| 1 | $0.62 | $0.62 | $0.57 | 5 cents more |
+| 2 | $1.08 | $0.54 | $1.14 | 5% |
+| 3 | $1.54 | $0.51 | $1.71 | 10% |
+| 5 | $2.46 | $0.49 | $2.85 | 14% |
+| 10 | $4.75 | $0.48 | $5.70 | 17% |
+
+Each further episode saves 20%, the average stays a little below because of the overview. All values are for 15 minutes and are assumptions, without extra research rounds.
 
 ## How the limit works
 
