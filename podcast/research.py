@@ -88,7 +88,7 @@ def find(
 ) -> dict:
     """Returns candidates for reading, most important first."""
     # Entries that may not be read anyway would only cost money in the search.
-    entries, failed_feeds = read_feeds(
+    entries, failed_feeds, left_out = read_feeds(
         order["feeds"], fetch, allowed=lambda url: check_site(url).status == optout.ALLOWED
     )
     listed = "\n".join(f"- {e['title']} ({e['published'] or 'no date'}) {e['url']}" for e in entries)
@@ -118,6 +118,7 @@ def find(
         "missing": answer.data["missing"],
         "failed_feeds": failed_feeds,
         "excluded_sites": excluded,
+        "excluded_entries": left_out,
     }
 
 
@@ -176,7 +177,9 @@ def read(
         "skipped": skipped,
         "missing": links["missing"],
         "failed_feeds": links["failed_feeds"],
-        "excluded_sites": links["excluded_sites"],
+        # Missing in the first episodes, which can still be continued.
+        "excluded_sites": links.get("excluded_sites", []),
+        "excluded_entries": links.get("excluded_entries", {}),
     }
     return dossier
 
@@ -216,6 +219,9 @@ def describe(dossier: dict) -> str:
         f"Skipped: {reasons[optout.OPTED_OUT]} opted out, {reasons[optout.UNCLEAR]} opt-out could not be checked, "
         f"{reasons[optout.UNREADABLE]} not readable",
     ]
+    if dossier["excluded_entries"]:
+        sites = ", ".join(f"{site} ({count})" for site, count in sorted(dossier["excluded_entries"].items()))
+        rows.append(f"Feed entries skipped, because the site opts out or cannot be checked: {sites}")
     if dossier["excluded_sites"]:
         sites = ", ".join(dossier["excluded_sites"])
         rows.append(f"Left out of the search, because they opt out or cannot be checked: {sites}")

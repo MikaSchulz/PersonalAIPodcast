@@ -41,10 +41,12 @@ The first one is part of the plan for M1. The others are measured against that p
 | Change | Saves about | What may suffer |
 | --- | --- | --- |
 | Revise only weak passages (**planned**) | $0.05 | transitions, if passages change on their own |
-| Haiku finds the pages (**rejected for now**) | $0.10 | less suitable sources |
+| Haiku searches, Sonnet plans the searches and chooses (**proposed**, see below) | $0.15 | Sonnet chooses from titles and short notes instead of full results |
+| Sonnet searches three times instead of five | $0.12 | fewer sources to choose from |
+| Haiku also chooses the pages (**rejected for now**) | $0.21 | less suitable sources |
 | Haiku checks quality and facts | $0.13 | errors slip through |
 | Haiku writes the script | $0.12 | the part the listener notices most |
-| Run as a batch at half price | up to $0.23 | nothing in quality, but time: one batch [usually takes up to an hour, at most 24](https://platform.claude.com/docs/en/build-with-claude/batch-processing), and the steps have to run one after the other. Only for scheduled episodes |
+| Run as a batch at half price | up to $0.29 | nothing in quality, but time: one batch [usually takes up to an hour, at most 24](https://platform.claude.com/docs/en/build-with-claude/batch-processing), and the steps have to run one after the other. Only for scheduled episodes |
 | Half the length | $0.10 to $0.17, depending on whether the source material shrinks too | depth |
 
 Savings cannot simply be added up, because some affect the same step.
@@ -69,6 +71,29 @@ The first plan came to $0.51. The first real run then showed that finding pages 
 For other lengths, the program scales the last four steps with the length and leaves the research unchanged. A 30-minute episode comes to about $0.97, which is very close to the limit of $1.00.
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
+
+## Proposal: cheaper search
+
+Not built yet. The project owner decides, because it changes the flow approved in #17.
+
+**Where the $0.27 for "Find" goes** (measured): $0.183 for reading 91,673 tokens, $0.050 for five searches, $0.037 for writing. All searches run in one Sonnet call. After each search, Sonnet reads all earlier results again, so the first result is paid for five times. One result has about 5,400 tokens, calculated backwards from the measured total.
+
+**Proposed split:** Sonnet still decides what to look for and which sources are used, as the project owner wants. Haiku runs each search in its own call, so no result is read twice by the same model, and passes on title, address, date and a one-sentence note.
+
+| Part | Model | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Plan five searches | Sonnet 5.6 | 3,000 | 1,000 | $0.016 |
+| Search and note the results | Haiku 5.5 | 5 × 9,300 | 5 × 800 | $0.057, of which $0.050 for searches |
+| Choose the pages | Sonnet 5.6 | 6,000 | 3,000 | $0.042 |
+| **Total** | | | | **about $0.115 instead of $0.267** |
+
+| Episode | Today | With the split |
+| --- | --- | --- |
+| 15 minutes | $0.64 | **$0.49** |
+| Daily, 30 days | $19 | $15 |
+| 30 minutes | $0.97 | $0.82 |
+
+Token amounts are assumptions based on one run. **Feeds instead of searches** would save a cent per search, and little more after the split. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
 
 ## How the limit works
 

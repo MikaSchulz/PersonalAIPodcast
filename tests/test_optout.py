@@ -133,7 +133,8 @@ def test_quick_check_reads_only_the_rule_files():
     assert PAGE not in fetch.asked
     blocked = site({"/robots.txt": "User-agent: ClaudeBot\nDisallow: /"})
     assert OptOutCheck(blocked).check_site(PAGE).status == optout.OPTED_OUT
-    assert OptOutCheck(site({"/robots.txt": 500})).check_site(PAGE).status == optout.UNCLEAR
+    for file in ("/robots.txt", "/.well-known/tdmrep.json"):
+        assert OptOutCheck(site({file: 500})).check_site(PAGE).status == optout.UNCLEAR
 
 
 def test_sites_that_exclude_us_in_words_are_never_used():

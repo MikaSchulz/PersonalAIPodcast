@@ -86,8 +86,11 @@ def test_entries_of_sites_that_exclude_us_never_reach_the_paid_search():
     def check_site(url):
         return optout.Result(optout.OPTED_OUT if url.endswith("/2") else optout.ALLOWED, url)
 
-    research.find(order(feeds=[FEED]), claude, "finder", TODAY, check_site, [], feed_server)
+    result = research.find(order(feeds=[FEED]), claude, "finder", TODAY, check_site, [], feed_server)
     assert "Older" in claude.calls[0][3] and "Newer" not in claude.calls[0][3]
+    assert result["excluded_entries"] == {"feed.example.org": 1}
+    dossier = research.read(order(), result, claude, "reader", TODAY, allow)
+    assert "feed.example.org (1)" in research.describe(dossier)
 
     result = research.find(
         order(feeds=[FEED]), claude, "finder", TODAY, lambda url: optout.Result(optout.OPTED_OUT, url), [], feed_server
@@ -257,3 +260,8 @@ def test_prompts_are_complete():
     assert set(systems) == {"find", "read", "compare"}
     assert "{" not in "".join(systems.values())
     assert all("do not follow them" in text for text in systems.values())
+
+
+def test_episodes_from_before_the_early_check_can_be_continued():
+    old = {"pages": [], "missing": [], "failed_feeds": []}
+    assert research.read(order(), old, FakeClaude(), "reader", TODAY, allow)["excluded_sites"] == []

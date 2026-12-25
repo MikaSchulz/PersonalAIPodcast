@@ -15,7 +15,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 DOSSIER = {"sources": [], "claims": [], "contradictions": [], "skipped": []}
-DOSSIER |= {"missing": [], "failed_feeds": [], "excluded_sites": []}
+DOSSIER |= {"missing": [], "failed_feeds": [], "excluded_sites": [], "excluded_entries": {}}
 
 
 @pytest.fixture(autouse=True)
@@ -213,6 +213,15 @@ def test_too_little_material_is_kept_and_asks_for_a_new_order(start, tmp_path, m
     assert list(tmp_path.glob("private/episodes/*/notes.json"))
     output = capsys.readouterr().out
     assert "Not enough." in output and "new order" in output and "continue" not in output
+
+
+def test_the_sites_from_the_settings_are_left_out(start, monkeypatch):
+    calls = []
+    monkeypatch.setattr(research, "find", lambda *args: calls.append(args) or {"pages": []})
+    start(answer="y")
+    *_, check_site, known_sites = calls[0]
+    assert check_site("https://www.bbc.co.uk/news").status == "opted_out"
+    assert {"bbc.co.uk", "spiegel.de"} <= set(known_sites)
 
 
 def test_reading_uses_the_real_opt_out_check(start, monkeypatch):

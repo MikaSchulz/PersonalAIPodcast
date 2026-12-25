@@ -85,30 +85,43 @@ episode:
     - bbc.com
     - bbci.co.uk
     - dw.com
-  # Large news sites whose rules are checked before each search, which is free. Those that exclude
-  # us are left out of the paid search. A site that is missing here is still checked before reading.
+  # News sites whose robots.txt is checked before each search, which is free. Those that exclude us or
+  # cannot be checked are left out of the paid search. Every page is still checked before it is read.
   check_first:
     - aljazeera.com
     - apnews.com
+    - capital.de
+    - chip.de
     - cnn.com
+    - darkreading.com
     - faz.net
     - france24.com
     - handelsblatt.com
     - heise.de
+    - mdr.de
     - n-tv.de
     - nbcnews.com
+    - netzpolitik.org
     - npr.org
     - nytimes.com
+    - orf.at
     - reuters.com
     - rnd.de
     - spiegel.de
+    - sportschau.de
+    - srf.ch
     - stern.de
     - sueddeutsche.de
+    - t3n.de
     - tagesschau.de
     - tagesspiegel.de
+    - techcrunch.com
     - theguardian.com
+    - theregister.com
+    - theverge.com
     - washingtonpost.com
     - welt.de
+    - wired.com
     - wiwo.de
     - zeit.de
   # Why which model does what: docs/decisions/0012-stronger-model-where-it-counts.md
