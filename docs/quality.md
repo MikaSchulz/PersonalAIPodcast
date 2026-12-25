@@ -8,12 +8,14 @@ Whether an episode really grips and sticks, only a human can say. The criteria b
 
 ## What a script is aimed at
 
+**The listener comes first.** The storyboard begins by writing down what this listener knows and at what level the hosts talk, and lists the few things that need an explanation. Everything else is used without one. Without details about the listener, an informed adult who follows the news is assumed. Unless the order asks for something else, the tone is serious and calm. Talking down to the listener is the most serious weakness the final edit can name: explaining what they know, a host who plays ignorant, a cute comparison, a quip in a serious episode. The first real script of the new steps had exactly this weakness.
+
 | Criterion | Met when |
 | --- | --- |
 | **Open question** | the first few sentences raise a question that matters to this listener, the answer comes later in the episode, and the sections in between lead to it |
 | **Key points** | there are two to four, each can be said in one sentence, and the script makes them stand out |
-| **Examples** | the key points have concrete examples or scenes, from everyday life where possible, that fit the listener's prior knowledge and interests. Links to their background appear only where they help to explain something |
-| **Questions answered** | the script asks at least two questions this listener is likely to have at that point, one of them critical, and answers them right away |
+| **Examples** | the key points are made concrete by a scene, a consequence or, where something is hard to grasp, an example, at the level of this listener. Explaining what they know does not count. Links to their background appear only where they help to explain something |
+| **Questions answered** | the script asks at least two questions this listener is likely to have at that point and at their level, one of them critical, and answers them right away |
 | **Repeating with a purpose** | every key point returns once, explained differently or in a new context |
 | **Closing question** | the episode ends with a question about a key point, a short pause to think, then the answer. This can be the point's one return |
 | **No filler** | apart from that, no statement appears twice, and no section could be cut without losing something |

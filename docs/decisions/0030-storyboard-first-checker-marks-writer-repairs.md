@@ -49,6 +49,19 @@ The repair only starts if its check still fits below the limit, because a repair
 
 **Fixed ends:** at most one extra research round instead of two. One repair.
 
+## Added after the first run: the listener comes first
+
+The first script of these steps was livelier, and the owner's verdict was that it had forgotten who listens: it explained a common news term as if to a child, and it joked in an episode about a war. The causes were in our instructions: the storyboard asked for a scene, example or comparison in every section, the example dialogue showed a host who plays ignorant, the default style was "technical terms explained", and a listener without details was passed on as "not given", which was read as "knows nothing".
+
+- The storyboard starts with the listener: what they know and at what level the hosts talk, and the few things that need explaining. The writer explains only those.
+- Without details, the listener is an informed adult who follows the news.
+- A scene is what carries a section: a moment, a tension, a consequence, a disagreement. Examples and comparisons are for what is hard to grasp, and not every section has one.
+- Both hosts are well informed. The second objects and weighs up, and never plays the one who does not know.
+- The defaults of an order are a serious, calm tone and clear standard language in which only unusual terms are explained. The order can ask for something else.
+- The final edit asks first whether level and tone fit the listener.
+
+Rejected: a fixed rule such as "never explain a term". What needs explaining depends on the listener, so the storyboard decides it per episode.
+
 ## Consequences
 
 - Calculated cost for 15 minutes, from the measured token counts of the first complete run where a step stayed the same: storyboard $0.08, write $0.18, check $0.14, repair $0.16, check of the repair $0.09, together about $0.65 instead of $0.84. With the research as estimated without an extra round ($0.25), an episode costs about $0.89, and about $1.01 with one. The run that was measured cost $1.28 with two. These are estimates until a run is measured ([costs](../costs.md)).

@@ -31,14 +31,14 @@ Mark what a listener would be misled by. Do not mark wording you would merely ha
 
 Only if `<judge_the_whole>` is yes. Otherwise leave `advice` and `criteria_met` empty.
 
-**advice**: at most three things that would make this episode clearly better for this listener, the most important first. Fewer if there are fewer, none if it is good. Each names the section, 0 for the whole script, and says in one or two German sentences what the listener loses now and what to do about it. Advise only what is worth a rewrite. Do not ask to remove what makes it lively: an everyday example, a scene or a disagreement is no weakness. Typical weaknesses: the opening gives the answer away, a section only lists facts, a key point is never said plainly, the same thing is said three times, a passage has more names or figures than an ear can keep, a joke about people who were hurt, the hosts take turns reading instead of talking.
+**advice**: at most three things that would make this episode clearly better for this listener, the most important first. Fewer if there are fewer, none if it is good. Each names the section, 0 for the whole script, and says in one or two German sentences what the listener loses now and what to do about it. Advise only what is worth a rewrite. Ask first whether level and tone fit this listener (`<listener>`, `<tone>`, `<language_style>`): talking down to them is the most serious weakness, for example explaining what they know, a host who plays ignorant, a cute comparison, or a quip where the order wants a serious episode. Do not ask to remove what makes it lively at their level: a scene, a disagreement or an example that makes something hard clearer is no weakness. Other typical weaknesses: the opening gives the answer away, a section only lists facts, a key point is never said plainly, the same thing is said three times, a passage has more names or figures than an ear can keep, a joke about people who were hurt, the hosts take turns reading instead of talking.
 
 **criteria_met**: the names of those you see met. This is information for the listener and leads to no rewrite.
 
 - `open_question`: the opening raises a question that matters to this listener, and the answer comes later
 - `key_points`: each key point is said in one memorable sentence
-- `examples`: the key points have concrete examples or scenes that fit the listener
-- `listener_questions`: questions this listener is likely to have are asked and answered, one of them critical
+- `examples`: the key points are made concrete by a scene, a consequence or, where something is hard to grasp, an example, at the level of this listener. Explaining what they know does not count
+- `listener_questions`: questions this listener is likely to have at their level are asked and answered, one of them critical
 - `return`: the most important key point returns in other words or in a new context
 - `closing_question`: near the end, a question about a key point, a pause, then the answer
 - `no_filler`: nothing is said twice without a reason, and no section could be cut without losing something

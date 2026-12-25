@@ -24,6 +24,8 @@ TOLERANCE = 0.1  # how far the length may be off
 # In both measured runs the writer delivered 82 to 83% of the length it was asked for, section by section.
 # It is asked for more, so that it lands near the length that was ordered.
 ASK_FOR = 1.15
+# Without this, "not given" is read as "knows nothing", and the episode explains everything.
+NO_PRIOR_KNOWLEDGE = "not given. Assume an informed adult who follows the news and knows its common terms"
 CHARACTERS_PER_WORD = 6.3  # spoken German including the space, assumed
 
 SECTION = {
@@ -245,7 +247,7 @@ def briefing(order: dict, dossier: dict, today: date) -> str:
         f"Today is {today}. The research is from {dossier['researched']}.\n\n{wish(order)}\n"
         f"<format>{order['format']}</format>\n<tone>{order['tone']}</tone>\n"
         f"<language_style>{order['language_style']}</language_style>\n\n"
-        f"<listener>\nprior knowledge: {order.get('prior_knowledge') or 'not given'}\n"
+        f"<listener>\nprior knowledge: {order.get('prior_knowledge') or NO_PRIOR_KNOWLEDGE}\n"
         f"about: {order.get('about') or 'not given'}\n"
         f"interests: {', '.join(order.get('interests') or ()) or 'not given'}\n</listener>\n\n"
         f"<kind>{planning.KIND_NAMES[dossier['kind']]}</kind>\n<question>{dossier['question']}</question>\n"

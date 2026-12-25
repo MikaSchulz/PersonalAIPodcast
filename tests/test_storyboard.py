@@ -1,7 +1,7 @@
 import pytest
 from fakes import TODAY, FakeClaude, boarded, dossier, order
 
-from podcast import material, storyboard
+from podcast import material, script, storyboard
 from podcast.ai import AnswerError
 
 ORDER = order(format="dialogue", tone="relaxed", language_style="everyday language")
@@ -81,3 +81,15 @@ def test_the_writer_can_be_asked_for_longer_sections_than_planned():
     board["sections"][0]["characters"] = 1_000
     assert 'characters="1,150"' in storyboard.listing(board, 1.15)
     assert 'characters="1,000"' in storyboard.listing(board)
+
+
+def test_the_writer_is_told_who_listens_and_what_alone_needs_explaining():
+    told = storyboard.listing(boarded())
+    assert "<listener>Kennt die Nachrichten</listener>" in told
+    assert "<explain_only>\n- Vorlauftemperatur\n</explain_only>" in told
+
+
+def test_a_listener_without_details_is_an_informed_adult_and_not_someone_who_knows_nothing():
+    assert "prior knowledge: not given. Assume an informed adult" in script.briefing(ORDER, filled(), TODAY)
+    told = script.briefing(ORDER | {"prior_knowledge": "Ingenieurin"}, filled(), TODAY)
+    assert "prior knowledge: Ingenieurin" in told

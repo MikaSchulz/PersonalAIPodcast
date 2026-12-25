@@ -103,7 +103,8 @@ def boarded(characters=16_500, **fields):
     part = {"idea": "Gedanke", "scene": "Szene", "key_points": [1, 2], "claims": ["c1"], "characters": characters // 3}
     sections = [{"title": "Titel", "form": form} | part for form in ("opening", "explanation", "closing")]
     key_points = [{"text": f"Punkt {number}", "claims": ["c1"]} for number in (1, 2)]
-    return {"angle": "Dreh", "key_points": key_points, "sections": sections, "left_out": ["Nebensache"]} | fields
+    board = {"listener": "Kennt die Nachrichten", "explain": ["Vorlauftemperatur"], "angle": "Dreh"}
+    return board | {"key_points": key_points, "sections": sections, "left_out": ["Nebensache"]} | fields
 
 
 def compared(line="2.1", verdict="supported", claims=("c1",), statement="Aussage", reason="Grund"):

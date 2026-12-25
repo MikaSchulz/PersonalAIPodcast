@@ -17,6 +17,8 @@ MINUTES_PER_BRIEF, MIN_BRIEFS, MAX_BRIEFS = 3, 2, 6
 BRIEF_CHARACTERS = 350  # about 20 seconds
 
 SCHEMA = object_of(
+    listener=TEXT,
+    explain=list_of(TEXT),
     angle=TEXT,
     key_points=list_of(object_of(text=TEXT, claims=list_of(TEXT))),
     sections=list_of(
@@ -77,7 +79,14 @@ def draw(order: dict, dossier: dict, claude: AI, model: str, today: date, target
     planned = sum(section["characters"] for section in sections)
     scale = target / planned / 10
     sections = [section | {"characters": round(section["characters"] * scale) * 10} for section in sections]
-    return {"angle": answer["angle"], "key_points": points, "sections": sections, "left_out": answer["left_out"]}
+    return {
+        "listener": answer["listener"],
+        "explain": answer["explain"],
+        "angle": answer["angle"],
+        "key_points": points,
+        "sections": sections,
+        "left_out": answer["left_out"],
+    }
 
 
 def max_written(length_minutes: float) -> int:
@@ -98,7 +107,9 @@ def listing(board: dict, stretch: float = 1.0) -> str:
         for number, section in enumerate(board["sections"], 1)
     )
     return (
-        f"<storyboard>\n<angle>{board['angle']}</angle>\n<key_points>\n{points}\n</key_points>\n{sections}\n"
+        f"<storyboard>\n<listener>{board.get('listener', '')}</listener>\n"
+        f"<explain_only>\n{bullets(board.get('explain', []))}\n</explain_only>\n"
+        f"<angle>{board['angle']}</angle>\n<key_points>\n{points}\n</key_points>\n{sections}\n"
         f"<left_out>\n{bullets(board['left_out'])}\n</left_out>\n</storyboard>"
     )
 
