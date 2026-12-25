@@ -9,17 +9,20 @@ The first detailed estimate came to about $0.56 per 15-minute episode, more than
 
 ## Options
 
-- **Sonnet for everything except reading, about $0.56:** safest quality, most expensive.
-- **Haiku finds and reads, Sonnet writes and checks, revision only of weak passages, about $0.41:** saves where the listener is least likely to notice.
+- **Sonnet for everything except reading, whole script revised, about $0.56:** safest quality, most expensive.
+- **The same, but only weak passages are revised, about $0.51:** saves where the listener is least likely to notice.
+- **Haiku also finds the pages, about $0.41:** cheaper, but the choice of sources may get weaker, and everything else builds on it.
 - **Haiku also checks, about $0.28:** cheap, but missed errors would reach the episode.
 - **Haiku does everything:** cheapest, but saves on the script itself, and M1 is about whether the script is good.
 
 ## Decision
 
-The second option. The limit is $1.00 per episode at first and is lowered once we have measured values.
+The second option: Sonnet finds pages, writes and checks. Haiku only reads the pages. The project owner prefers good sources to the $0.10 saved by using Haiku to find them.
+
+The proposed limit is $1.00 per episode. It is an emergency stop, not the expected price, and is lowered once we have measured values.
 
 In M1, Haiku also checks the test scripts with planted errors. If it finds as many as Sonnet, it takes over the checks.
 
 ## Consequences
 
-M1 makes the model configurable per step, so every choice can be undone. If the sources turn out weak, finding goes back to Sonnet for about $0.10 more.
+M1 makes the model configurable per step, so every choice can be undone. Finding pages with Haiku stays an option if costs turn out too high.

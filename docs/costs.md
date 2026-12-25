@@ -36,30 +36,32 @@ Sources: [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), 
 
 ## Ways to save
 
+The first one is part of the plan for M1. The others are measured against that plan.
+
 | Change | Saves about | What may suffer |
 | --- | --- | --- |
-| Haiku finds the pages | $0.10 | less suitable sources |
-| Revise only weak passages | $0.05 | transitions, if passages change on their own |
+| Revise only weak passages (**planned**) | $0.05 | transitions, if passages change on their own |
+| Haiku finds the pages (**rejected for now**) | $0.10 | less suitable sources |
 | Haiku checks quality and facts | $0.13 | errors slip through |
 | Haiku writes the script | $0.12 | the part the listener notices most |
-| Run as a batch at half price | up to $0.18 after the first two changes | nothing in quality, but time: one batch [usually takes up to an hour, at most 24](https://platform.claude.com/docs/en/build-with-claude/batch-processing), and the steps have to run one after the other. Only for scheduled episodes |
-| Half the length | $0.10 to $0.17 after the first two changes, depending on whether the source material shrinks too | depth |
+| Run as a batch at half price | up to $0.23 | nothing in quality, but time: one batch [usually takes up to an hour, at most 24](https://platform.claude.com/docs/en/build-with-claude/batch-processing), and the steps have to run one after the other. Only for scheduled episodes |
+| Half the length | $0.10 to $0.17, depending on whether the source material shrinks too | depth |
 
 Savings cannot simply be added up, because some affect the same step.
 
 ## Proposed for M1
 
-The first two changes: Haiku finds the pages, and only weak passages are revised. That gives **about $0.41 per episode**, or about $12 for a daily episode over 30 days. See [decision 0012](decisions/0012-stronger-model-where-it-counts.md).
+Sonnet finds the pages, because everything else builds on good sources. Haiku only reads them. Only weak passages are revised. That gives **about $0.51 per episode**, or about $15 for a daily episode over 30 days. See [decision 0012](decisions/0012-stronger-model-where-it-counts.md).
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
-| Find: 5 searches | Haiku 5.5 | 40,000 | 2,000 | $0.055, of which $0.050 for searches |
+| Find: 5 searches | Sonnet 5.6 | 40,000 | 2,000 | $0.150, of which $0.050 for searches |
 | Read: 15 pages | Haiku 5.5 | 15 × 8,000 | 15 × 1,500 | $0.023 |
 | Write the script | Sonnet 5.6 | 15,000 | 10,000 | $0.130 |
 | Check quality | Sonnet 5.6 | 10,000 | 3,000 | $0.050 |
 | Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
 | Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
-| **Total** | | | | **about $0.41** |
+| **Total** | | | | **about $0.51** |
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
