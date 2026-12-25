@@ -129,3 +129,22 @@ def test_personal_files_are_ignored_by_git(path):
 
 def test_examples_are_not_ignored_by_git():
     assert subprocess.run(["git", "check-ignore", "-q", "examples/order.yaml"], cwd=REPO).returncode == 1
+
+
+def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
+    start(answer="y")
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    call = {"step": "write", "model": "claude-sonnet-5-6", "status": "done", "read": 1, "written": 2, "cost_usd": 0.12}
+    (folder / "usage.json").write_text(json.dumps({"calls": [call]}), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["main.py", "--config", str(REPO / "config.yaml"), "costs", folder.name])
+
+    assert main.main() == 0
+    output = capsys.readouterr().out
+    assert "$0.120" in output and "$0.509" in output
+
+
+def test_costs_of_an_unknown_episode(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["main.py", "--config", str(REPO / "config.yaml"), "costs", "missing"])
+
+    assert main.main() == 2
+    assert "No episode 'missing'" in capsys.readouterr().out

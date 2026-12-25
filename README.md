@@ -14,7 +14,7 @@ cp examples/order.yaml examples/profile.yaml private/
 python3 main.py episode private/order.yaml
 ```
 
-The program shows the order with its estimated cost and asks before it starts. So far it only saves the order. Everything in `private/` stays on your computer.
+The program shows the order with its estimated cost and asks before it starts. So far it only saves the order. `python3 main.py costs <episode>` will show what an episode has cost. Everything in `private/` stays on your computer.
 
 ## Zwei Betriebsarten
 

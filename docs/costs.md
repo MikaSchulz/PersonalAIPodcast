@@ -67,6 +67,18 @@ For other lengths, the program scales the last four steps with the length and le
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
+## How the limit works
+
+The limit is $1.00 per episode, set in `config.yaml`.
+
+1. Before every call, the program works out the most it could cost: the exact length of the request, the longest allowed answer and the paid searches.
+2. If that could break the limit, the call is not made and the run stops. Finished steps are kept, and a later run continues after them.
+3. After the call, the highest cost is replaced by the measured one. If the connection breaks off, the highest cost stays, because the call may have been charged. Requests that Claude refuses cost nothing.
+
+**One gap remains:** nobody knows in advance how long the results of a web search are. The program assumes a generous maximum. The second barrier is the prepaid credit without auto-reload.
+
+`python3 main.py costs <episode>` compares measured and estimated cost per step.
+
 ## Measured values
 
 None yet. Filled in from the first real episodes in M1.

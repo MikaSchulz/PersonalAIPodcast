@@ -71,10 +71,12 @@ def parse_args() -> argparse.Namespace:
     episode_parser = commands.add_parser("episode", help="Start one episode from an order file")
     episode_parser.add_argument("order", help="Path to the order, see examples/order.yaml")
     episode_parser.add_argument("--yes", action="store_true", help="Start without asking")
+    costs_parser = commands.add_parser("costs", help="Show what an episode has cost, compared with the estimate")
+    costs_parser.add_argument("episode", help="Name of the episode's folder")
     args = parser.parse_args()
     old_options = (args.minutes, args.num_topics, args.categories, args.fetch_topics_only, args.script_file)
-    if args.command == "episode" and any(option not in (None, False) for option in old_options):
-        parser.error("options before 'episode' only apply to the daily podcast. Set the length in the order file.")
+    if args.command and any(option not in (None, False) for option in old_options):
+        parser.error(f"options before '{args.command}' only apply to the daily podcast. The length is set in the order.")
     return args
 
 
@@ -167,6 +169,8 @@ def main() -> int:
     config = load_config(args.config)
     if args.command == "episode":
         return episode.run(args.order, config, assume_yes=args.yes)
+    if args.command == "costs":
+        return episode.show_costs(args.episode, config)
     config = apply_overrides(config, args)
 
     if args.fetch_topics_only:
