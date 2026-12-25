@@ -4,7 +4,7 @@ How the podcast is built today, how it would run on Google Cloud, and where the 
 
 Today, a program on the owner's Mac takes an order and researches it up to a finished dossier. Script, voice, app and Google Cloud are planned.
 
-The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md), proposed). This page only holds what does not fit into a diagram.
+The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
 
 ## Open the diagrams
 
@@ -48,15 +48,15 @@ Blue exists. White with a dashed border is planned. Grey is old. Light grey is r
 
 ## Mac and cloud
 
-The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is proposed in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) and not approved yet.
+The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is decided in [0022](decisions/0022-episodes-as-cloud-run-jobs.md), but not built. Setting it up needs its own approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
 
 | | On the Mac | On Google Cloud | Go to |
 | --- | --- | --- | --- |
-| Used for | trying out changes | producing the real episodes | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) (proposed) |
-| Program | the same | the same, as a Cloud Run job | [why one program](decisions/0023-one-program-with-saved-steps.md) (proposed) |
+| Used for | trying out changes | producing the real episodes | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
+| Program | the same | the same, as a Cloud Run job | [why one program](decisions/0023-one-program-with-saved-steps.md) |
 | Files | folder `private/` | private bucket | [code](../podcast/episode_store.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
 | Sign-in to Claude | browser, with `ant` | Google identity | [why no key](decisions/0014-sign-in-without-a-stored-key.md) |
-| Approving the plan | question in the terminal | before the production starts | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) (proposed) |
+| Approving the plan | question in the terminal | before the production starts | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
 | New version | `git pull` | automatic after a merge | [checks](../.github/workflows/checks.yml) |
 | Settings | `config.yaml` | the same file | [settings](../config.yaml) |
 
@@ -89,7 +89,7 @@ Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage
 
 All decisions are in the [list](decisions/README.md). Checked against the code and the plan on 25 December 2026:
 
-**New, waiting for approval**
+**New since this check**
 
 | Decision | Why it was missing |
 | --- | --- |
@@ -103,8 +103,8 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | --- | --- |
 | [0003](decisions/0003-claude-api-with-fixed-steps.md) Claude API with fixed steps | The choice stands. Order of steps: [0016](decisions/0016-work-like-an-editorial-team.md). Its $0.40 per episode was too low, see [costs](costs.md) |
 | [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
-| [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 proposes Belgium |
-| [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 proposes to keep them as files until M3. The profile is not mentioned there, 0022 proposes to add it, apart from general knowledge |
+| [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 chooses Belgium |
+| [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 keeps them as files until M3. The profile is not mentioned there, 0022 adds it, apart from general knowledge |
 | [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
 
 **Not decided yet, on purpose**

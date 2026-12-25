@@ -250,7 +250,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             autoLayout tb 200 150
         }
 
-        deployment podcast "Planned, on Google Cloud" "PlannedCloud" "Proposed in decision 22. Except for the systems outside, nothing of it exists yet" {
+        deployment podcast "Planned, on Google Cloud" "PlannedCloud" "Decision 22. Except for the systems outside, nothing of it exists yet" {
             title "7 On Google Cloud, planned"
             include *
             autoLayout tb 200 150

@@ -1,5 +1,5 @@
 ---
-status: accepted, the sentence about the API key is superseded by 0014
+status: accepted, the API key is superseded by 0014 and the place by 0022
 date: 2026-12-25
 ---
 

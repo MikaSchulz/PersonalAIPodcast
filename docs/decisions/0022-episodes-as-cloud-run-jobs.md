@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-25
 ---
 
@@ -51,7 +51,7 @@ date: 2026-12-25
 
 Three differences remain and only show up in the cloud: other sign-in, other internet address, which news sites may refuse, and Google's time limit.
 
-If accepted, this replaces the "where" in 0013. Building it is a separate approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
+This replaces the "where" in 0013. Building it is a separate approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
 
 ## Consequences
 
