@@ -43,11 +43,17 @@ def describe(wish: str, listener: dict, claude: AI, model: str) -> dict:
     """The properties of a wish. What the listener said themselves about an area outweighs the guess."""
     background = listener.get("background") or {}
     known = {area: entry["level"] for area, entry in (listener.get("knowledge") or {}).items() if entry.get("level")}
+    topics = listener.get("topics") or {}
+    liked = [path for path, topic in topics.items() if topic.get("interest")]
+    said = [f"{path}: {topic['knowledge']}" for path, topic in topics.items() if topic.get("knowledge")]
     prompt = (
         f"<wish>{wish[:MAX_WISH]}</wish>\n"
         f"<listener>\n<knows_well>{', '.join(background.get('areas') or []) or 'not given'}</knows_well>\n"
         f"<work>{background.get('work') or 'not given'}</work>\n"
         f"<study>{background.get('study') or 'not given'}</study>\n"
+        f"<about_themselves>{listener.get('about') or 'not given'}</about_themselves>\n"
+        f"<interested_in>{', '.join(liked) or 'not given'}</interested_in>\n"
+        f"<said_about_topics>{', '.join(said) or 'nothing'}</said_about_topics>\n"
         f"<said_about_areas>{', '.join(f'{area}: {level}' for area, level in known.items()) or 'nothing'}"
         f"</said_about_areas>\n"
         f"<notes>{'; '.join(profiles.notes_that_count(listener)) or 'none'}</notes>\n</listener>"

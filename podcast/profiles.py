@@ -14,7 +14,24 @@ import yaml
 
 from podcast import styles
 
-AREAS = ("politics", "economy", "technology", "science", "health", "culture", "sport", "other")
+# The top of the tree of topics. Below it a listener names what they like in their own words, for example
+# sport/cycling or culture/film/documentaries.
+AREAS = (
+    "politics",
+    "economy",
+    "technology",
+    "science",
+    "health",
+    "culture",
+    "sport",
+    "history",
+    "society",
+    "nature",
+    "everyday life",
+    "other",
+)
+DEEPEST_TOPIC = 3  # levels of the tree
+LONGEST_ABOUT = 1_000  # characters of the free text about oneself
 LEVELS = ("new", "follows", "works_in_it")
 AGE_GROUPS = ("18 to 29", "30 to 49", "50 to 69", "70 and over")  # an age group is enough, and no children yet
 # Where a value or a rule of a profile came from. What the listener set themselves is never overwritten by a guess.
@@ -34,6 +51,10 @@ def new_listener() -> dict:
     """A listener who skipped the first screen. Every field is optional."""
     return {
         "background": {"areas": [], "work": "", "study": "", "age_group": ""},
+        "about": "",  # a few sentences about oneself, in one's own words
+        # "sport/cycling" -> {"interest": True, "knowledge": "follows", "source": ...}. Interest and knowledge are
+        # kept apart: interest helps to propose topics and to find examples, knowledge decides level and style.
+        "topics": {},
         "knowledge": {},  # area -> {"level": ..., "source": ..., "date": ...}
         "defaults": {},
         "notes": [],
@@ -49,6 +70,16 @@ def check_listener(listener: dict) -> dict:
     for area, known in (listener.get("knowledge") or {}).items():
         if area not in AREAS or known.get("level") not in LEVELS or known.get("source") not in SOURCES:
             problems.append(f"knowledge of '{area}' needs a level ({', '.join(LEVELS)}) and a source")
+    if len(listener.get("about") or "") > LONGEST_ABOUT:
+        problems.append(f"the text about oneself has at most {LONGEST_ABOUT} characters")
+    for path, topic in (listener.get("topics") or {}).items():
+        parts = path.split("/")
+        fine = parts[0] in AREAS and len(parts) <= DEEPEST_TOPIC and all(part.strip() for part in parts)
+        known = topic.get("knowledge")
+        if not fine or (known and known not in LEVELS) or topic.get("source") not in SOURCES:
+            problems.append(
+                f"topic '{path}' must start with an area, go {DEEPEST_TOPIC} levels deep at most, and name a source"
+            )
     for note in listener.get("notes") or []:
         if not note.get("text") or note.get("source") not in NOTE_SOURCES or not note.get("date"):
             problems.append("a note needs a text, a date and a source: " + ", ".join(NOTE_SOURCES))

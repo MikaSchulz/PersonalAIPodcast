@@ -75,11 +75,13 @@ The twenty wishes join the fixed test orders ([#47](https://github.com/MikaSchul
 
 ### The first opening: a short profile of the user
 
-The first time the app is opened, one screen asks who is listening. It is the starting point for everything the app derives later, so that the first episode already fits. It takes under a minute, **every field is optional, and the whole screen can be skipped.** Everything can be changed and deleted later.
+The first time the app is opened, the user can put together a profile of themselves, the way one does in a dating app: tap what fits, write a line, done. It is the starting point for everything the app derives later, so that the first episode already fits. The first screen shows the few things most people care about and takes under a minute. From there the profile can grow as far as the user likes, now or any time later: the more it holds, the better the episodes fit. **Every field is optional, and everything can be skipped, changed and deleted.**
 
 | Field | Form | What it influences | Weight |
 | --- | --- | --- | --- |
-| What you know well | a few tappable areas (politics, economy, technology, science, health, culture, sport) and own words | prior knowledge per topic area: what is assumed as known, how much is explained | **strong**, and it is replaced by what the user says about a topic itself |
+| Topics, as wide as possible | a tree to tap through: areas at the top (politics, economy, technology, science, health, culture, sport, history, society, nature, everyday life), below them whatever the user likes, for example sport, then cycling. The app proposes three to five to start with, and more can always be added | **Interest** and **knowledge** are kept apart for every topic. Interest helps to propose topics and to pick examples close to the user's life. Knowledge decides what is assumed as known and how it is told | interest: none on level and style. Knowledge: **strong**, and it is replaced by what the user says in a wish |
+| How well you know a topic | one tap per topic: new to me, I follow it, I work in it | prior knowledge for that topic and what lies below it | **strong** |
+| About you | a few sentences in own words | read together with the wish, for example for what someone does or wants | medium, and never a source for anything sensitive the user did not write |
 | What you do for work | own words, a few words | prior knowledge in that field, and which examples are close to the user's life | medium in the own field, none outside it |
 | Field of study or training | own words | prior knowledge in that field. Outside it a little on pace and on how abstract the telling may be | medium in the field, small outside |
 | Age group | under 18, 18 to 29, 30 to 49, 50 to 69, 70 and over | which examples and references are familiar. Never how much is explained | small |
@@ -200,7 +202,9 @@ Four kinds of records. Field names are a proposal.
 | Field | Content |
 | --- | --- |
 | `knowledge` | per topic area: level or own words, source, date |
-| `background` | optional: areas of knowledge, work, field of study, age group, each with its date |
+| `background` | optional: work, field of study, age group |
+| `about` | a few sentences about oneself, in own words |
+| `topics` | a tree of topics, for example `sport/cycling`. For each: interested or not, how well known (optional), source |
 | `defaults` | length, format, purpose |
 | `notes` | what the app learned: one sentence each, with source, date and how many events back it |
 | `learning` | on or off |

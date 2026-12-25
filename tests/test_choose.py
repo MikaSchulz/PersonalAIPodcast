@@ -138,3 +138,20 @@ def test_a_very_long_wish_is_cut_before_it_is_sent():
     claude = FakeClaude(style=NEWS | REST)
     choose.describe("x" * 10_000, listener(), claude, "m")
     assert len(claude.calls[0][3]) < 5_000
+
+
+def test_interest_and_knowledge_of_topics_reach_the_ai_apart():
+    claude = FakeClaude(style=NEWS | REST)
+    known = listener() | {
+        "about": "Ich fahre viel Rad.",
+        "topics": {
+            "sport/cycling": {"interest": True, "knowledge": "follows", "source": "set by user"},
+            "culture/film": {"interest": True, "source": "set by user"},
+        },
+    }
+    choose.describe("Was war bei der Tour los?", profiles.check_listener(known), claude, "m")
+    prompt = claude.calls[0][3]
+    assert "<interested_in>sport/cycling, culture/film</interested_in>" in prompt
+    assert "<said_about_topics>sport/cycling: follows</said_about_topics>" in prompt
+    assert "<about_themselves>Ich fahre viel Rad.</about_themselves>" in prompt
+    assert "Being interested in something does not mean knowing it" in claude.calls[0][2]

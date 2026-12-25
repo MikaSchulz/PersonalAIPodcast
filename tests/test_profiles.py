@@ -27,6 +27,11 @@ def test_a_listener_who_skipped_everything_is_fine(store):
         {"knowledge": {"economy": {"level": "expert", "source": "set by user"}}},
         {"knowledge": {"economy": {"level": "follows", "source": "guess"}}},
         {"notes": [{"text": "x", "source": "topics heard", "date": "2026-12-25"}]},
+        {"about": "x" * 1_001},
+        {"topics": {"cycling": {"interest": True, "source": "set by user"}}},
+        {"topics": {"sport/cycling/road/alps": {"interest": True, "source": "set by user"}}},
+        {"topics": {"sport/cycling": {"interest": True, "knowledge": "expert", "source": "set by user"}}},
+        {"topics": {"sport/cycling": {"interest": True}}},
     ],
 )
 def test_a_listener_with_something_we_do_not_keep_is_refused(store, listener):
@@ -116,3 +121,15 @@ def test_a_listener_can_delete_everything(store):
     store.delete_everything()
     assert not store.root.exists()
     assert store.listener() == profiles.new_listener() and store.styles() == [] and store.pairs() == {}
+
+
+def test_a_profile_can_grow_as_wide_as_the_listener_likes_with_interest_and_knowledge_apart(store):
+    topics = {
+        "sport/cycling": {"interest": True, "knowledge": "follows", "source": "set by user"},
+        "culture/film/documentaries": {"interest": True, "source": "set by user"},
+        "economy": {"interest": False, "knowledge": "works_in_it", "source": "set by user"},
+    }
+    store.save_listener({"about": "Ich fahre viel Rad und arbeite in einer Bank.", "topics": topics})
+    kept = store.listener()
+    assert kept["topics"] == topics and kept["about"].startswith("Ich fahre")
+    assert "knowledge" not in kept["topics"]["culture/film/documentaries"]
