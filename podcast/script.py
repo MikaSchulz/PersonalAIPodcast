@@ -315,9 +315,15 @@ def _missing(script: dict) -> list[str]:
             gaps.append(f"section {number} names no claim")
         if section["form"] == BRIEFS and section["key_points"]:
             gaps.append(f"section {number} is short news and covers a key point")
+    forms = [section["form"] for section in sections]
     # Scripts written before overviews had short news do not say what kind they are
-    if script.get("kind") == planning.OVERVIEW and not any(section["form"] == BRIEFS for section in sections):
+    kind = script.get("kind")
+    if kind == planning.OVERVIEW and BRIEFS not in forms:
         gaps.append("an overview without short news")
+    if kind == planning.DEEP and BRIEFS in forms:
+        gaps.append("short news in an episode on one topic")
+    if len(forms) > 1 and forms[-2] == BRIEFS:
+        gaps.append("short news right before the closing")
     if sections[-1]["form"] != CLOSING or not any(line["speaker"] == PAUSE for line in sections[-1]["lines"]):
         gaps.append("no closing question with a pause to think")
     speakers = {line["speaker"] for section in sections for line in section["lines"]} - {PAUSE}

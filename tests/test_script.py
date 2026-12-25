@@ -190,6 +190,23 @@ def test_short_news_cover_no_key_point():
     assert "section 3 is short news and covers a key point" in write(answer, given=filled(kind="overview"))["gaps"]
 
 
+def test_short_news_do_not_stand_at_the_end_or_in_an_episode_on_one_topic():
+    assert "short news right before the closing" in write(overview("briefs"))["gaps"]
+    assert "short news in an episode on one topic" in write(overview("briefs", "story"))["gaps"]
+    fine = write(overview("briefs", "story"), given=filled(kind="overview"))["gaps"]
+    assert not [gap for gap in fine if "short news" in gap]
+
+
+def test_a_script_from_before_short_news_is_not_blamed_for_lacking_them():
+    old = write(scripted(), given=filled(kind="overview"))
+    del old["kind"]
+    assert "an overview without short news" not in script.with_sections(old, old["sections"], filled())["gaps"]
+
+
+def test_the_editor_sees_which_sections_are_short_news():
+    assert 'form="briefs"' in script.listing(write(overview("briefs", "story"), given=filled(kind="overview")))
+
+
 def test_a_revision_of_an_overview_gets_the_same_instructions():
     given = filled(kind="overview")
     first = write(overview("briefs"), given=given)
