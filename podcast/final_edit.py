@@ -10,7 +10,7 @@ import re
 from datetime import date
 
 from podcast import material, script
-from podcast.ai import Claude
+from podcast.ai import AI
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt
 
 CRITERIA = {
@@ -40,7 +40,7 @@ EDIT_SCHEMA = object_of(
 )
 
 
-def edit(order: dict, dossier: dict, draft: dict, claude: Claude, model: str, today: date) -> dict:
+def edit(order: dict, dossier: dict, draft: dict, claude: AI, model: str, today: date) -> dict:
     """Checks the whole script. Returns it with corrected facts, and what the editor found."""
     everything = list(range(KEY_POINTS, len(draft["sections"]) + 1))
     room = round(8_000 + 600 * order["length_minutes"])
@@ -69,7 +69,7 @@ def check_changes(
     edited: dict,
     revised: dict,
     sections: list[int],
-    claude: Claude,
+    claude: AI,
     model: str,
     today: date,
 ) -> dict:
@@ -168,7 +168,7 @@ def _examine(
     examined: dict,
     sections: list[int],
     criteria: list[str],
-    claude: Claude,
+    claude: AI,
     model: str,
     today: date,
     room: int,

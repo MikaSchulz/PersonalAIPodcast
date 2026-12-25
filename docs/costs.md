@@ -127,6 +127,8 @@ The limit is $1.00 per episode, set in `config.yaml`.
 
 **One gap remains:** nobody knows in advance how long the results of a web search are. The program assumes 10,000 tokens per search, which should be generous. The second barrier is the prepaid credit without auto-reload.
 
+**Tests on a Claude plan** ([0028](decisions/0028-ai-access-behind-a-port.md)): calls that the plan covers count towards the limit with what they would have cost on the API, so a test stops at about the same point as a real run. The most such a call could cost is estimated from the length of its text, on the safe side, because counting needs the API. The report shows separately what the plan covered and what was paid.
+
 `python3 main.py costs <episode>` compares measured and estimated cost per step.
 
 ## Measured values

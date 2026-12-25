@@ -31,9 +31,12 @@ def parse_args() -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", required=True)
     episode_parser = commands.add_parser("episode", help="Start one episode from an order file")
     episode_parser.add_argument("order", help="Path to the order, see examples/order.yaml")
+    ai_help = "Who answers: the API, paid with credit, or for own tests Claude Code on your Claude plan"
+    episode_parser.add_argument("--ai", choices=episode.WAYS, default=episode.API, help=f"{ai_help} (default: api)")
     episode_parser.add_argument("--yes", action="store_true", help="Start and accept the plan without asking")
     continue_parser = commands.add_parser("continue", help="Go on with an episode after its last finished step")
     continue_parser.add_argument("episode", help="Name of the episode's folder")
+    continue_parser.add_argument("--ai", choices=episode.WAYS, help=f"{ai_help} (default: as before)")
     continue_parser.add_argument("--yes", action="store_true", help="Accept the plan without asking")
     costs_parser = commands.add_parser("costs", help="Show what an episode has cost, compared with the estimate")
     costs_parser.add_argument("episode", help="Name of the episode's folder")
@@ -44,9 +47,9 @@ def main() -> int:
     args = parse_args()
     config = load_config(args.config)
     if args.command == "episode":
-        return episode.run(args.order, config, assume_yes=args.yes)
+        return episode.run(args.order, config, assume_yes=args.yes, way=args.ai)
     if args.command == "continue":
-        return episode.resume(args.episode, config, assume_yes=args.yes)
+        return episode.resume(args.episode, config, assume_yes=args.yes, way=args.ai)
     return episode.show_costs(args.episode, config)
 
 

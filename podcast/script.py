@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import date
 
 from podcast import material, planning
-from podcast.ai import AnswerError, Claude
+from podcast.ai import AI, AnswerError
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
 FIRST, SECOND, PAUSE = "a", "b", "pause"
@@ -38,7 +38,7 @@ SCRIPT_SCHEMA = object_of(
 CHANGE_SCHEMA = object_of(sections=list_of(object_of(number={"type": "integer"}, **SECTION)))
 
 
-def write(order: dict, dossier: dict, claude: Claude, model: str, today: date, chars_per_minute: int) -> dict:
+def write(order: dict, dossier: dict, claude: AI, model: str, today: date, chars_per_minute: int) -> dict:
     """Returns the script. `order` must include what the profile says about the listener."""
     target = round(order["length_minutes"] * chars_per_minute)
     system = _instructions(order, target)
@@ -65,7 +65,7 @@ def length_is_off(script: dict) -> bool:
     return abs(script["characters"] - script["target_characters"]) > TOLERANCE * script["target_characters"]
 
 
-def fit_length(order: dict, dossier: dict, script: dict, claude: Claude, model: str, today: date) -> dict:
+def fit_length(order: dict, dossier: dict, script: dict, claude: AI, model: str, today: date) -> dict:
     """Returns the script with some sections rewritten to come closer to the wanted length."""
     target, current = script["target_characters"], script["characters"]
     task = (
@@ -80,7 +80,7 @@ def fit_length(order: dict, dossier: dict, script: dict, claude: Claude, model: 
 
 
 def revise(
-    order: dict, dossier: dict, script: dict, weaknesses: list[str], claude: Claude, model: str, today: date
+    order: dict, dossier: dict, script: dict, weaknesses: list[str], claude: AI, model: str, today: date
 ) -> tuple[dict, list[int]]:
     """Returns the script with its weak passages rewritten, and the numbers of the changed sections."""
     task = (
@@ -91,7 +91,7 @@ def revise(
 
 
 def _rewrite(
-    step: str, order: dict, dossier: dict, script: dict, task: str, claude: Claude, model: str, today: date
+    step: str, order: dict, dossier: dict, script: dict, task: str, claude: AI, model: str, today: date
 ) -> tuple[dict, list[int]]:
     """Has single sections replaced. A change that breaks something the program can see is dropped."""
     prompt = (
