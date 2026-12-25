@@ -99,7 +99,7 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Revise weak passages, only if there are any | `revised.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
 | Check what changed, cut what is still unsupported | `final.json`, and `script.md` again | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
 
-If the last check cannot be paid or fails, the revision is left out, so nothing unchecked stays in. The final edit cannot start another round of research yet, see [#55](https://github.com/MikaSchulz/PersonalAIPodcast/issues/55). It cuts instead.
+If the last check cannot be paid or fails, the revision is left out. In the last check, a wrong line may only lose words or is cut, because nobody checks after it. The final edit cannot start another round of research yet, see [#55](https://github.com/MikaSchulz/PersonalAIPodcast/issues/55). It cuts instead.
 
 Every section of the script names the key points and claims it covers. Claims that do not exist are taken out by the program, and so are sources that went on one of our lists after they were read.
 

@@ -190,7 +190,8 @@ def readable(script: dict) -> str:
 
 def _correction(entry: dict) -> str:
     after = f"„{entry['after']}“" if entry["after"] else "gestrichen"
-    return f"- Abschnitt {entry['section']}: „{entry['before']}“ → {after}. Grund: {entry['reason']}"
+    place = f"Abschnitt {entry['section']}" if entry["section"] else "Kernpunkte"
+    return f"- {place}: „{entry['before']}“ → {after}. Grund: {entry['reason']}"
 
 
 def _instructions(order: dict, target: int) -> str:

@@ -22,7 +22,7 @@ The AI checks what can be seen in the script. Whether an episode really grips an
 
 **In an overview of several stories**, one question across everything and a return to every key point would feel forced. There, each story says what it means for this listener, and only the most important point returns ([why](editorial-work.md#check-against-our-own-concept)).
 
-For each criterion the check quotes the passage that meets it or names what is missing. If something is missing, the script is revised once. What is still missing after that is shown with the script.
+For each criterion the check quotes the passage that meets it or names what is missing. "No filler" and "Variety" are about the whole script, so there the check gives a short reason instead of a passage. If something is missing, the script is revised once. What is still missing after that is shown with the script.
 
 The fact check comes last, so that it also covers revised passages. Invented everyday examples are allowed if they are recognisable as examples and contain no unsupported facts.
 

@@ -24,8 +24,9 @@ CRITERIA = {
     "variety": "sections that work differently",
     "audience": "a conversation the listener is part of",
 }
-# These cannot be shown with one passage, because they are about the whole script.
+# These cannot be shown with one passage, because they are about the whole script. They need a reason instead.
 WITHOUT_QUOTE = ("no_filler", "variety")
+KEY_POINTS = 0  # stands for the key points where sections are counted from 1
 NOT_BACKED = "nicht belegt"
 MET, MISSING, UNPROVEN = "met", "missing", "unproven"
 
@@ -41,7 +42,7 @@ EDIT_SCHEMA = object_of(
 
 def edit(order: dict, dossier: dict, draft: dict, claude: Claude, model: str, today: date) -> dict:
     """Checks the whole script. Returns it with corrected facts, and what the editor found."""
-    everything = list(range(1, len(draft["sections"]) + 1))
+    everything = list(range(KEY_POINTS, len(draft["sections"]) + 1))
     room = round(8_000 + 600 * order["length_minutes"])
     return _examine(
         "final_edit", order, dossier, draft, everything, list(CRITERIA), claude, model, today, room, cut=False
@@ -58,7 +59,7 @@ def weaknesses(edited: dict) -> list[str]:
 
 
 def to_check(edited: dict, revised: list[int]) -> list[int]:
-    """The numbers of the sections that nobody has checked in their present form."""
+    """The numbers of the sections, or KEY_POINTS, that nobody has checked in their present form."""
     return sorted({*revised, *edited["corrected"], *(entry["section"] for entry in edited["unsettled"])})
 
 
@@ -104,32 +105,48 @@ def finish(edited: dict, dossier: dict, unchecked: bool = False) -> dict:
     were not checked again.
     """
     lost = {(entry["section"], entry["text"]): entry for entry in edited["unsettled"]}
+    points = [point for point in edited["script"]["key_points"] if (KEY_POINTS, point["text"]) not in lost]
+    left = {point["id"] for point in points}
     sections = [
-        section | {"lines": [line for line in section["lines"] if (number, line["text"]) not in lost]}
+        section
+        | {
+            "lines": [line for line in section["lines"] if (number, line["text"]) not in lost],
+            "key_points": [point for point in section["key_points"] if point in left],
+        }
         for number, section in enumerate(edited["script"]["sections"], 1)
     ]
     cut = [
         {"section": number, "before": text, "after": "", "reason": entry["note"] or NOT_BACKED}
         for (number, text), entry in lost.items()
     ]
-    result = script.with_sections(edited["script"], sections, dossier)
+    result = script.with_sections(edited["script"] | {"key_points": points}, sections, dossier)
+    # What proved a criterion may have been corrected or cut since
+    text = _text(result)
+    quality = {
+        name: entry | {"status": UNPROVEN}
+        if entry["status"] == MET and name not in WITHOUT_QUOTE and not _contains(text, entry["quote"])
+        else entry
+        for name, entry in edited["quality"].items()
+    }
     gaps = [
         f"{CRITERIA[name]}: {entry['missing'] or 'not met'}"
         if entry["status"] == MISSING
-        else f"{CRITERIA[name]}: the check did not name a passage that shows it"
-        for name, entry in edited["quality"].items()
+        else f"{CRITERIA[name]}: not proven by a passage in the final script"
+        for name, entry in quality.items()
         if entry["status"] != MET
     ]
     if unchecked:
         gaps.append("the corrections were not checked again")
     compared = {entry["section"] for entry in edited["facts"]}
+    if KEY_POINTS not in compared:
+        gaps.append("the check did not compare the key points")
     for number, section in enumerate(result["sections"], 1):
         if not any(line["text"] for line in section["lines"]):
             gaps.append(f"section {number} has no text left")
         elif section["claims"] and number not in compared:
             gaps.append(f"section {number}: the check did not compare any fact")
     return result | {
-        "quality": edited["quality"],
+        "quality": quality,
         "facts": edited["facts"],
         "corrections": edited["corrections"] + cut,
         "gaps": result["gaps"] + gaps,
@@ -159,11 +176,13 @@ def _examine(
 ) -> dict:
     """Has these sections compared with the material and these criteria judged, and applies the corrections.
 
-    With `cut`, a line with an unsupported statement that was not corrected is taken out.
+    With `cut`, nobody checks after this. So a wrong line may only lose words, otherwise it is taken out.
     """
+    names = ["key points" if number == KEY_POINTS else str(number) for number in sections]
     prompt = (
         f"{script.briefing(order, dossier, today)}\n\n{script.listing(examined)}\n\n"
-        f"<compare_facts_in_sections>{', '.join(map(str, sections))}</compare_facts_in_sections>\n"
+        f"<compare_facts_in_sections>{', '.join(names)}</compare_facts_in_sections>\n"
+        f"<last_check>{'yes' if cut else 'no'}</last_check>\n"
         f"<judge_criteria>{', '.join(criteria) or 'none'}</judge_criteria>\n"
         f"<figures_not_in_the_claims>\n{bullets(_strange_figures(examined, dossier, sections))}\n"
         "</figures_not_in_the_claims>"
@@ -176,12 +195,17 @@ def _examine(
         for place, line in enumerate(section["lines"], 1)
         if number in sections and line["speaker"] != script.PAUSE
     }
+    if KEY_POINTS in sections:
+        places |= {point["id"]: (KEY_POINTS, point) for point in examined["key_points"]}
     existing = {claim["id"] for claim in script.usable_claims(dossier)}
     corrections = {}
     for entry in answer["corrections"]:
         name = entry["line"].strip("[] ")
-        if name in places and entry["replacement"].strip() != places[name][1]["text"]:
-            corrections.setdefault(name, (entry["replacement"].strip(), entry["reason"]))
+        after = entry["replacement"].strip()
+        if name in places and after != places[name][1]["text"]:
+            if cut and not _only_shorter(places[name][1]["text"], after):
+                after = ""
+            corrections.setdefault(name, (after, entry["reason"]))
 
     facts, unsettled = [], []
     for entry in answer["facts"]:
@@ -199,6 +223,8 @@ def _examine(
             else:
                 unsettled.append(facts[-1] | {"text": places[name][1]["text"]})
 
+    points = [point | {"text": corrections.get(point["id"], (point["text"],))[0]} for point in examined["key_points"]]
+    dropped = {point["id"] for point in points if not point["text"]}
     changed = []
     for number, section in enumerate(examined["sections"], 1):
         lines = []
@@ -207,9 +233,12 @@ def _examine(
             if text or line["speaker"] == script.PAUSE:
                 lines.append(line | {"text": text})
         found = [claim for fact in facts if fact["section"] == number for claim in fact["claims"]]
+        section = section | {"key_points": [point for point in section["key_points"] if point not in dropped]}
         changed.append(section | {"lines": lines, "claims": list(dict.fromkeys(section["claims"] + found))})
     return {
-        "script": script.with_sections(examined, changed, dossier),
+        "script": script.with_sections(
+            examined | {"key_points": [point for point in points if point["text"]]}, changed, dossier
+        ),
         "quality": _quality(answer["criteria"], criteria, examined),
         "facts": facts,
         "corrections": [
@@ -219,6 +248,12 @@ def _examine(
         "corrected": sorted({places[name][0] for name in corrections}),
         "unsettled": unsettled,
     }
+
+
+def _only_shorter(before: str, after: str) -> bool:
+    """Whether a text only leaves words out, in the same order."""
+    words = iter(_plain(before).split())
+    return all(word in words for word in _plain(after).split())
 
 
 def _quality(entries: list[dict], wanted: list[str], examined: dict) -> dict[str, dict]:
@@ -231,7 +266,7 @@ def _quality(entries: list[dict], wanted: list[str], examined: dict) -> dict[str
         if entry is None:
             quality[name] = {"status": UNPROVEN, "quote": "", "missing": ""}
             continue
-        proven = name in WITHOUT_QUOTE or _contains(text, entry["quote"])
+        proven = entry["quote"].strip() if name in WITHOUT_QUOTE else _contains(text, entry["quote"])
         status = MISSING if not entry["met"] else MET if proven else UNPROVEN
         quality[name] = {"status": status, "quote": entry["quote"], "missing": entry["missing"]}
     return quality
@@ -256,7 +291,10 @@ def _strange_figures(examined: dict, dossier: dict, sections: list[int]) -> list
     """Figures that no claim of their section contains. Often only rounded, but worth a look."""
     texts = {claim["id"]: claim["text"] for claim in dossier["claims"]}
     found = []
-    for number in sections:
+    for point in examined["key_points"] if KEY_POINTS in sections else ():
+        backed = {figure for claim in point["claims"] for figure in _figures(texts[claim])}
+        found += [f"[{point['id']}] {figure}" for figure in _figures(point["text"]) if figure not in backed]
+    for number in filter(None, sections):
         section = examined["sections"][number - 1]
         backed = {figure for claim in section["claims"] for figure in _figures(texts[claim])}
         for place, line in enumerate(section["lines"], 1):

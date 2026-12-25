@@ -94,6 +94,8 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **The final edit only pays for what is needed.** A script without weaknesses and corrections ends after one call. The revision runs only if a quality criterion is missed, the second check only if something changed. The second check may read about 17,000 tokens instead of the 12,000 assumed above, because it needs the whole script to judge the quality again. That would be 1 cent more, calculated from the number of characters. The estimate is corrected with the first measured run.
 
+**Long episodes may miss their revision.** Before each call, its highest possible cost has to fit below the limit. With these estimates, that is no longer the case for the revision from about 25 minutes on, or earlier with extra research rounds. The script then stays unrevised and names its weaknesses. Whether the limit or the reserve should change is decided with measured values.
+
 ## Later: series
 
 Planned for M3, see [decision 0019](decisions/0019-series-grow-episode-by-episode.md). The listener pays for each episode only when approving it.

@@ -101,13 +101,14 @@ def corrected(line, replacement, reason="Grund"):
     return {"line": line, "replacement": replacement, "reason": reason}
 
 
-def edited(*facts, corrections=(), missing=(), quote="xxx"):
+def edited(*facts, corrections=(), missing=(), quote="xxx", key_points=True):
     """An answer of the final edit. Without anything else, every section is fine."""
     criteria = [
         {"name": name, "met": name not in missing, "quote": quote, "missing": "Fehlt" if name in missing else ""}
         for name in final_edit.CRITERIA
     ]
     facts = facts or [compared(f"{number}.1") for number in (1, 2, 3)]
+    facts = [compared("k1"), *facts] if key_points else facts
     return {"facts": list(facts), "corrections": list(corrections), "criteria": criteria}
 
 

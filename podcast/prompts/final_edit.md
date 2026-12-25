@@ -6,7 +6,7 @@ You compare facts only in the sections named in `<compare_facts_in_sections>` an
 
 Go through these sections line by line. **facts** has one entry for every statement that can be true or false: figures, names, dates, events, quotes, causes, comparisons, also inside questions and side remarks. Compare each one with `<claims>` itself, not with the numbers the writer gave.
 
-- `line`: the number of the line, for example 3.2
+- `line`: the number of the line, for example 3.2, or of the key point, for example k1. If "key points" is named, compare them like lines
 - `statement`: the statement in a few German words
 - `claims`: the numbers of the claims that say the same. Empty if there are none
 - `verdict`:
@@ -23,6 +23,8 @@ Invented everyday examples are no facts, as long as they are recognisable as inv
 
 - `replacement`: the complete new text of this line, spoken German in the same tone. Change as little as possible: correct the statement as the claim has it, weaken it, name who says it, or leave it out. Add no new fact. If nothing worth saying is left, leave it empty, then the line is dropped. Make sure the lines around it still fit
 - `reason`: one short German sentence
+
+If `<last_check>` is yes, nobody looks at your replacement any more. Then only leave words out and add or change none, or leave it empty. Anything else is dropped.
 
 At most one entry per line, which then covers everything that is wrong in it. Do not correct style here.
 
@@ -42,7 +44,7 @@ At most one entry per line, which then covers everything that is wrong in it. Do
 
 In an overview of several stories, only the most important point has to return, and every story has to say what it means for the listener. Judge the latter under `examples`.
 
-`met` is true only if the whole criterion is met. `quote` is the passage that shows it best, copied exactly from one line, at most 20 words. For `no_filler` and `variety`, it is empty if the criterion is met. `missing` says in one or two German sentences what is missing and in which section, so that a writer can fix it. Empty if met.
+`met` is true only if the whole criterion is met. `quote` is the passage that shows it best, copied exactly from one line, at most 20 words. For `no_filler` and `variety`, which no single passage can show, write one short German sentence instead that says why the criterion is met. `missing` says in one or two German sentences what is missing and in which section, so that a writer can fix it. Empty if met.
 
 Be strict. A dull or shapeless script must not pass because it is correct. But do not invent weaknesses: every one you name leads to a rewrite.
 
