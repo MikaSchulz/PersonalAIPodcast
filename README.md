@@ -27,7 +27,7 @@ No API key is needed ([decision 0014](docs/decisions/0014-sign-in-without-a-stor
 
 The program shows the order with its estimated cost and asks before it starts. Then it plans the episode for about 4 cents and shows the plan: the question it answers, its points, whether it needs current sources, and the searches. Accept it with `y`, or write what should be different.
 
-After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Writing the script comes next. Planning, searching and the extra rounds have not been tried with the real Claude API yet.
+After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Writing the script comes next. Planning, searching and reading have been tried with the real Claude API, checking and the extra rounds have not.
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 

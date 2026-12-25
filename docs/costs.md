@@ -128,3 +128,4 @@ From real runs in M1.
 | Date | Length | Estimated | Measured | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-12-25 | research only | $0.17 | $0.275 | Find: $0.270, 91,673 read, 3,711 written, 5 searches. Read: $0.005 for 2 pages, 29,037 read, 3,198 written. Stopped, because 9 of 11 pages opted out |
+| 2026-12-25 | research only | $0.17 | $0.137 | Plan: $0.040, 13,693 read, 1,268 written, with 236 titles. Find: $0.063, 5 searches of 10,000 to 28,000 read. Choose: $0.019, 3,906 read, 1,090 written. Read: $0.016 for 8 of 15 pages, on average 13,150 read, 1,340 written. Stopped, because one site shut out Claude ([#35](https://github.com/MikaSchulz/PersonalAIPodcast/issues/35)) |

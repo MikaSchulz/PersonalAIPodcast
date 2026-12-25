@@ -155,7 +155,14 @@ def _research(
         def read(results: dict) -> dict:
             print("Reading the pages one by one ...")
             links = results["links" + suffix]
-            return research.read(order, links, dossier, claude, models["read"], today, sites.check, max_read)
+            so_far = store.load(episode_id, "reading" + suffix)
+
+            def save(so_far: dict) -> None:
+                store.save(episode_id, "reading" + suffix, so_far)
+
+            return research.read(
+                order, links, dossier, claude, models["read"], today, sites.check, max_read, so_far, save
+            )
 
         def check(results: dict) -> dict:
             print("Checking what was found ...")

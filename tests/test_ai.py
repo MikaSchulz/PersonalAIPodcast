@@ -5,7 +5,7 @@ import httpx2
 import pytest
 
 from podcast import ai
-from podcast.ai import AIError, AnswerError, Claude, Found, ServerTool
+from podcast.ai import AIError, AnswerError, Claude, Found, ServerTool, SiteRefused
 from podcast.costs import CostMeter, LimitReached
 from podcast.episode_store import EpisodeStore
 
@@ -160,6 +160,23 @@ def test_broken_sign_in_is_explained(meter, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_PROFILE", "missing")
     with pytest.raises(AIError, match="ant auth login"):
         Claude(meter)
+
+
+def refused(text):
+    return anthropic.APIStatusError(text, response=httpx2.Response(400, request=REQUEST), body=None)
+
+
+def test_a_site_that_shuts_out_claude_is_told_apart(meter):
+    problem = refused("The following domains are not accessible to our user agent: ['x.org']. Read more: https://...")
+    with pytest.raises(SiteRefused):
+        Claude(meter, FakeSDK(problem)).ask("read", SONNET, "s", "p", 1_000)
+    assert meter.spent == 0
+
+
+def test_other_refusals_are_general_problems(meter):
+    with pytest.raises(AIError) as caught:
+        Claude(meter, FakeSDK(refused("tools.0: unknown field"))).ask("read", SONNET, "s", "p", 1_000)
+    assert not isinstance(caught.value, AnswerError)
 
 
 @pytest.mark.parametrize("key, help_text", [(None, "ant auth login` creates one"), ("sk-ant-...", "Remove that line")])

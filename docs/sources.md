@@ -24,7 +24,7 @@ Checked on 25 December 2026 from the owner's computer: about 200 sites by a scri
 | **Press releases, free for editorial use** | presseportal.de ([terms](https://www.presseportal.de/nutzungsbedingungen)). The sender speaks for itself, so its claims are named as such and never count as independent evidence |
 | **Automatic access only forbidden where the rules for bots say so** | blog.google ([terms](https://policies.google.com/terms)) |
 | **Forbids training AI, which we do not do** | rferl.org |
-| **Legal pages searched, no clause found** | correctiv.org, kurier.at, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, digitalcourage.de (CC BY 4.0 for its press files only), krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com |
+| **Legal pages searched, no clause found** | correctiv.org, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, digitalcourage.de (CC BY 4.0 for its press files only), krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com |
 | **Only an imprint or a copyright notice found** | bundesregierung.de, codecentric.de, legal-tech.de, ben-morris.com, architectelevator.com, microservices.io, taosecurity.blogspot.com |
 | **No terms found at all** | verraes.net, isc.sans.edu, cyberscoop.com, blog.qualys.com, tldrsec.com |
 | **Public bodies and associations, keyword search only** | bundestag.de, destatis.de, bundesbank.de, ecb.europa.eu, nasa.gov, wid.cert-bund.de, ccc.de |
@@ -91,6 +91,7 @@ Also checked on 25 December 2026, by reading `robots.txt` and `/.well-known/tdmr
 | **Claude-User or every bot excluded too** | apnews.com, faz.net, france24.com, heise.de, nbcnews.com, npr.org, spiegel.de, theguardian.com, theverge.com, wired.com, zeit.de, theregister.com, asia.nikkei.com, reddit.com |
 | **At least one kind of bot excluded, details not noted** | ndr.de, wdr.de, br.de, swr.de, rbb24.de, hessenschau.de, swissinfo.ch (these seven with an exemption like the Tagesschau), nd-aktuell.de, fr.de, freitag.de, lto.de, klimareporter.de, thelocal.de, golem.de, kicker.de, sueddeutsche.de, dosb.de, derstandard.at, diepresse.com, nzz.ch, csmonitor.com, abcnews.go.com, politico.eu, rfi.fr, ansa.it, theconversation.com, restofworld.org, arstechnica.com, phys.org |
 | **Rules could not be read** | netzpolitik.org, welt.de, capital.de, stern.de, spektrum.de, fortune.com, euractiv.com, nature.com, journals.plos.org, oecd.org, worldbank.org, imf.org, esa.int, fraunhofer.de, helmholtz.de, consilium.europa.eu, europarl.europa.eu, ec.europa.eu, pressenza.com, securityaffairs.com, blogs.cisco.com, eset.com, welivesecurity.com, securityweek.com, sophos.com, news.admin.ch, commission.europa.eu, nih.gov, noaa.gov, cisa.gov |
+| **Lets us in by its rules, but shuts out Claude's own web access** (found in the second real run) | kurier.at |
 | **Excluded in words** | bbc.co.uk, dw.com, nytimes.com, mashable.com, zdnet.com |
 
 Not checked yet, but on the list in `config.yaml` that the program checks before each search: cnn.com, reuters.com, washingtonpost.com.

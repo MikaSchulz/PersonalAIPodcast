@@ -111,6 +111,7 @@ episode:
     - trendmicro.com
     - zdnet.com
     - der-postillon.com  # satire
+    - kurier.at  # its robots.txt lets us in, but it shuts out Claude's own web access
     # Terms allow private use only: docs/decisions/0020
     - deutschlandfunk.de
     - deutschlandfunkkultur.de
@@ -174,7 +175,6 @@ episode:
     news:
       - https://taz.de/!p4608;rss/
       - https://correctiv.org/feed/
-      - https://kurier.at/xml/rss
       - https://uebermedien.de/feed/
       - https://www.presseportal.de/rss/presseportal.rss2  # press releases
       - https://www.bundestag.de/static/appdata/includes/rss/aktuellethemen.rss
