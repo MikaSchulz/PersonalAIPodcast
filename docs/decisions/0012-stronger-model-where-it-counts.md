@@ -5,7 +5,7 @@
 
 ## Context
 
-The first detailed estimate came to about $0.56 per 15-minute episode, more than the $0.40 in [0003](0003-claude-api-with-fixed-steps.md). Most of it is Sonnet writing text. All numbers are in [costs](../costs.md).
+The first detailed estimate came to about $0.56 per 15-minute episode, more than the $0.40 in [0003](0003-claude-api-with-fixed-steps.md). Half of it is text written by Sonnet. All numbers are in [costs](../costs.md).
 
 ## Options
 
@@ -22,4 +22,4 @@ In M1, Haiku also checks the test scripts with planted errors. If it finds as ma
 
 ## Consequences
 
-The model is set per step in `config.yaml`, so every choice can be undone. If the sources turn out weak, finding goes back to Sonnet for about $0.10 more.
+M1 makes the model configurable per step, so every choice can be undone. If the sources turn out weak, finding goes back to Sonnet for about $0.10 more.

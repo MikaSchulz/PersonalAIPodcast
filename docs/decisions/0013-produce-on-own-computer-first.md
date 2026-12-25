@@ -16,8 +16,10 @@ M1 to M3 have no app yet, but episodes, the listener's profile and the API key h
 
 ## Decision
 
-Episodes are produced on the owner's computer. The API key is in the local `.env` file. Profile, orders and episodes are in folders Git ignores.
+Episodes are produced on the owner's computer. The API key is in the local `.env` file. Before the first real run, M1 sets up folders for profile, orders and episodes that Git ignores (#6).
 
 ## Consequences
+
+The old daily podcast on GitHub Actions is switched off and stays that way. This decision is about the new episodes.
 
 Decision 0002 stays valid and takes effect with M4. Storage sits behind an interface, so moving to the private bucket ([0006](0006-episodes-in-a-private-bucket.md)) does not affect the steps.
