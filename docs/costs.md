@@ -1,6 +1,6 @@
 # What an episode costs
 
-**This is an estimate, nothing has been measured yet.** The text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#10).
+**This is an estimate, nothing has been measured yet.** The text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
 
 Example: one 15-minute dialogue, about 16,500 spoken characters.
 
@@ -11,7 +11,7 @@ Looked up on 25 December 2026, in US dollars. The Google page was only available
 | Service | Price |
 | --- | --- |
 | Claude Sonnet 5.6 | $2 per million tokens read, $10 per million written |
-| Claude Haiku 5.5 | $0.10 per million read, $0.50 per million written, for requests up to 100,000 tokens |
+| Claude Haiku 5.5 | $0.10 per million read, $0.50 per million written. For requests above 100,000 tokens: $0.50 and $2.50 |
 | Web search | $10 per 1,000 searches |
 | Fetching pages | free, only the text read is charged |
 | Google voice Chirp 3 HD | 1 million characters per month free, then $30 per million |
@@ -71,7 +71,7 @@ For other lengths, the program scales the last four steps with the length and le
 
 The limit is $1.00 per episode, set in `config.yaml`.
 
-1. Before every call, the program works out the most it could cost: the exact length of the request, the longest allowed answer and the paid searches.
+1. Before every call, the program works out the most it could cost: the counted length of the request plus a small margin, the longest allowed answer and the paid searches.
 2. If that could break the limit, the call is not made and the run stops. Finished steps are kept, and a later run continues after them.
 3. After the call, the highest cost is replaced by the measured one. If the connection breaks off, the highest cost stays, because the call may have been charged. Requests that Claude refuses cost nothing.
 

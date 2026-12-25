@@ -40,6 +40,8 @@ class FakeSDK:
         self.messages = self
 
     def count_tokens(self, **request):
+        if "tools" in request:  # like the real API, for tools that run at Anthropic
+            raise status_error(400)
         return SimpleNamespace(input_tokens=1_000)
 
     def stream(self, **request):
@@ -113,12 +115,15 @@ def test_faulty_request_is_not_repeated(meter, waits):
     assert waits == [] and meter.spent == 0
 
 
-@pytest.mark.parametrize("error", [anthropic.APITimeoutError(request=REQUEST), status_error(200)])
+@pytest.mark.parametrize(
+    "error",
+    [anthropic.APITimeoutError(request=REQUEST), status_error(200), AssertionError(), answer(stop_reason=None)],
+)
 def test_interrupted_answer_is_counted_with_its_highest_cost_and_not_repeated(meter, waits, error):
     with pytest.raises(AIError):
         ask(meter, FakeSDK(error))
     assert waits == []
-    assert meter.spent == pytest.approx((1_000 * 2 + 2_000 * 10) / 1_000_000)
+    assert meter.spent == pytest.approx((1_050 * 2 + 2_000 * 10) / 1_000_000)
 
 
 @pytest.mark.parametrize("reply", [answer(stop_reason="max_tokens"), answer(stop_reason="refusal"), answer(text=" ")])
@@ -141,6 +146,13 @@ def test_number_of_tool_uses_is_passed_on(meter):
     sdk = FakeSDK(answer())
     ask(meter, sdk, tools=(ServerTool({"type": "x", "name": "web_search"}, 3, 1_000, True),))
     assert sdk.requests[0]["tools"] == [{"type": "x", "name": "web_search", "max_uses": 3}]
+
+
+def test_missing_key_is_explained(meter, monkeypatch):
+    sdk = anthropic.Anthropic(max_retries=0)
+    with pytest.raises(AIError, match="ANTHROPIC_API_KEY"):
+        ask(meter, sdk)
+    assert meter.spent == 0
 
 
 def test_sdk_does_not_retry_on_its_own(meter, monkeypatch):

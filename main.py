@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     old_options = (args.minutes, args.num_topics, args.categories, args.fetch_topics_only, args.script_file)
     if args.command and any(option not in (None, False) for option in old_options):
-        parser.error(f"options before '{args.command}' only apply to the daily podcast. The length is set in the order.")
+        parser.error(f"options before '{args.command}' only apply to the daily podcast. Set the length in the order.")
     return args
 
 
