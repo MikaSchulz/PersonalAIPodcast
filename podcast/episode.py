@@ -34,7 +34,20 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
     episode_id = store.create(order.topic)
     store.save(episode_id, "order", order.to_dict())
     print(f"\nOrder saved: {store.path(episode_id)}")
+    print(f"Costs later: python3 main.py costs {episode_id}")
     print("Research and writing are not built yet, so nothing was spent.")
+    return 0
+
+
+def show_costs(episode_id: str, config: dict) -> int:
+    settings = config["episode"]
+    store = EpisodeStore(settings["episodes_dir"])
+    order = store.load(episode_id, "order")
+    if order is None:
+        print(f"No episode '{episode_id}' in {store.root}.")
+        return 2
+    usage = store.load(episode_id, costs.CostMeter.RESULT) or {"calls": []}
+    print(costs.report(usage["calls"], costs.estimate(settings["models"], order["length_minutes"])))
     return 0
 
 
