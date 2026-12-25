@@ -1,6 +1,6 @@
 # 0014: Sign in to Claude without a stored key
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context

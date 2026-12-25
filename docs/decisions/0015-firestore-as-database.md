@@ -1,6 +1,6 @@
 # 0015: Firestore as the database
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
