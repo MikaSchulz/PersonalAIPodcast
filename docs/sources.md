@@ -75,8 +75,6 @@ These, except voanews.com and commondreams.org, and the sites for private use on
 | NewsAPI.org | 100 requests per day, 24 hours late, not even for private regular use | $449 per month | [terms](https://newsapi.org/terms), prices from the GNews comparison |
 | The Guardian | Its terms could not be opened. A [user quotes](https://groups.google.com/g/guardian-api-talk/c/23KRpGToOBk) a ban on machine learning and text mining | | |
 
-The feeds of the old daily podcast further down in `config.yaml` are unchanged, because it is switched off.
-
 ## Sites that exclude us
 
 Also checked on 25 December 2026, by reading `robots.txt` and `/.well-known/tdmrep.json` of each site. Sites change their rules, so the program checks them again in every run.

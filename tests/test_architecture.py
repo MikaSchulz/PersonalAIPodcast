@@ -79,7 +79,8 @@ def test_every_part_of_the_program_is_in_a_diagram():
 
 def test_connections_match_the_imports():
     module = {name: file for name, _, file in COMPONENTS}
-    arrow = r"^ {8}podcast\.program\.(\w+) -> podcast\.program\.(\w+)"
+    # Planned connections are not in the code yet
+    arrow = r"^ {8}podcast\.program\.(\w+) -> podcast\.program\.(\w+)(?!.*\"Planned\"$)"
     drawn = {
         (module[user], module[used])
         for user, used in re.findall(arrow, MODEL, re.MULTILINE)
@@ -95,15 +96,15 @@ def test_mac_and_cloud_run_the_same_parts():
     assert mac == cloud
 
 
-def test_what_is_planned_old_or_outside_says_so():
+def test_what_is_planned_or_outside_says_so():
     """The marking must not rely on colour."""
     kinds = "person|softwareSystem|container|component|deploymentNode"
     elements = re.findall(rf"^\s+(?:\w+ = )?(?:{kinds}) .+$", MODEL.split("    views {")[0], re.MULTILINE)
     for element in elements:
         _, *texts = re.findall(r'"([^"]*)"', element)
-        marks = {"Planned", "Old", "Outside"}
+        marks = {"Planned", "Outside"}
         tags = marks & set(texts[-1].split(",") if texts else ())
-        words = set(re.findall(r"\b(Planned|Old|Outside)\b", " ".join(texts[:-1] if tags else texts)))
+        words = set(re.findall(r"\b(Planned|Outside)\b", " ".join(texts[:-1] if tags else texts)))
         assert tags == words, element
 
 

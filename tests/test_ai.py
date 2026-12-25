@@ -179,9 +179,9 @@ def test_other_refusals_are_general_problems(meter):
     assert not isinstance(caught.value, AnswerError)
 
 
-@pytest.mark.parametrize("key, help_text", [(None, "ant auth login` creates one"), ("sk-ant-...", "Remove that line")])
+@pytest.mark.parametrize("key, help_text", [(None, "ant auth login` creates one"), ("sk-ant-...", "Remove it")])
 def test_refused_sign_in_is_explained(meter, monkeypatch, key, help_text):
-    if key:  # wins over any sign-in, like the old placeholder in .env.example
+    if key:  # wins over any sign-in, even an outdated one
         monkeypatch.setenv("ANTHROPIC_API_KEY", key)
     sdk = FakeSDK()
     refused = anthropic.AuthenticationError("expired", response=httpx2.Response(401, request=REQUEST), body=None)

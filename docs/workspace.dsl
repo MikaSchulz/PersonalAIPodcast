@@ -1,7 +1,7 @@
 workspace "Personal AI podcast" "How the podcast is built today, how it would run on Google Cloud, and why." {
 
     # The one source for the architecture. How to open it: docs/architecture.md
-    # Everything without the tag "Planned", "Old" or "Outside" exists.
+    # Everything without the tag "Planned" or "Outside" exists.
 
     !identifiers hierarchical
     !adrs decisions madr
@@ -11,14 +11,16 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
     # Rules of Structurizr's own "Inspections" that do not fit here, so that new hints stand out:
     # - technology: left out on purpose, the arrows only say what flows. The boxes name the technology
     # - description: arrows between modules just mean "uses"
-    # - documentation, decisions: they belong to the whole workspace, not to one of the two systems
-    # - scope: the workspace holds two systems on purpose, the new podcast and the previous one
+    # - documentation, decisions: they belong to the whole workspace, not to the system
     properties {
         "structurizr.inspection.model.relationship.technology" "ignore"
         "structurizr.inspection.model.relationship.description" "ignore"
         "structurizr.inspection.model.softwaresystem.documentation" "ignore"
         "structurizr.inspection.model.softwaresystem.decisions" "ignore"
-        "structurizr.inspection.workspace.scope" "ignore"
+    }
+
+    configuration {
+        scope softwaresystem
     }
 
     model {
@@ -117,6 +119,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "Which sites" "${CODE}/docs/sources.md"
                         }
                     }
+                    speaker = component "tts" "Turns the script into audio. Planned for M2, the code is there but not connected" "" "Planned" {
+                        url "${CODE}/podcast/tts.py"
+                        properties {
+                            "Why: decision 0004" "${CODE}/docs/decisions/0004-keep-current-google-voice.md"
+                        }
+                    }
                     store = component "episode_store" "Saves orders and results" {
                         url "${CODE}/podcast/episode_store.py"
                         properties {
@@ -143,30 +151,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             phone = container "iPhone app" "The web app, packaged. Planned for M4" "Capacitor" "Planned" {
                 url "{workspace}/decisions#7"
             }
-        }
-
-        daily = softwareSystem "Previous daily podcast" "One news episode a day. Old, switched off" "Old" {
-            url "${CODE}/.github/workflows/daily-podcast.yml"
-            properties {
-                # On purpose: it works alone and is only drawn as the frame of its own diagram
-                "structurizr.inspection.model.element.disconnected" "ignore"
-                "structurizr.inspection.model.element.noview" "ignore"
-            }
-            headlines = container "Headlines" "news_fetcher. Old" "Python" "Old" {
-                url "${CODE}/podcast/news_fetcher.py"
-            }
-            writer = container "Script" "Claude Code in the workflow, or script_writer. Old" "Python" "Old" {
-                url "${CODE}/podcast/script_writer.py"
-            }
-            speaker = container "Voice" "tts, with Google's voice. Old" "Python" "Old" {
-                url "${CODE}/podcast/tts.py"
-            }
-            upload = container "Upload" "drive_uploader, to Google Drive. Old" "Python" "Old" {
-                url "${CODE}/podcast/drive_uploader.py"
-            }
-            headlines -> writer "topics"
-            writer -> speaker "script"
-            speaker -> upload "MP3"
         }
 
         # Who uses whom inside the program. tests/test_architecture.py compares this with the imports.
@@ -209,7 +193,8 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.script -> podcast.program.finalEdit "script" "" "Planned"
         podcast.program.finalEdit -> podcast.program.script "weak passages, once" "" "Planned"
         podcast.program.finalEdit -> podcast.program.research "a missing fact" "" "Planned"
-        podcast.program -> voice "script" "" "Planned"
+        podcast.program.episode -> podcast.program.speaker "" "" "Planned"
+        podcast.program.speaker -> voice "script" "" "Planned"
         podcast.program -> podcast.database "earlier claims" "" "Planned"
         listener -> podcast.phone "orders, approves, listens" "" "Planned"
         podcast.phone -> podcast.app "after sign-in" "" "Planned"
@@ -282,7 +267,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.feeds podcast.program.prompting
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             autoLayout tb 200 100
@@ -309,12 +294,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             autoLayout lr 400 100
         }
 
-        container daily "Old" "Switched off. The voice is needed again in M2" {
-            title "8 The previous daily podcast"
-            include *
-            autoLayout lr 200 150
-        }
-
         styles {
             element "Element" {
                 background #1158a7
@@ -328,10 +307,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             }
             element "Storage" {
                 shape Cylinder
-            }
-            element "Old" {
-                background #6b7280
-                stroke #4b5563
             }
             element "Planned" {
                 strokeWidth 5

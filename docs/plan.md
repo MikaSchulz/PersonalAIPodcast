@@ -11,7 +11,7 @@ The repo also serves as a template for how a human and an AI take a project from
 | Question | Answer |
 | --- | --- |
 | **What** | Episodes on any topic, tailored to the listener's knowledge and interests. A topic can become a series that goes deeper and picks up new developments. |
-| **Why** | Today the AI only sees headlines and teasers, services are hard-wired, and there is only one daily run in a fixed format, whatever the listener wants. |
+| **Why** | The daily podcast this project started with only saw headlines and teasers, had its services hard-wired, and made one episode a day in a fixed format, whatever the listener wanted. |
 | **Who for** | One user first, the project owner. The structure allows for more users later. The way of working should carry over to other projects. |
 | **How** | In milestones. Each one ends with something to read, hear or use, and with an approval. |
 | **With what** | An app with its server on Cloud Run, the Claude API for text, Google for the voice. The reasons are in the [decisions](decisions/README.md). |

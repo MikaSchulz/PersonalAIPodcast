@@ -1,74 +1,3 @@
-# Daily podcast config. Copy defaults are fine to start; tune later.
-
-# When the cron / Task Scheduler job should fire (informational — the
-# actual trigger lives in cron/Task Scheduler, see README.md).
-schedule_time: "06:30"
-
-# Category -> weight. Higher weight = proportionally more of the character
-# budget (see target_chars, derived below) goes to that category. Weight
-# <= 0 (or omitted) excludes the category. Must match keys under `feeds:`
-# below. All overridable per run with --categories, see README.md.
-categories:
-  welt: 4        # Tagesgeschehen
-  politik: 2
-  wirtschaft: 3
-  tech: 2
-  security: 1
-  sport: 1
-
-# Safety ceiling on total topic count - NOT a target. Topics are actually
-# picked by filling the character budget (target_chars below), one at a
-# time in relevance order, until each category's share is used up; a topic
-# with a long, detailed source summary gets a bigger slice of the script
-# than a thin one-liner, so the real topic count varies by how much news
-# there actually is. This just stops that from running away in a pathological
-# case (e.g. every summary being unusually short). Overridable per run with
-# --num-topics (which also still works as a hard override if you want an
-# exact count).
-num_topics: 40
-
-# How many script characters to expect per character of RSS summary, used
-# only to estimate how many topics are needed to fill target_chars. Rough
-# and hand-tuned - if podcasts consistently come out short, raise this
-# (pulls in fewer, more padded topics); if they run long, lower it.
-summary_expansion_ratio: 6.0
-
-# Only consider RSS entries published within this many hours. Deliberately
-# a bit under 24h so there's a real gap to whatever yesterday's run already
-# covered, instead of two runs' 24h windows overlapping at the edge (e.g. if
-# a run fires a little early or a feed's timestamp is slightly off). Raise
-# this if a category's feeds post infrequently and you're running short on
-# topics; lower it for a tighter same-day-only feel.
-max_age_hours: 23
-
-# Where the "topics already covered" history file lives. Written after every
-# run, read at the start of the next one to skip anything already in it (see
-# history_retention_hours) - keeps a slow-developing story from getting a
-# full segment two days running. In GitHub Actions this path is restored/
-# saved via actions/cache (see daily-podcast.yml); locally it's just a file
-# next to this config.
-history_path: ".topic_history.json"
-
-# How long a topic stays in that history before it's forgotten and eligible
-# to be picked again.
-history_retention_hours: 72
-
-# Target podcast length in minutes. Drives the script-writer's target
-# character count (length * chars_per_minute). Overridable per run with
-# --minutes.
-podcast_length_minutes: 30
-
-# Speaking pace used to derive the target character count from the length
-# above. Measured directly against tts.voice_name below at speaking_rate 1.0
-# (3000-char German sample -> 162s audio = ~1111 chars/min) — the commonly
-# cited "~570 chars/min" rule of thumb was way off for this voice and
-# produced podcasts at half the configured length. Re-measure and update
-# this if you change voice_name or speaking_rate.
-chars_per_minute: 1100
-
-anthropic:
-  model: "claude-sonnet-5"
-
 # Episodes on request: python3 main.py episode private/order.yaml
 episode:
   # These folders are ignored by Git, because the repo is public.
@@ -253,78 +182,11 @@ episode:
     revise: "claude-sonnet-5-6"
     check_changes: "claude-sonnet-5-6"
 
+# Google's voice. Not connected yet, that follows in M2.
 tts:
   language_code: "de-DE"
   voice_name: "de-DE-Chirp3-HD-Achernar"
   speaking_rate: 1.0
-
-drive:
-  # ID of the target Drive folder (the long string in the folder's URL,
-  # after .../folders/). Must be a folder your own (OAuth) Google account owns
-  # or can see — Drive upload runs as you, not as the service account.
-  folder_id: "1TulGllz85C6TKylSpcqthypUqT1alc7M"
-
-output_dir: "output"
-
-# RSS feeds per category. Free, no API key needed. All URLs below are
-# live-tested and working. Comment out / delete sources you don't want;
-# add more the same way. More sources per category just means a bigger
-# pool to pick from, not more picked topics (that's num_topics + weight).
-feeds:
-  politik:
-    - https://www.tagesschau.de/inland/index~rss2.xml
-    - https://www.spiegel.de/politik/index.rss
-    - https://newsfeed.zeit.de/politik/index
-    - https://rss.sueddeutsche.de/rss/Politik
-    - https://www.faz.net/rss/aktuell/politik/
-    - http://netzpolitik.org/feed/          # digital policy/rights, German
-    - https://www.welt.de/feeds/section/politik.rss
-    - https://www.n-tv.de/politik/rss
-    - https://www.mdr.de/nachrichten/deutschland/politik/index-rss.xml
-  wirtschaft:
-    - https://www.tagesschau.de/wirtschaft/index~rss2.xml
-    - https://www.spiegel.de/wirtschaft/index.rss
-    - https://rss.sueddeutsche.de/rss/Wirtschaft
-    - https://www.wiwo.de/contentexport/feed/rss/schlagzeilen
-    - https://www.handelsblatt.com/contentexport/feed/schlagzeilen
-    - http://feeds2.feedburner.com/businessinsider   # English, international angle
-    - http://fortune.com/feed/                       # English, international angle
-    - https://www.n-tv.de/wirtschaft/rss
-    - https://www.welt.de/feeds/section/wirtschaft.rss
-    - https://www.capital.de/rss
-  tech:
-    - https://www.heise.de/rss/heise-atom.xml
-    - https://rss.golem.de/rss.php?feed=RSS2.0
-    - https://t3n.de/rss.xml
-    - https://www.spiegel.de/netzwelt/index.rss
-    - https://techcrunch.com/feed/           # English
-    - https://www.theverge.com/rss/index.xml # English
-    - http://feeds.wired.com/wired/index     # English
-    - http://feeds.arstechnica.com/arstechnica/index  # English
-    - https://www.computerbase.de/rss/news.xml
-    - https://www.chip.de/rss/rss_topnews.xml
-  welt:
-    - https://www.tagesschau.de/ausland/index~rss2.xml
-    - https://www.spiegel.de/ausland/index.rss
-    - https://feeds.bbci.co.uk/news/world/rss.xml   # English
-    - https://rss.dw.com/xml/rss-de-all
-  sport:
-    - https://www.tagesschau.de/sport/index~rss2.xml
-    - https://www.spiegel.de/sport/index.rss
-    - https://newsfeed.kicker.de/news/aktuell
-    - https://www.n-tv.de/sport/rss
-    - https://www.sportschau.de/index~rss2.xml
-    - https://rss.sueddeutsche.de/rss/Sport
-  # Off by default (see categories: above) — set a weight > 0 to include.
-  security:
-    - https://krebsonsecurity.com/feed/
-    - http://thehackernews.com/feeds/posts/default
-    - https://www.ccc.de/de/rss/updates.rdf   # Chaos Computer Club, German
-    - http://www.schneier.com/blog/index.rdf
-    - http://www.theregister.co.uk/security/headlines.atom
-    - https://www.wired.com/feed/security/rss
-    - https://therecord.media/feed/
-    - https://www.heise.de/security/rss/news-atom.xml
-    - https://www.darkreading.com/rss.xml
-    - https://www.bsi.bund.de/SiteGlobals/Functions/RSSFeed/RSSNewsfeed/RSSNewsfeed_Presse_Veranstaltungen.xml  # BSI, official German gov agency
-    - https://wid.cert-bund.de/content/public/buergercert/rss  # CERT-Bund consumer warnings, official German gov
+  # For the length of a script. Measured with this voice at this rate: 3,000 characters took 162 seconds.
+  # Measure again after changing either.
+  chars_per_minute: 1100

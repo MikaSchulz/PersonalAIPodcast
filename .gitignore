@@ -1,8 +1,7 @@
+# Keys never belong in the repo, not even by accident.
 .env
-credentials/*.json
-output/*.mp3
-output/*.txt
-/output/architecture/
+/credentials/
+/output/
 __pycache__/
 *.pyc
 .venv/
@@ -10,7 +9,6 @@ venv/
 .claude/*
 !.claude/agents/
 *.opml
-.topic_history.json
 # Profile, orders and episodes of the listener. The repo is public.
 /private/
 /order*.y*ml

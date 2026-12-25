@@ -1,10 +1,6 @@
 google-cloud-texttospeech>=2.16.0
-google-api-python-client>=2.100.0
-google-auth>=2.23.0
-google-auth-oauthlib>=1.1.0
 requests>=2.31.0
 feedparser>=6.0.10
 PyYAML>=6.0
 anthropic>=2.25,<3
-python-dotenv>=1.0.0
 protego>=0.4
