@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from podcast import material, optout
+from podcast import final_edit, material, optout
 from podcast.ai import Answer, Found
 
 TODAY = date(2026, 12, 25)
@@ -91,6 +91,24 @@ def scripted(characters=16_500, **fields):
     sections = [section(text, "opening"), section(text, key_points=(1, 2)), section(text, "closing", pause=True)]
     key_points = [{"text": f"Punkt {number}", "claims": ["c1"]} for number in (1, 2)]
     return {"title": "Folge", "key_points": key_points, "sections": sections} | fields
+
+
+def compared(line="2.1", verdict="supported", claims=("c1",), statement="Aussage", note=""):
+    return {"line": line, "statement": statement, "claims": list(claims), "verdict": verdict, "note": note}
+
+
+def corrected(line, replacement, reason="Grund"):
+    return {"line": line, "replacement": replacement, "reason": reason}
+
+
+def edited(*facts, corrections=(), missing=(), quote="xxx"):
+    """An answer of the final edit. Without anything else, every section is fine."""
+    criteria = [
+        {"name": name, "met": name not in missing, "quote": quote, "missing": "Fehlt" if name in missing else ""}
+        for name in final_edit.CRITERIA
+    ]
+    facts = facts or [compared(f"{number}.1") for number in (1, 2, 3)]
+    return {"facts": list(facts), "corrections": list(corrections), "criteria": criteria}
 
 
 def allow(url):

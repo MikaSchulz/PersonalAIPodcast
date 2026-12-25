@@ -132,6 +132,7 @@ def test_only_the_changed_sections_are_replaced():
     result, prompt = fit(written, {"number": 2} | longer, {"number": 9} | longer, {"number": 1} | section(""))
     assert "9,000 characters instead of 16,500" in prompt and "about 7,500 characters longer" in prompt
     assert '<section number="2" form="explanation" characters="3000" key_points="k1, k2" claims="c1">' in prompt
+    assert "[3.2] (pause)" in prompt and "[1.1] a: xxx" in prompt
     assert [result["sections"][n] == written["sections"][n] for n in (0, 1, 2)] == [True, False, True]
     assert (result["characters"], result["gaps"]) == (14_000, [])
     assert [source["id"] for source in result["sources"]] == ["s1", "s2"]

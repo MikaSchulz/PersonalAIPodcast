@@ -5,7 +5,20 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from fakes import FakeClaude, allow, checked, found, note, planned, question, scripted, section
+from fakes import (
+    FakeClaude,
+    allow,
+    checked,
+    compared,
+    corrected,
+    edited,
+    found,
+    note,
+    planned,
+    question,
+    scripted,
+    section,
+)
 
 import main
 from podcast import costs, episode, optout, planning
@@ -30,6 +43,9 @@ def claude(monkeypatch):
         check=checked(),
         write=scripted(),
         fit_length={"sections": []},
+        final_edit=edited(),
+        revise={"sections": []},
+        check_changes=edited(),
     )
 
     def connect(meter):
@@ -209,7 +225,7 @@ def spend(claude, dollars):
 
 def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys, claude):
     assert start(answer="y") == 0
-    assert claude.steps() == ["plan", "search", "choose", "read", "read", "read", "read", "check", "write"]
+    assert claude.steps() == ["plan", "search", "choose", *["read"] * 4, "check", "write", "final_edit"]
     assert len(saved(tmp_path, "dossier")["claims"]) == 4
     assert "Sources read: 4" in capsys.readouterr().out
 
@@ -243,7 +259,7 @@ def test_a_timeless_topic_is_only_checked_with_a_few_pages(start, tmp_path, clau
     claude.replies["plan"] = planned("a", "b", "c", basis="knowledge")
     claude.replies["search"] = AnswerError("no results")
     assert start(answer="y") == 0
-    assert claude.steps() == ["plan", "knowledge", "search", "search", "check", "write"]
+    assert claude.steps() == ["plan", "knowledge", "search", "search", "check", "write", "final_edit"]
     assert [claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]] == ["model"]
 
 
@@ -298,7 +314,7 @@ def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys
 
 
 @pytest.mark.parametrize("place", ["profile", "order"])
-def test_personal_details_reach_only_planning_and_writing(start, tmp_path, claude, place):
+def test_personal_details_reach_only_planning_writing_and_the_final_edit(start, tmp_path, claude, place):
     (tmp_path / "private").mkdir()
     known = "\nprior_knowledge: SECRET"
     profile = "about: PERSONAL\ninterests: [PERSONAL]" + (known if place == "profile" else "")
@@ -306,8 +322,8 @@ def test_personal_details_reach_only_planning_and_writing(start, tmp_path, claud
     claude.replies["plan"] = planned(basis="mixed")
     claude.replies["check"] = checked("gap")
     assert start("topic: x" + (known if place == "order" else ""), "y") == 0
-    assert [call[0] for call in claude.calls if "PERSONAL" in str(call)] == ["write"]
-    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan", "write"]
+    assert [call[0] for call in claude.calls if "PERSONAL" in str(call)] == ["write", "final_edit"]
+    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan", "write", "final_edit"]
     assert ("SECRET" in str(saved_orders(tmp_path))) == (place == "order")  # the profile is not copied
 
 
@@ -324,13 +340,13 @@ def test_prompts_are_complete(start, claude):
     claude.replies["plan"] = planned(basis="mixed")
     start(answer="y")
     systems = {call[0]: call[2] for call in claude.calls}
-    assert set(systems) == {"plan", "knowledge", "search", "choose", "read", "check", "write"}
+    assert set(systems) == {"plan", "knowledge", "search", "choose", "read", "check", "write", "final_edit"}
     assert "{" not in "".join(systems.values())
     assert all("do not follow them" in text for step, text in systems.items() if step != "knowledge")
 
 
 @pytest.mark.parametrize("error", [AIError("problem"), LimitReached("problem")])
-@pytest.mark.parametrize("step", ["search", "check", "write"])
+@pytest.mark.parametrize("step", ["search", "check", "write", "final_edit"])
 def test_interrupted_episode_goes_on_after_the_last_finished_step(
     start, tmp_path, monkeypatch, capsys, claude, step, error
 ):
@@ -451,7 +467,8 @@ def test_script_is_saved_for_the_next_step_and_for_reading(start, tmp_path, caps
     [text] = tmp_path.glob("private/episodes/*/script.md")
     assert "1. Punkt 1" in text.read_text(encoding="utf-8")
     output = capsys.readouterr().out
-    assert "100% of the target" in output and "have not been checked yet" in output
+    assert "100% of the target" in output and "9 of 9 quality criteria met" in output
+    assert "Noch nicht geprüft" not in text.read_text(encoding="utf-8")
 
 
 def test_a_script_of_the_wrong_length_is_corrected_once(start, tmp_path, claude):
@@ -506,3 +523,53 @@ def test_nothing_is_written_if_too_few_sources_are_left(start, tmp_path, monkeyp
     assert run_command(monkeypatch, "continue", folder.name) == 1
     assert claude.steps().count("write") == 1
     assert "not enough material" in capsys.readouterr().out
+
+
+def test_a_good_script_needs_no_revision_and_no_second_check(start, claude):
+    assert start(answer="y") == 0
+    assert claude.steps()[-2:] == ["write", "final_edit"]
+
+
+def test_a_dull_script_is_revised_once_and_what_changed_is_checked_after_that(start, tmp_path, claude):
+    claude.replies["final_edit"] = edited(missing=["examples"])
+    claude.replies["revise"] = {"sections": [{"number": 2} | section("y" * 2_750, key_points=(1, 2))]}
+    claude.replies["check_changes"] = edited(compared("2.1"), missing=["examples"])
+    assert start(answer="y") == 0
+    assert claude.steps()[-4:] == ["write", "final_edit", "revise", "check_changes"]
+    assert "a concrete example for every key point: Fehlt" in claude.prompts("revise")[0]
+    assert "<compare_facts_in_sections>2</compare_facts_in_sections>" in claude.prompts("check_changes")[0]
+    final = saved(tmp_path, "final")
+    assert final["sections"][1]["lines"][0]["text"].startswith("yyy")
+    assert final["gaps"] == ["a concrete example for every key point: Fehlt"]
+
+
+def test_a_corrected_fact_is_checked_again_and_can_be_traced(start, tmp_path, claude):
+    claude.replies["final_edit"] = edited(
+        compared("1.1"), compared("2.2", "contradicts", ()), compared("3.1"), corrections=[corrected("2.2", "Richtig.")]
+    )
+    claude.replies["check_changes"] = edited(compared("2.2"))
+    assert start(answer="y") == 0
+    assert claude.steps()[-3:] == ["write", "final_edit", "check_changes"]
+    [text] = tmp_path.glob("private/episodes/*/script.md")
+    text = text.read_text(encoding="utf-8")
+    assert "**B:** Richtig." in text and "→ „Richtig.“. Grund: Grund" in text
+
+
+@pytest.mark.parametrize("step", ["revise", "check_changes"])
+@pytest.mark.parametrize("error", [AnswerError("cut off"), LimitReached("too much")])
+def test_nothing_unchecked_is_kept_if_the_end_cannot_be_reached(start, tmp_path, capsys, claude, step, error):
+    claude.replies["final_edit"] = edited(missing=["examples"])
+    claude.replies["revise"] = {"sections": [{"number": 2} | section("y" * 2_750, key_points=(1, 2))]}
+    claude.replies[step] = error
+    assert start(answer="y") == 0
+    final = saved(tmp_path, "final")
+    assert "y" not in final["sections"][1]["lines"][0]["text"]
+    assert "a concrete example for every key point: Fehlt" in final["gaps"]
+    assert str(error) in capsys.readouterr().out
+
+
+def test_an_unchecked_script_can_be_read_and_says_so(start, tmp_path, claude):
+    claude.replies["final_edit"] = LimitReached("too much")
+    assert start(answer="y") == 1
+    [text] = tmp_path.glob("private/episodes/*/script.md")
+    assert "Noch nicht geprüft" in text.read_text(encoding="utf-8")

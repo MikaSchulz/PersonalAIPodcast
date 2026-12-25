@@ -43,9 +43,9 @@ def write(order: dict, dossier: dict, claude: Claude, model: str, today: date, c
     target = round(order["length_minutes"] * chars_per_minute)
     system = _instructions(order, target)
     answer = claude.ask(
-        "write", model, system, _prompt(order, dossier, today), _max_written(order), schema=SCRIPT_SCHEMA
+        "write", model, system, briefing(order, dossier, today), _max_written(order), schema=SCRIPT_SCHEMA
     ).data
-    usable = {claim["id"] for claim in _usable(dossier)}
+    usable = {claim["id"] for claim in usable_claims(dossier)}
     key_points = [
         {"id": f"k{number}", "text": point["text"], "claims": material.known(point["claims"], usable)}
         for number, point in enumerate(answer["key_points"][:MAX_KEY_POINTS], 1)
@@ -68,34 +68,73 @@ def length_is_off(script: dict) -> bool:
 def fit_length(order: dict, dossier: dict, script: dict, claude: Claude, model: str, today: date) -> dict:
     """Returns the script with some sections rewritten to come closer to the wanted length."""
     target, current = script["target_characters"], script["characters"]
-    listed = "\n\n".join(
-        f'<section number="{number}" form="{section["form"]}" characters="{_spoken([section])}" '
-        f'key_points="{", ".join(section["key_points"])}" claims="{", ".join(section["claims"])}">\n'
-        f"{section['title']}\n{_lines(section)}\n</section>"
-        for number, section in enumerate(script["sections"], 1)
-    )
-    key_points = "\n".join(f"{point['id']}: {point['text']}" for point in script["key_points"])
     task = (
-        f"<finished_script>\n<key_points>\n{key_points}\n</key_points>\n\n{listed}\n</finished_script>\n\n"
         f"The script exists already, but it has {current:,} characters instead of {target:,}. "
         f"Make it about {abs(target - current):,} characters {'shorter' if current > target else 'longer'}. "
-        "Return only the sections you change, complete and with their number. Do not add or remove sections. "
         "Shorten where the listener would miss least. Lengthen where a claim that is not used yet, a cause or "
-        "a better example helps, never with repetition. Keep the opening, the key points and the closing question."
+        "a better example helps, never with repetition."
     )
-    prompt = f"{_prompt(order, dossier, today)}\n\n{task}"
-    answer = claude.ask(
-        "fit_length", model, _instructions(order, target), prompt, _max_written(order), schema=CHANGE_SCHEMA
-    ).data
-    usable = {claim["id"] for claim in _usable(dossier)}
-    sections = list(script["sections"])
-    for changed in answer["sections"]:
-        section = _section(changed, usable, len(script["key_points"]))
-        if 1 <= changed["number"] <= len(sections) and _spoken([section]):
-            sections[changed["number"] - 1] = section
-    result = _complete(script | {"sections": sections}, dossier, target)
+    result, _ = _rewrite("fit_length", order, dossier, script, task, claude, model, today)
     closer = abs(result["characters"] - target) < abs(current - target)
-    return result if closer and set(_missing(result)) <= set(_missing(script)) else script
+    return result if closer else script
+
+
+def revise(
+    order: dict, dossier: dict, script: dict, weaknesses: list[str], claude: Claude, model: str, today: date
+) -> tuple[dict, list[int]]:
+    """Returns the script with its weak passages rewritten, and the numbers of the changed sections."""
+    task = (
+        "The script exists already. An editor who does not know how it came about found these weaknesses:\n"
+        f"{bullets(weaknesses)}\nRewrite the passages that cause them and nothing else. Keep the length."
+    )
+    return _rewrite("revise", order, dossier, script, task, claude, model, today)
+
+
+def _rewrite(
+    step: str, order: dict, dossier: dict, script: dict, task: str, claude: Claude, model: str, today: date
+) -> tuple[dict, list[int]]:
+    """Has single sections replaced. A change that breaks something the program can see is dropped."""
+    prompt = (
+        f"{briefing(order, dossier, today)}\n\n{listing(script)}\n\n{task} "
+        "Return only the sections you change, complete and with their number. Do not add or remove sections. "
+        "Keep the opening question, the key points and the closing question."
+    )
+    system = _instructions(order, script["target_characters"])
+    answer = claude.ask(step, model, system, prompt, _max_written(order), schema=CHANGE_SCHEMA).data
+    known = {claim["id"] for claim in usable_claims(dossier)}
+    sections, changed = list(script["sections"]), set()
+    for rewritten in answer["sections"]:
+        section, number = _section(rewritten, known, len(script["key_points"])), rewritten["number"]
+        if 1 <= number <= len(sections) and _spoken([section]):
+            sections[number - 1] = section
+            changed.add(number)
+    result = with_sections(script, sections, dossier)
+    if not set(_missing(result)) <= set(_missing(script)):
+        return script, []
+    return result, sorted(changed)
+
+
+def with_sections(script: dict, sections: list[dict], dossier: dict) -> dict:
+    """The script with these sections, and everything that follows from them worked out again."""
+    return _complete(script | {"sections": sections}, dossier, script["target_characters"])
+
+
+def listing(script: dict) -> str:
+    """The finished script for the AI. Every line has a number such as 3.2."""
+    listed = []
+    for number, section in enumerate(script["sections"], 1):
+        lines = "\n".join(
+            f"[{number}.{place}] {'(pause)' if line['speaker'] == PAUSE else line['speaker'] + ': ' + line['text']}"
+            for place, line in enumerate(section["lines"], 1)
+        )
+        listed.append(
+            f'<section number="{number}" form="{section["form"]}" characters="{_spoken([section])}" '
+            f'key_points="{", ".join(section["key_points"])}" claims="{", ".join(section["claims"])}">\n'
+            f"{section['title']}\n{lines}\n</section>"
+        )
+    key_points = "\n".join(f"{point['id']}: {point['text']}" for point in script["key_points"])
+    sections = "\n\n".join(listed)
+    return f"<finished_script>\n<key_points>\n{key_points}\n</key_points>\n\n{sections}\n</finished_script>"
 
 
 def without_sources(dossier: dict, refused: Callable[[str], bool]) -> dict:
@@ -140,9 +179,18 @@ def readable(script: dict) -> str:
         numbers = ", ".join(script["own_knowledge"])
         sources.append(f"- Eigenes Wissen der KI, nicht durch eine Quelle belegt: {numbers}")
     parts.append("\n".join(sources) or "Keine.")
+    if "corrections" not in script:
+        parts.insert(1, "**Noch nicht geprüft:** Fakten und Qualität hat noch niemand kontrolliert.")
+    elif script["corrections"]:
+        parts += ["## Korrekturen", "\n".join(_correction(entry) for entry in script["corrections"])]
     if script["gaps"]:
         parts += ["## Was noch nicht stimmt", bullets(script["gaps"])]
     return "\n\n".join(parts) + "\n"
+
+
+def _correction(entry: dict) -> str:
+    after = f"„{entry['after']}“" if entry["after"] else "gestrichen"
+    return f"- Abschnitt {entry['section']}: „{entry['before']}“ → {after}. Grund: {entry['reason']}"
 
 
 def _instructions(order: dict, target: int) -> str:
@@ -158,10 +206,11 @@ def _instructions(order: dict, target: int) -> str:
     )
 
 
-def _prompt(order: dict, dossier: dict, today: date) -> str:
+def briefing(order: dict, dossier: dict, today: date) -> str:
+    """Everything about the order, the listener and the material that writing and checking need."""
     publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
     claims = "\n".join(
-        f"[{claim['id']}] ({material.origin(claim, publishers)}) {claim['text']}" for claim in _usable(dossier)
+        f"[{claim['id']}] ({material.origin(claim, publishers)}) {claim['text']}" for claim in usable_claims(dossier)
     )
     answered = [entry for entry in dossier["questions"] if entry["based_on"] != material.OPEN]
     still_open = [entry["question"] for entry in dossier["questions"] if entry["based_on"] == material.OPEN]
@@ -182,7 +231,7 @@ def _prompt(order: dict, dossier: dict, today: date) -> str:
     )
 
 
-def _usable(dossier: dict) -> list[dict]:
+def usable_claims(dossier: dict) -> list[dict]:
     """The claims without irrelevant ones, unless a question or contradiction refers to them."""
     needed = {number for entry in dossier["questions"] + dossier["contradictions"] for number in entry["claims"]}
     left_out = set(dossier["irrelevant"]) - needed

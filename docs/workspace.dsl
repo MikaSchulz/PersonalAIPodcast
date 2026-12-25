@@ -37,7 +37,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             url "{workspace}/decisions#4"
         }
 
-        podcast = softwareSystem "Personal AI podcast" "Makes episodes to order. Exists up to the script" {
+        podcast = softwareSystem "Personal AI podcast" "Makes episodes to order. Exists up to the checked script" {
             program = container "Podcast program" "Plans, researches and writes an episode" "Python 3.12" {
                 url "${CODE}/main.py"
 
@@ -79,8 +79,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "What makes a good episode" "${CODE}/docs/quality.md"
                         }
                     }
-                    finalEdit = component "final edit" "Checks quality and facts. Planned" "" "Planned" {
-                        url "{workspace}/decisions#16"
+                    finalEdit = component "final_edit" "Checks quality and every fact, corrects with a reason" {
+                        url "${CODE}/podcast/final_edit.py"
+                        properties {
+                            "Why: decision 0016" "${CODE}/docs/decisions/0016-work-like-an-editorial-team.md"
+                            "What makes a good episode" "${CODE}/docs/quality.md"
+                        }
                     }
                 }
                 group "Rules" {
@@ -163,6 +167,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.research
         podcast.program.episode -> podcast.program.material
         podcast.program.episode -> podcast.program.script
+        podcast.program.episode -> podcast.program.finalEdit
         podcast.program.episode -> podcast.program.steps
         podcast.program.episode -> podcast.program.costs
         podcast.program.episode -> podcast.program.optout
@@ -186,6 +191,10 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.script -> podcast.program.material
         podcast.program.script -> podcast.program.planning
         podcast.program.script -> podcast.program.prompting
+        podcast.program.finalEdit -> podcast.program.ai
+        podcast.program.finalEdit -> podcast.program.material
+        podcast.program.finalEdit -> podcast.program.script
+        podcast.program.finalEdit -> podcast.program.prompting
         podcast.program.steps -> podcast.program.store
         podcast.program.costs -> podcast.program.store
         podcast.program.optout -> podcast.program.web
@@ -197,8 +206,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.web -> sites "feeds, opt-outs"
         claude -> sites "searches, reads articles"
         podcast.program.store -> podcast.files "every step"
-        podcast.program.script -> podcast.program.finalEdit "script" "" "Planned"
-        podcast.program.finalEdit -> podcast.program.script "weak passages, once" "" "Planned"
         podcast.program.finalEdit -> podcast.program.research "a missing fact" "" "Planned"
         podcast.program.episode -> podcast.program.speaker "" "" "Planned"
         podcast.program.speaker -> voice "script" "" "Planned"
@@ -298,7 +305,9 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             podcast.program.episode -> podcast.program.research "searches, chooses, reads"
             podcast.program.episode -> podcast.program.material "checks, twice back to 3 at most"
             podcast.program.episode -> podcast.program.script "writes the script, corrects its length once"
-            podcast.program.script -> podcast.program.finalEdit "has it checked (planned)"
+            podcast.program.episode -> podcast.program.finalEdit "checks quality and facts"
+            podcast.program.episode -> podcast.program.script "revises weak passages, once"
+            podcast.program.episode -> podcast.program.finalEdit "checks what changed"
             autoLayout lr 400 100
         }
 
