@@ -92,6 +92,28 @@ The first time the app is opened, one screen asks who is listening. It is the st
 
 **Children** are an open point. An age group "under 18" would mean other content rules, consent of parents, and stricter data protection. Until that has had its own look, the app is for adults and the group is not offered.
 
+### The profile grows: notes about the user
+
+What the first opening gives is a start. After that the app learns, the way other AI programs keep a memory: short notes about the user, in plain words.
+
+| Learned from | Example of a note | Used for |
+| --- | --- | --- |
+| a wish | "asks for background, not for headlines" | purpose, choice of profile |
+| what the user says about themselves in a wish | "works with databases" | background, as if entered at the first opening |
+| feedback after an episode | "episodes on economy were too simple twice" | prior knowledge for that topic area |
+| episodes heard to the end or stopped early | "stops overviews after about eight minutes" | length, pace |
+| corrections in the detailed way | "wants weekdays instead of dates" | rules of the style profile |
+
+Rules for these notes:
+
+- **Short, with source and date.** One sentence, what it came from, when.
+- **Visible, changeable, deletable.** One list in the app. The user can correct a note, delete it, or delete all of them.
+- **A switch turns learning off.** Then nothing new is noted, and the profile stays as the user set it.
+- **One event moves little.** A note needs two or three events that point the same way before it changes a value, and a value moves one step at a time. One episode stopped on a train is not a taste. What the user says outright counts at once.
+- **Nothing sensitive is derived.** From the topics someone listens to, the app never concludes anything about health, religion, political views, sexuality or origin. Listening to episodes about an illness is not a note. Such a thing is only stored if the user writes it into their profile themselves.
+- **Notes are about how to tell, not about what was heard.** Which topics a user has heard is the listening history of [0010](decisions/0010-knowledge-expires.md), kept in the same private profile and used so that nothing is repeated without reason.
+- Notes follow the same order of weight as everything else: what the user says now wins over what was noted.
+
 ### The quick way, the default
 
 1. **The wish.** One text field.
@@ -180,6 +202,8 @@ Four kinds of records. Field names are a proposal.
 | `knowledge` | per topic area: level or own words, source, date |
 | `background` | optional: areas of knowledge, work, field of study, age group, each with its date |
 | `defaults` | length, format, purpose |
+| `notes` | what the app learned: one sentence each, with source, date and how many events back it |
+| `learning` | on or off |
 
 **Style profile**, several per user. It starts as a copy of a library profile and changes with feedback. Each has a scope: `everything`, a topic area, or one series. The narrowest that fits an order wins. A user who never changes anything has no profile of their own, only the choice from the library stored with each episode.
 
@@ -274,7 +298,7 @@ Small, on the Mac, without the app. The selection from the library is tested fir
 | 5 | **Passages and pairs** for the eight new profiles: three passages each, sorted, then one "A or B" per profile for the owner | pick ten times, about ten minutes in all | about $1, once |
 | 6 | **Does it help:** five wishes, each as a passage with the chosen profile and with today's default, blind | pick five times | about 20 cents |
 | 7 | **In the episode.** An order without any style setting gets its profile chosen, shows the one or two lines, and stores what was chosen and why | run an episode from a one-line wish | a normal episode |
-| 8 | **Feedback after listening:** taps and optional words move the user's profile, with the guards of part 4 | say "too dense" and see what changes | about 1 cent |
+| 8 | **Feedback and notes after listening:** taps and optional words move the user's profile and become notes, with the guards of part 4 and the switch | say "too dense" and see what changes | about 1 cent |
 | 9 | **Detailed way,** if still wanted after 7 and 8: all values, own prompt, and the sample with corrections | replay the evening from a default | about 3 cents a round |
 
 If step 4 misses the bar, we look at the misses before anything else is built: more profiles, better descriptions, or a question in exactly those cases. If step 6 shows no clear gain, the library is reworked before step 7.
