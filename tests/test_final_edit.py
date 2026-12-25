@@ -1,5 +1,5 @@
 import pytest
-from fakes import TODAY, FakeClaude, compared, corrected, dossier, edited, order, scripted, section
+from fakes import TODAY, FakeClaude, compared, dossier, edited, order, scripted, section
 
 from podcast import final_edit, material, script
 
@@ -24,7 +24,7 @@ def written(given, *texts):
     if texts:
         lines = [{"speaker": "ab"[n % 2], "text": text} for n, text in enumerate(texts)]
         answer["sections"][1] = section(key_points=(1, 2)) | {"lines": lines}
-    return script.write(ORDER, given, FakeClaude(write=answer), "writer", TODAY, 1100)
+    return script.write(ORDER, given, "<storyboard/>", FakeClaude(write=answer), "writer", TODAY, 16_500)
 
 
 def edit(given, draft, answer):
@@ -32,10 +32,147 @@ def edit(given, draft, answer):
     return final_edit.edit(ORDER, given, draft, claude, "editor", TODAY), claude.calls[0][3]
 
 
-def check(given, first, revised, sections, answer):
+def check(given, first, repaired, sections, answer):
     claude = FakeClaude(check_changes=answer)
-    result = final_edit.check_changes(ORDER, given, first, revised, sections, claude, "editor", TODAY)
+    result = final_edit.check_changes(ORDER, given, first, repaired, sections, claude, "editor", TODAY)
     return result, claude.calls[0][3]
+
+
+def texts(result, number=2):
+    return [line["text"] for line in result["sections"][number - 1]["lines"]]
+
+
+WRONG = compared("2.1", "contradicts", ["c1"], "Preis", "Laut Quelle 3.500 Euro")
+
+
+def test_the_editor_sees_script_and_material(given):
+    _, prompt = edit(given, written(given, "Hallo", "Ja"), edited())
+    for part in ("[2.1] a: Hallo", "[2.2] b: Ja", "Die Anlage kostet 3.500 Euro.", "own knowledge, not sure"):
+        assert part in prompt
+    assert "<compare_facts_in_sections>key points, 1, 2, 3</compare_facts_in_sections>" in prompt
+    assert "<judge_the_whole>yes</judge_the_whole>" in prompt
+
+
+def test_figures_that_no_claim_contains_are_pointed_out(given):
+    _, prompt = edit(given, written(given, "Es kostet 3500 Euro, nicht 5.300 Euro.", "Und 12,5 Prozent."), edited())
+    listed = prompt.partition("<figures_not_in_the_claims>")[2]
+    assert "[2.1] 5300" in listed and "[2.2] 12,5" in listed and "3500" not in listed
+
+
+def test_the_editor_marks_and_changes_nothing(given):
+    draft = written(given, "Es kostet 5.300 Euro.", "Aha")
+    first, _ = edit(given, draft, edited(WRONG))
+    assert first["script"]["sections"] == draft["sections"]
+    assert first["marks"] == [
+        {"section": 2, "line": "2.1", "text": "Es kostet 5.300 Euro.", "verdict": "contradicts"}
+        | {"statement": "Preis", "reason": "Laut Quelle 3.500 Euro"}
+    ]
+    assert final_edit.marked(first) == ["[2.1] contradicts: Preis. Laut Quelle 3.500 Euro"]
+
+
+def test_marks_outside_the_checked_lines_count_for_nothing(given):
+    first, _ = edit(given, written(given, "Hallo"), edited(compared("9.9", "unsupported"), compared("[2.1]")))
+    assert first["marks"] == [] and [fact["line"] for fact in first["facts"]] == ["k1", "2.1"]
+
+
+def test_supported_without_a_real_claim_is_a_mark(given):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro."), edited(compared("2.1", "supported", ["c99"])))
+    assert [mark["verdict"] for mark in first["marks"]] == ["unsupported"]
+
+
+def test_a_line_that_is_listed_as_fine_and_as_wrong_is_wrong(given):
+    answer = edited(WRONG)
+    answer["supported"].append({"line": "2.1", "claims": ["c1"]})
+    answer["background"].append("2.1")
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro."), answer)
+    assert len(first["marks"]) == 1 and len([fact for fact in first["facts"] if fact["line"] == "2.1"]) == 1
+
+
+def test_timeless_background_may_stand_without_a_claim(given):
+    draft = written(given, "Eine Wärmepumpe holt Wärme aus der Luft.", "Aha")
+    first, _ = edit(given, draft, edited(compared("1.1"), compared("3.1"), background=["2.1"]))
+    final = final_edit.finish(first, given)
+    assert first["marks"] == [] and texts(final) == texts(draft)
+    assert not [gap for gap in final["gaps"] if "compare" in gap]
+
+
+def test_a_marked_line_that_nobody_repaired_is_cut(given):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro.", "Aha"), edited(WRONG))
+    final = final_edit.finish(first, given)
+    assert texts(final) == ["Aha"]
+    assert final["corrections"] == [
+        {"section": 2, "before": "Es kostet 5.300 Euro.", "after": "", "rewritten": False}
+        | {"reason": "Laut Quelle 3.500 Euro"}
+    ]
+    assert "gestrichen. Grund: Laut Quelle 3.500 Euro" in script.readable(final)
+
+
+def test_claims_that_back_a_statement_are_added_to_the_section(given):
+    draft = written(given, "Es sind 40 Grad.")
+    first, _ = edit(given, draft, edited(compared("2.1", claims=["c2", "c99"])))
+    assert first["script"]["sections"][1]["claims"] == ["c1", "c2"] and first["script"]["own_knowledge"] == ["c2"]
+
+
+def test_a_section_whose_facts_were_not_compared_is_named(given):
+    first, _ = edit(given, written(given), edited(compared("1.1"), compared("2.1")))
+    assert "section 3: the check did not compare any fact" in final_edit.finish(first, given)["gaps"]
+
+
+def test_a_section_without_text_left_is_named(given):
+    first, _ = edit(given, written(given, "Falsch"), edited(compared("2.1", "unsupported", ())))
+    assert "section 2 has no text left" in final_edit.finish(first, given)["gaps"]
+
+
+def test_at_most_three_pieces_of_advice_reach_the_writer(given):
+    advice = [(2, "Nur Fakten"), (0, "Zu lang"), (99, "Unklar"), (1, " "), (3, "Zu viel")]
+    first, _ = edit(given, written(given), edited(advice=advice))
+    assert final_edit.marked(first) == [
+        "section 2: Nur Fakten",
+        "the whole script: Zu lang",
+        "the whole script: Unklar",
+    ]
+    final = final_edit.finish(first, given)
+    assert len(final["advice"]) == 3 and "Abschnitt 2: Nur Fakten" in script.readable(final)
+
+
+def test_criteria_are_reported_and_lead_to_no_repair(given):
+    first, _ = edit(given, written(given), edited(not_met=["examples"]))
+    final = final_edit.finish(first, given)
+    assert final_edit.marked(first) == [] and final["quality"]["examples"] is False and final["quality"]["tact"]
+    assert "the check did not see: concrete examples or scenes for the key points" in final["gaps"]
+    assert "10 of 11 quality criteria seen as met" in final_edit.describe(final)
+
+
+def test_only_the_repaired_sections_are_compared_again(given):
+    draft = written(given, "Es kostet 5.300 Euro.", "Aha")
+    first, _ = edit(given, draft, edited(compared("1.1"), WRONG, compared("3.1"), advice=[(1, "Rat")]))
+    repaired = written(given, "Es kostet 3.500 Euro.", "Aha")
+    final, prompt = check(given, first, repaired, [2], edited(compared("2.1"), advice=[(2, "Rat")], key_points=False))
+    assert "<compare_facts_in_sections>2</compare_facts_in_sections>" in prompt
+    assert "<judge_the_whole>no</judge_the_whole>" in prompt
+    assert texts(final) == ["Es kostet 3.500 Euro.", "Aha"] and final["advice"] == [{"section": 1, "text": "Rat"}]
+    assert [entry["rewritten"] for entry in final["corrections"]] == [True]
+    assert "neu geschrieben. Grund: Laut Quelle 3.500 Euro" in script.readable(final)
+    assert sorted({fact["section"] for fact in final["facts"]}) == [0, 1, 2, 3]
+    assert "1 rewritten and 0 cut after a mark" in final_edit.describe(final)
+    assert not [gap for gap in final["gaps"] if "check" in gap]
+
+
+def test_what_is_still_wrong_after_the_repair_is_cut(given):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro.", "Aha"), edited(WRONG))
+    repaired = written(given, "Es kostet 4.000 Euro.", "Aha", "Es kostet 5.300 Euro.")
+    final, _ = check(given, first, repaired, [2], edited(WRONG | {"reason": "Immer noch falsch"}, key_points=False))
+    assert texts(final) == ["Aha"]
+    assert sorted(entry["before"] for entry in final["corrections"]) == [
+        "Es kostet 4.000 Euro.",
+        "Es kostet 5.300 Euro.",
+    ]
+
+
+def test_a_mark_in_a_section_the_writer_left_alone_is_cut(given):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro.", "Aha"), edited(WRONG))
+    final, _ = check(given, first, first["script"], [3], edited(compared("3.1"), key_points=False))
+    assert texts(final) == ["Aha"]
 
 
 def with_wrong_key_point(given):
@@ -44,173 +181,33 @@ def with_wrong_key_point(given):
     return draft
 
 
-def texts(result, number=2):
-    return [line["text"] for line in result["sections"][number - 1]["lines"]]
+def test_a_wrong_key_point_is_marked_like_a_line(given):
+    answer = edited(compared("k1", "contradicts", ["c1"], "Preis"), compared("2.1"), key_points=False)
+    first, _ = edit(given, with_wrong_key_point(given), answer)
+    assert (first["marks"][0]["section"], first["marks"][0]["text"]) == (0, "Die Anlage kostet 5.300 Euro.")
+    final = final_edit.finish(first, given)
+    assert [point["id"] for point in final["key_points"]] == ["k2"]
+    assert final["sections"][1]["key_points"] == ["k2"] and "fewer than 2 key points" in final["gaps"]
+    assert "Kernpunkte: „Die Anlage kostet 5.300 Euro.“" in script.readable(final)
 
 
-def test_the_editor_sees_script_and_material(given):
-    _, prompt = edit(given, written(given, "Hallo", "Ja"), edited())
-    for part in ("[2.1] a: Hallo", "[2.2] b: Ja", "Die Anlage kostet 3.500 Euro.", "own knowledge, not sure"):
-        assert part in prompt
-    assert "<compare_facts_in_sections>key points, 1, 2, 3</compare_facts_in_sections>" in prompt
-    assert all(name in prompt for name in final_edit.CRITERIA)
-
-
-def test_figures_that_no_claim_contains_are_pointed_out(given):
-    _, prompt = edit(given, written(given, "Es kostet 3500 Euro, nicht 5.300 Euro.", "Und 12,5 Prozent."), edited())
-    figures = prompt.partition("<figures_not_in_the_claims>")[2]
-    assert "[2.1] 5300" in figures and "[2.2] 12,5" in figures and "3500" not in figures
-
-
-def test_a_wrong_statement_is_corrected_with_a_reason(given):
-    draft = written(given, "Es kostet 5.300 Euro.", "Aha.")
-    facts = [compared("2.1", "contradicts", ["c1"], "kostet 5.300")]
-    first, _ = edit(given, draft, edited(*facts, corrections=[corrected("[2.1]", "Es kostet 3.500 Euro.", "Laut c1")]))
-    assert texts(first["script"]) == ["Es kostet 3.500 Euro.", "Aha."]
-    assert first["corrections"] == [
-        {"section": 2, "before": "Es kostet 5.300 Euro.", "after": "Es kostet 3.500 Euro.", "reason": "Laut c1"}
-    ]
-    assert final_edit.to_check(first, []) == [2]
-
-
-def test_corrections_outside_the_checked_lines_change_nothing(given):
-    draft = written(given, "Eins", "Zwei")
-    corrections = [corrected("9.1", "x"), corrected("3.2", "text in the pause"), corrected("2.1", "Eins")]
-    first, _ = edit(given, draft, edited(corrections=corrections))
-    assert (first["script"]["sections"], first["corrections"]) == (draft["sections"], [])
-
-
-@pytest.mark.parametrize("fact", [compared("2.1", "unsupported", ()), compared("2.1", "supported", ["c99"])])
-def test_an_unsupported_statement_without_correction_is_cut_in_the_end(given, fact):
-    unchanged = [corrected("2.1", "Erfunden", "")] if fact["verdict"] != "supported" else []
-    first, _ = edit(given, written(given, "Erfunden", "Aha"), edited(fact, corrections=unchanged))
-    assert texts(first["script"]) == ["Erfunden", "Aha"]
-    assert final_edit.to_check(first, []) == [2]
-
-    final, _ = check(given, first, first["script"], [2], edited(fact, corrections=unchanged))
-    assert texts(final) == ["Aha"]
-    assert final["corrections"] == [{"section": 2, "before": "Erfunden", "after": "", "reason": "nicht belegt"}]
-
-    without_second_check = final_edit.finish(first, given, unchecked=True)
-    assert texts(without_second_check) == ["Aha"]
-    assert "the corrections were not checked again" in without_second_check["gaps"]
-
-
-def test_claims_that_back_a_statement_are_added_to_the_section(given):
-    first, _ = edit(given, written(given), edited(compared("2.1", claims=["c2"])))
-    assert first["script"]["sections"][1]["claims"] == ["c1", "c2"]
-    assert first["script"]["own_knowledge"] == ["c2"]
-
-
-def test_a_section_whose_facts_were_not_compared_is_named(given):
-    first, _ = edit(given, written(given), edited(compared("1.1"), compared("3.1")))
-    assert final_edit.finish(first, given)["gaps"] == ["section 2: the check did not compare any fact"]
-
-
-def test_a_section_without_text_left_is_named(given):
-    first, _ = edit(given, written(given, "Weg"), edited(corrections=[corrected("2.1", "")]))
-    assert "section 2 has no text left" in final_edit.finish(first, given)["gaps"]
-
-
-def test_every_missing_criterion_reaches_the_writer(given):
-    first, _ = edit(given, written(given), edited(missing=["examples", "no_filler"]))
-    assert final_edit.weaknesses(first) == [
-        "a concrete example for every key point: Fehlt",
-        "no repetition and nothing that could be cut: Fehlt",
-    ]
-
-
-@pytest.mark.parametrize(
-    "quote, status",
-    [("ein „kleiner“ Satz", "met"), ("Hier … Satz", "met"), ("steht nirgends", "unproven"), ("", "unproven")],
-)
-def test_a_quote_must_be_in_the_script(given, quote, status):
-    first, _ = edit(given, written(given, "Hier steht ein kleiner Satz.", "Ja"), edited(quote=quote))
-    assert first["quality"]["open_question"]["status"] == status
-    assert final_edit.weaknesses(first) == []
-
-
-def test_a_criterion_that_was_not_judged_is_named(given):
-    answer = edited()
-    answer["criteria"] = answer["criteria"][1:]
-    first, _ = edit(given, written(given), answer)
-    [gap] = final_edit.finish(first, given)["gaps"]
-    assert "open question" in gap and "not proven" in gap
-
-
-def test_after_a_revision_everything_it_may_have_broken_is_judged_again(given):
-    draft = written(given, "Der Beweis", "Ja")
-    answer = edited(missing=["examples"])
-    for entry in answer["criteria"]:
-        entry["quote"] = "Der Beweis" if entry["name"] == "audience" else "xxx"
-    first, _ = edit(given, draft, answer)
-    revised = written(given, "Ganz anders", "Ja")
-    final, prompt = check(given, first, revised, [2], edited(compared("2.1"), compared("1.1", "unsupported", ())))
-    judged = prompt.partition("<judge_criteria>")[2].partition("</judge_criteria>")[0]
-    assert judged == "examples, no_filler, variety, audience, by_ear, tact"
-    assert final["quality"]["examples"]["status"] == "met"
-    assert texts(final, 1) == texts(draft, 1)  # only the changed sections can be corrected
-    assert [fact["section"] for fact in final["facts"]] == [0, 1, 3, 2]
-
-
-def test_a_correction_alone_does_not_have_the_quality_judged_again(given):
-    first, _ = edit(given, written(given), edited(corrections=[corrected("2.1", "Neu")]))
-    _, prompt = check(given, first, first["script"], [2], edited(compared("2.2")))
-    assert "<judge_criteria>none</judge_criteria>" in prompt
-
-
-def test_a_wrong_key_point_is_corrected_like_a_line(given):
-    facts = [compared("k1", "contradicts", ["c1"]), *(compared(f"{n}.1") for n in (1, 2, 3))]
-    answer = edited(*facts, corrections=[corrected("k1", "Die Anlage kostet 3.500 Euro.")], key_points=False)
-    first, prompt = edit(given, with_wrong_key_point(given), answer)
-    assert "[k1] 5300" in prompt
-    assert final_edit.to_check(first, []) == [final_edit.KEY_POINTS]
-    final, prompt = check(given, first, first["script"], [final_edit.KEY_POINTS], edited(compared("k1")))
-    assert "sections>key points</" in prompt and "<last_check>yes</last_check>" in prompt
-    assert final["key_points"][0]["text"] == "Die Anlage kostet 3.500 Euro."
-    assert "- Kernpunkte: „Die Anlage kostet 5.300 Euro.“" in script.readable(final)
-
-
-def test_a_key_point_that_stays_unsupported_is_dropped(given):
-    fact = compared("k1", "unsupported", ())
-    first, _ = edit(given, with_wrong_key_point(given), edited(fact, key_points=False))
-    checked, _ = check(given, first, first["script"], [final_edit.KEY_POINTS], edited(fact, key_points=False))
-    for final in (checked, final_edit.finish(first, given, unchecked=True)):
-        assert [point["id"] for point in final["key_points"]] == ["k2"]
-        assert all("k1" not in part["key_points"] for part in final["sections"])
-        assert "fewer than 2 key points" in final["gaps"]
+def test_a_repaired_key_point_is_compared_again(given):
+    answer = edited(compared("k1", "contradicts", ["c1"], "Preis"), compared("2.1"), key_points=False)
+    first, _ = edit(given, with_wrong_key_point(given), answer)
+    final, prompt = check(given, first, written(given), [0], edited())
+    assert "<compare_facts_in_sections>key points</compare_facts_in_sections>" in prompt
+    assert len(final["key_points"]) == 2 and final["corrections"][0]["rewritten"]
 
 
 def test_key_points_that_were_not_compared_are_named(given):
     first, _ = edit(given, written(given), edited(key_points=False))
-    assert final_edit.finish(first, given)["gaps"] == ["the check did not compare the key points"]
+    assert "the check did not compare the key points" in final_edit.finish(first, given)["gaps"]
 
 
-@pytest.mark.parametrize(
-    "replacement, left",
-    [("Es kostet 9.999 Euro.", []), ("Es kostet viel.", ["Es kostet viel."]), ("Viel kostet es.", [])],
-)
-def test_the_last_check_may_only_leave_words_out(given, replacement, left):
-    fact = compared("2.1", "contradicts", ["c1"])
-    line = "Es kostet viel, 5.300 Euro."
-    first, _ = edit(given, written(given, line, "Aha"), edited(fact, corrections=[corrected("2.1", line)]))
-    answer = edited(fact, corrections=[corrected("2.1", replacement)])
-    final, _ = check(given, first, first["script"], [2], answer)
-    assert texts(final) == [*left, "Aha"]
-
-
-def test_a_criterion_whose_proof_was_cut_is_no_longer_met(given):
-    fact = compared("2.1", "unsupported", ())
-    first, _ = edit(given, written(given, "Der Beweis", "Aha"), edited(fact, quote="Der Beweis"))
-    assert first["quality"]["examples"]["status"] == "met"
-    final, _ = check(given, first, first["script"], [2], edited(fact))
-    assert final["quality"]["examples"]["status"] == "unproven"
-    assert "a concrete example for every key point: not proven by a passage in the final script" in final["gaps"]
-
-
-def test_a_verdict_on_the_whole_script_needs_a_reason(given):
-    first, _ = edit(given, written(given), edited(quote=""))
-    assert first["quality"]["variety"]["status"] == "unproven"
+def test_a_repair_that_could_not_be_checked_is_left_out(given):
+    first, _ = edit(given, written(given, "Es kostet 5.300 Euro.", "Aha"), edited(WRONG))
+    final = final_edit.finish(first, given, unchecked=True)
+    assert texts(final) == ["Aha"] and "the repair could not be checked and was left out" in final["gaps"]
 
 
 def test_the_editor_has_room_for_a_long_answer(given):

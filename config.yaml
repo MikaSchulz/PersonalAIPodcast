@@ -237,10 +237,11 @@ episode:
     choose: "claude-sonnet-5-6"  # decides which pages are read
     read: "claude-haiku-5-5"
     check: "claude-sonnet-5-6"  # finds contradictions and gaps in the material
+    storyboard: "claude-sonnet-5-6"  # angle, order and one idea per section
     write: "claude-sonnet-5-6"
-    final_edit: "claude-sonnet-5-6"  # quality and facts
-    revise: "claude-sonnet-5-6"
-    check_changes: "claude-sonnet-5-6"
+    final_edit: "claude-sonnet-5-6"  # marks unsupported statements, gives advice
+    revise: "claude-sonnet-5-6"  # the writer repairs what was marked
+    check_changes: "claude-sonnet-5-6"  # compares the repaired sections
 
 # Google's voice. Not connected yet, that follows in M2.
 tts:

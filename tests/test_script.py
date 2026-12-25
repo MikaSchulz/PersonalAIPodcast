@@ -22,7 +22,9 @@ def filled(**fields):
 
 def write(answer=None, given=None, claude=None, **wish):
     claude = claude or FakeClaude(write=answer or scripted())
-    return script.write(ORDER | wish, given or filled(), claude, "writer", TODAY, 1100)
+    order = ORDER | wish
+    target = round(order["length_minutes"] * 1100)
+    return script.write(order, given or filled(), "<storyboard>Plan</storyboard>", claude, "writer", TODAY, target)
 
 
 def test_the_writer_gets_the_material_with_its_origin():
@@ -40,6 +42,7 @@ def test_the_writer_gets_the_material_with_its_origin():
     for part in (
         "[c1] (source s1, P, no date) Aussage 1", "[c3] (own knowledge, not sure) Gewusst", "- Warum das? Darum. (c1)",
         "c1, c2: Passt nicht", "- Wie teuer?\n- Kosten im Altbau", "<question>Lohnt sich das?</question>",
+        "<storyboard>Plan</storyboard>",
     ):  # fmt: skip
         assert part in prompt
     assert "Nebensache" not in prompt
@@ -121,28 +124,59 @@ def test_a_script_without_the_essentials_is_refused(broken):
         write(scripted(**broken))
 
 
-def fit(written, *sections):
-    claude = FakeClaude(fit_length={"sections": list(sections)})
-    return script.fit_length(ORDER, filled(), written, claude, "writer", TODAY), claude.calls[0][3]
+def repair(written, *sections, key_points=(), marked=("[2.1] unsupported: Zahl. Steht nirgends",)):
+    claude = FakeClaude(revise={"key_points": list(key_points), "sections": list(sections)})
+    result = script.repair(ORDER, filled(), written, list(marked), claude, "writer", TODAY)
+    return *result, claude.calls[0][3]
 
 
-def test_only_the_changed_sections_are_replaced():
+def test_only_the_repaired_sections_are_replaced():
     written = write(scripted(9_000))
     longer = section("y" * 4_000, key_points=(1, 2), claims=("c2", "c99"))
-    result, prompt = fit(written, {"number": 2} | longer, {"number": 9} | longer, {"number": 1} | section(""))
+    result, changed, prompt = repair(
+        written,
+        {"number": 2} | longer,
+        {"number": 9} | longer,
+        {"number": 1} | section(""),
+        marked=script.findings(written),
+    )
     assert "9,000 characters instead of 16,500" in prompt and "about 7,500 characters longer" in prompt
     assert '<section number="2" form="explanation" characters="3000" key_points="k1, k2" claims="c1">' in prompt
     assert "[3.2] (pause)" in prompt and "[1.1] a: xxx" in prompt
     assert [result["sections"][n] == written["sections"][n] for n in (0, 1, 2)] == [True, False, True]
-    assert (result["characters"], result["gaps"]) == (14_000, [])
+    assert (result["characters"], result["gaps"], changed) == (14_000, [], [2])
     assert [source["id"] for source in result["sources"]] == ["s1", "s2"]
 
 
-def test_a_correction_that_makes_it_worse_is_dropped():
-    written = write(scripted(9_000))
-    assert fit(written, {"number": 2} | section("kurz"))[0] == written
+def test_the_writer_is_told_what_was_marked_and_to_mend_the_joins():
+    prompt = repair(write())[2]
+    assert "- [2.1] unsupported: Zahl. Steht nirgends" in prompt and "the conversation still joins" in prompt
+
+
+def test_a_marked_key_point_can_be_reworded():
+    new = [{"number": 2, "text": "Neu", "claims": ["c2", "c99"]}, {"number": 7, "text": "Zu viel", "claims": []}]
+    result, changed, _ = repair(write(), key_points=new)
+    assert result["key_points"][1] == {"id": "k2", "text": "Neu", "claims": ["c2"]} and changed == [0]
+
+
+def test_a_repair_that_breaks_something_is_dropped():
+    written = write()
     without_question = section("y" * 4_000, "closing")
-    assert fit(written, {"number": 3} | without_question)[0] == written
+    assert repair(written, {"number": 3} | without_question)[:2] == (written, [])
+
+
+def test_a_script_as_it_should_be_gives_the_writer_nothing_to_repair():
+    assert script.findings(write()) == []
+
+
+def test_a_host_who_answers_themselves_is_named_but_not_after_the_pause():
+    answer = scripted(
+        sections=[*scripted()["sections"][:2], section("x" * 2_750, "closing", speakers="aab", pause=True)]
+    )
+    assert write(answer)["gaps"] == []
+    answer["sections"][1]["lines"].append({"speaker": "b", "text": "Noch was"})
+    assert write(answer)["gaps"] == ["section 2: the same host speaks twice in a row"]
+    assert write(answer, format="monologue")["gaps"] == ["2 speaker(s) in a monologue"]
 
 
 def test_sources_on_a_list_disappear_with_everything_that_rests_on_them():
@@ -160,24 +194,6 @@ def overview(*forms):
     sections = scripted()["sections"]
     briefs = [section("Kurz", form, key_points=()) for form in forms]
     return scripted(sections=[*sections[:2], *briefs, sections[2]])
-
-
-SPLITS = [(5, "one story", 2), (15, "3 stories", 5), (60, "4 stories", 6)]
-
-
-@pytest.mark.parametrize(("minutes", "stories", "briefs"), SPLITS)
-def test_an_overview_has_a_few_stories_in_depth_and_short_news(minutes, stories, briefs):
-    claude = FakeClaude(write=overview("briefs"))
-    result = write(given=filled(kind="overview"), claude=claude, length_minutes=minutes)
-    system = claude.calls[0][2]
-    assert f"**Stories in depth:** {stories}," in system and f"about {briefs} other stories" in system
-    assert "an overview without short news" not in result["gaps"]
-
-
-def test_an_episode_on_one_topic_is_not_told_about_short_news():
-    claude = FakeClaude(write=scripted())
-    assert "an overview without short news" not in write(claude=claude)["gaps"]
-    assert "Short news" not in claude.calls[0][2] and "{" not in claude.calls[0][2]
 
 
 def test_an_overview_without_short_news_is_named():
@@ -205,11 +221,3 @@ def test_a_script_from_before_short_news_is_not_blamed_for_lacking_them():
 
 def test_the_editor_sees_which_sections_are_short_news():
     assert 'form="briefs"' in script.listing(write(overview("briefs", "story"), given=filled(kind="overview")))
-
-
-def test_a_revision_of_an_overview_gets_the_same_instructions():
-    given = filled(kind="overview")
-    first = write(overview("briefs"), given=given)
-    claude = FakeClaude(revise={"sections": []})
-    script.revise(ORDER, given, first, ["Fehlt"], claude, "writer", TODAY)
-    assert "**Short news:**" in claude.calls[0][2]

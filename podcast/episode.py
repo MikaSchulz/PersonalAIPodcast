@@ -4,7 +4,7 @@ import os
 from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, final_edit, material, optout, planning, research, script
+from podcast import costs, final_edit, material, optout, planning, research, script, storyboard
 from podcast.ai import AI, MAX_ADDRESS, AIError, AnswerError
 from podcast.claude_api import ClaudeAPI
 from podcast.claude_code import ClaudeCode
@@ -128,70 +128,65 @@ def _write(
     meter: costs.CostMeter,
     chars_per_minute: int,
 ) -> dict:
-    """Writes the script, has it checked and weak passages revised once. Returns the final script."""
-    models, limit, today = settings["models"], settings["limit_usd"], date.today()
+    """Plans and writes the script, has it checked and repaired once. Returns the final script."""
+    models, today = settings["models"], date.today()
     claude = _connect(store, episode_id, meter)
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
+    target = round(order["length_minutes"] * chars_per_minute)
 
     def for_writing() -> dict:
         return with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
 
-    def write(results: dict) -> dict:
+    def plan(results: dict) -> dict:
         material.require_enough(usable)  # sources may have gone on a list since the research
-        print("\nWriting the script ...")
-        return script.write(for_writing(), usable, claude, models["write"], today, chars_per_minute)
+        print("\nPlanning the script ...")
+        board = storyboard.draw(for_writing(), usable, claude, models["storyboard"], today, target)
+        print(storyboard.describe(board))
+        return board
 
-    def fit(results: dict) -> dict:
-        written = results["written"]
-        if not script.length_is_off(written):
-            return written
-        if not costs.length_fix_fits(models, order["length_minutes"], meter.spent, limit):
-            print("The length is off, but correcting it would no longer fit below the cost limit.")
-            return written
-        print("Correcting the length ...")
-        try:
-            return script.fit_length(for_writing(), usable, written, claude, models["write"], today)
-        except (AnswerError, costs.LimitReached) as exc:
-            print(f"The length could not be corrected: {exc}")
-            return written
+    def write(results: dict) -> dict:
+        material.require_enough(usable)
+        print("Writing the script ...")
+        board = storyboard.listing(results["storyboard"])
+        return script.write(for_writing(), usable, board, claude, models["write"], today, target)
 
-    draft = run_steps(store, episode_id, {"written": write, "script": fit})["script"]
+    draft = run_steps(store, episode_id, {"storyboard": plan, "written": write})["written"]
     store.save_text(episode_id, "script", script.readable(draft))  # readable even if the check is not reached
 
     def edit(results: dict) -> dict:
-        print("Checking quality and facts ...")
+        print("Checking facts and the script as a whole ...")
         return final_edit.edit(for_writing(), usable, draft, claude, models["final_edit"], today)
 
-    def revise(results: dict) -> dict:
+    def repair(results: dict) -> dict:
         edited = results["edited"]
-        weaknesses = final_edit.weaknesses(edited)
-        if not weaknesses:
+        marked = final_edit.marked(edited) + script.findings(edited["script"])
+        if not marked:
             return {"script": edited["script"], "changed": []}
-        print("Revising weak passages ...")
+        print(f"Repairing {len(marked)} marked passage(s) ...")
         try:
-            revised, changed = script.revise(
-                for_writing(), usable, edited["script"], weaknesses, claude, models["revise"], today
+            repaired, changed = script.repair(
+                for_writing(), usable, edited["script"], marked, claude, models["revise"], today
             )
         except (AnswerError, costs.LimitReached) as exc:
-            print(f"The weak passages could not be revised: {exc}")
+            print(f"The marked passages could not be repaired: {exc}")
             return {"script": edited["script"], "changed": []}
-        return {"script": revised, "changed": changed}
+        return {"script": repaired, "changed": changed}
 
     def finish(results: dict) -> dict:
-        edited, revised = results["edited"], results["revised"]
-        to_check = final_edit.to_check(edited, revised["changed"])
-        if not to_check:
+        edited, repaired = results["edited"], results["revised"]
+        if not repaired["changed"]:
             return final_edit.finish(edited, usable)
-        print("Checking the changes ...")
+        print("Checking the repaired sections ...")
         try:
             return final_edit.check_changes(
-                for_writing(), usable, edited, revised["script"], to_check, claude, models["check_changes"], today
-            )
+                for_writing(), usable, edited, repaired["script"], repaired["changed"], claude,
+                models["check_changes"], today,
+            )  # fmt: skip
         except (AnswerError, costs.LimitReached) as exc:
-            print(f"The changes could not be checked, so the revision is left out: {exc}")
+            print(f"The repair could not be checked, so it is left out: {exc}")
             return final_edit.finish(edited, usable, unchecked=True)
 
-    final = run_steps(store, episode_id, {"edited": edit, "revised": revise, "final": finish})["final"]
+    final = run_steps(store, episode_id, {"edited": edit, "revised": repair, "final": finish})["final"]
     store.save_text(episode_id, "script", script.readable(final))
     return final
 

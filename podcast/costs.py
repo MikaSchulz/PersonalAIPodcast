@@ -31,7 +31,7 @@ class Research:
 
 RESEARCH = {CURRENT: Research(5, 15), MIXED: Research(3, 10), KNOWLEDGE: Research(2, 5)}
 ROUND = Research(2, 5)  # an extra round, if something is missing
-MAX_ROUNDS = 2
+MAX_ROUNDS = 1
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,8 @@ class StepAssumption:
     grows_with_length: bool = False
 
 
-# Tokens per call for a 15-minute episode. "search" and "read" follow the first real run, the rest is assumed.
+# Tokens per call for a 15-minute episode. "search", "read", "write" and "revise" follow real runs, the
+# rest is assumed. Thinking counts as written.
 # "choose" is counted per search, because every search adds pages to choose from.
 ASSUMPTIONS = {
     "plan": StepAssumption(read=17_000, written=1_500),
@@ -50,18 +51,13 @@ ASSUMPTIONS = {
     "choose": StepAssumption(read=1_200, written=600),
     "read": StepAssumption(read=14_500, written=1_600),
     "check": StepAssumption(read=12_000, written=4_000),
-    "write": StepAssumption(read=17_000, written=10_000, grows_with_length=True),
-    "final_edit": StepAssumption(read=22_000, written=7_000, grows_with_length=True),
-    "revise": StepAssumption(read=18_000, written=3_000, grows_with_length=True),
-    "check_changes": StepAssumption(read=12_000, written=1_500, grows_with_length=True),
+    "storyboard": StepAssumption(read=15_500, written=4_500, grows_with_length=True),
+    "write": StepAssumption(read=17_500, written=14_500, grows_with_length=True),
+    "final_edit": StepAssumption(read=25_000, written=9_000, grows_with_length=True),
+    "revise": StepAssumption(read=26_000, written=11_000, grows_with_length=True),
+    "check_changes": StepAssumption(read=25_000, written=4_000, grows_with_length=True),
 }
-AFTER_RESEARCH = ("write", "final_edit", "revise", "check_changes")
-# Only paid if the script missed the wanted length, so it is not part of the estimate.
-FIT_LENGTH = StepAssumption(read=25_000, written=5_000, grows_with_length=True)
-
-
-# Measured once, for 15 minutes. The estimate still uses the lower assumption above, see docs/costs.md.
-WRITE_MEASURED = StepAssumption(read=15_200, written=15_800, grows_with_length=True)
+AFTER_RESEARCH = ("storyboard", "write", "final_edit", "revise", "check_changes")
 
 
 def final_edit_room(length_minutes: float) -> int:
@@ -112,8 +108,7 @@ def round_fits(
     check = without["check"] if before_check else 0
     if spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) > limit:
         return False
-    usage = Usage(WRITE_MEASURED.read, WRITE_MEASURED.written)
-    writing = cost(models["write"], usage) * length_minutes / REFERENCE_MINUTES
+    writing = without["storyboard"] + without["write"]
     return final_edit_can_start(models, length_minutes, spent + check + extra + writing, limit)
 
 
@@ -121,16 +116,6 @@ def final_edit_can_start(models: dict[str, str], length_minutes: float, spent: f
     """Without the final edit, everything paid before ends in an unchecked script."""
     read = round(17_000 + 600 * length_minutes)  # 24,700 were measured for 15 minutes
     return spent + cost(models["final_edit"], Usage(read, final_edit_room(length_minutes))) <= limit
-
-
-def length_fix_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
-    """Says whether correcting the length and everything after the script are likely to stay below the limit."""
-    steps = estimate(models, length_minutes)
-    usage = Usage(FIT_LENGTH.read, FIT_LENGTH.written)
-    fix = cost(models["write"], usage) * length_minutes / REFERENCE_MINUTES
-    if spent + fix + sum(steps[step] for step in AFTER_RESEARCH if step != "write") > limit:
-        return False
-    return final_edit_can_start(models, length_minutes, spent + fix, limit)
 
 
 @dataclass(frozen=True)

@@ -58,9 +58,7 @@ def result(data=None, read=1_000, written=500, **fields):
 def missed(stop_reason):
     """The answer is text ("end_turn"), does not match the schema ("tool_use") or broke off (None)."""
     no_usage = {"input_tokens": 0, "output_tokens": 0}  # what Claude Code says for "tool_use"
-    return result(
-        is_error=True, subtype="error_max_structured_output_retries", stop_reason=stop_reason, usage=no_usage
-    )
+    return result(is_error=True, subtype="error_max_structured_output_retries", stop_reason=stop_reason, usage=no_usage)
 
 
 @pytest.fixture
@@ -176,7 +174,7 @@ def test_nothing_from_this_computer_reaches_the_call(meter, program, monkeypatch
 
     ask(ClaudeCode(meter, no_web), SCHEMA)
 
-    (command, text), = fake.calls
+    ((command, text),) = fake.calls
     options = " ".join(command)
     assert "--safe-mode --setting-sources  --strict-mcp-config --tools  --no-session" in options
     assert "--bare" not in command

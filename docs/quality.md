@@ -4,15 +4,15 @@
 
 A good episode holds the listener's attention until they lose track of time, and its key points stick. It feels like sitting in the audience, not like having a report read out.
 
-The AI checks what can be seen in the script. Whether an episode really grips and sticks, only a human can say.
+Whether an episode really grips and sticks, only a human can say. The criteria below describe what the storyboard and the writer aim for. The final edit reports which of them it sees met. That is information for the listener: no criterion is passed or failed, and none leads to a rewrite on its own ([0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md)).
 
-## Checked by the AI in every script
+## What a script is aimed at
 
 | Criterion | Met when |
 | --- | --- |
 | **Open question** | the first few sentences raise a question that matters to this listener, the answer comes later in the episode, and the sections in between lead to it |
 | **Key points** | there are two to four, each can be said in one sentence, and the script makes them stand out |
-| **Examples** | every key point has a concrete example, from everyday life where possible, that fits the listener's prior knowledge and interests. Links to their background appear only where they help to explain something |
+| **Examples** | the key points have concrete examples or scenes, from everyday life where possible, that fit the listener's prior knowledge and interests. Links to their background appear only where they help to explain something |
 | **Questions answered** | the script asks at least two questions this listener is likely to have at that point, one of them critical, and answers them right away |
 | **Repeating with a purpose** | every key point returns once, explained differently or in a new context |
 | **Closing question** | the episode ends with a question about a key point, a short pause to think, then the answer. This can be the point's one return |
@@ -20,13 +20,21 @@ The AI checks what can be seen in the script. Whether an episode really grips an
 | **Variety** | sections differ in how they work, for example story, question, comparison, objection |
 | **Part of the audience** | the tone is conversational, the listener is addressed or invited to think along, and in a dialogue the hosts react to each other instead of taking turns reading. They are two different people: the second one also doubts, draws conclusions and tells facts, and does not only ask |
 | **Made for the ear** | a person, office or organisation is named only if the listener knows the name or needs it again, otherwise the role is enough. No section piles up names or figures |
-| **Tact** | where people died, were hurt or are in danger, it is told calmly and plainly, whatever tone was ordered: no joke, no playful everyday comparison, no moral at the end |
+| **Tact** | where people died or were hurt, there is no joke and no example that makes it look small. An example that shows a scale or how something works is fine there too |
 
 **An overview of several stories**, such as the news of the day, tells a few stories in depth and some more as short news in between ([0029](decisions/0029-overviews-go-deep-on-a-few-stories.md)). For 15 minutes that is three stories in depth and about five short news. The key points come from the stories in depth, and the question of the episode carries them. Each of these stories says what it means for this listener, and only the most important point returns, because a return to every key point would feel forced ([why](editorial-work.md#check-against-our-own-concept)). Short news are two or three plain sentences per story, without example or question. Their facts are checked like all others.
 
-For each criterion the check quotes the passage that meets it or names what is missing. "No filler", "Variety", "Made for the ear" and "Tact" are about the whole script, so there the check gives a short reason instead of a passage. If something is missing, the script is revised once. What is still missing after that is shown with the script.
+## What the final edit does
 
-The fact check comes last, so that it also covers revised passages. Invented everyday examples are allowed if they are recognisable as examples and contain no unsupported facts.
+**Facts.** Every statement about what happened, who said what, figures and dates has to follow from a claim of the research. What does not is marked with a reason, repaired once by the writer and compared again. What is still unsupported is cut. Three things may stand without a claim:
+
+- timeless, undisputed background: what a term means, what a well-known organisation is, who a well-known person is. Never a figure, a date or anything about the events of the episode
+- invented everyday examples, if they are recognisable as examples and contain no fact
+- opinions of the hosts, if they are recognisable as opinions
+
+**Advice.** At most three things that would make the episode clearly better for this listener, the most important first. The writer follows them in the same repair. The advice is shown with the script.
+
+**Why no pass or fail:** in the first complete run, eleven criteria that each led to a rewrite made the script worse. The revision removed examples, places and exchanges, because two criteria pulled against two others, and a strict check always finds something.
 
 Every script comes with its key points and sources as a short list, which later becomes the episode description.
 
