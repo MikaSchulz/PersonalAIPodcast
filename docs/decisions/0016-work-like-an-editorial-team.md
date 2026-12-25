@@ -1,6 +1,6 @@
 # 0016: Work like an editorial team, with a research loop and a final edit
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
@@ -11,7 +11,7 @@ The first design ran straight from research to script. The project owner wants t
 
 - **Straight through, as approved in #17:** simplest, but gaps are only noticed in the finished script, and timeless topics pay for a full research.
 - **An open loop that runs until the AI is satisfied:** most freedom, but costs and duration are unpredictable, and a model can always find another question.
-- **A loop with fixed ends and a final edit (proposed):** can go back, but only a set number of times and only while the budget lasts.
+- **A loop with fixed ends and a final edit (chosen):** can go back, but only a set number of times and only while the budget lasts.
 
 ## Decision
 

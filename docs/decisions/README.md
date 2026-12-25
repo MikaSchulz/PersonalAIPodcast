@@ -8,23 +8,23 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | --- | --- | --- |
 | [0001](0001-record-decisions.md) | Record decisions as ADRs | accepted |
 | [0002](0002-web-app-on-cloud-run.md) | Web app on Cloud Run | accepted |
-| [0003](0003-claude-api-with-fixed-steps.md) | Claude API with fixed steps instead of an agent in a sandbox | accepted |
+| [0003](0003-claude-api-with-fixed-steps.md) | Claude API with fixed steps instead of an agent in a sandbox | accepted, order of steps changed by 0016 |
 | [0004](0004-keep-current-google-voice.md) | Keep the current Google voice, replaceable | accepted |
 | [0005](0005-tasks-in-github-issues.md) | Tasks in GitHub issues and milestones | accepted |
 | [0006](0006-episodes-in-a-private-bucket.md) | Store episodes in a private bucket and play them in our own app | accepted |
 | [0007](0007-iphone-app-with-capacitor.md) | Package the web app as an iPhone app with Capacitor | accepted |
 | [0008](0008-structured-knowledge-rag-later.md) | Store research in a structured way, add RAG when it pays off | accepted |
 | [0009](0009-guardrails-for-stored-data.md) | Guardrails for stored content and personal data | accepted |
-| [0010](0010-knowledge-expires.md) | Stored knowledge expires, listening history avoids repetition | accepted |
+| [0010](0010-knowledge-expires.md) | Stored knowledge expires, listening history avoids repetition | accepted, amended by 0016 and 0019 |
 | [0011](0011-free-wish-fixed-order.md) | Free wish, fixed order | accepted |
 | [0012](0012-stronger-model-where-it-counts.md) | Use the stronger model only where it counts | accepted, search changed by 0018 |
 | [0013](0013-produce-on-own-computer-first.md) | Produce episodes on the owner's computer until the app exists | accepted, API key replaced by 0014 |
 | [0014](0014-sign-in-without-a-stored-key.md) | Sign in to Claude without a stored key | accepted |
 | [0015](0015-firestore-as-database.md) | Firestore as the database | accepted |
-| [0016](0016-work-like-an-editorial-team.md) | Work like an editorial team, with a research loop and a final edit | proposed |
+| [0016](0016-work-like-an-editorial-team.md) | Work like an editorial team, with a research loop and a final edit | accepted |
 | [0017](0017-exceptions-need-written-permission.md) | Opt-outs stay strict, exceptions need written permission | accepted |
 | [0018](0018-cheaper-model-searches.md) | The cheaper model searches, the stronger one plans and chooses | accepted |
-| [0019](0019-series-grow-episode-by-episode.md) | Series grow episode by episode | proposed |
+| [0019](0019-series-grow-episode-by-episode.md) | Series grow episode by episode | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

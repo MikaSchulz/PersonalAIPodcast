@@ -74,9 +74,9 @@ For other lengths, the program scales the last four steps with the length and le
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
-## Proposal: research loop and final edit
+## Next: research loop and final edit
 
-Not built yet. The project owner decides, see [decision 0016](decisions/0016-work-like-an-editorial-team.md).
+Approved on 25 December 2026, not built yet, see [decision 0016](decisions/0016-work-like-an-editorial-team.md).
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **Feeds instead of searches** would save a cent per search. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
 
-## Proposal: series
+## Later: series
 
 Planned for M3, see [decision 0019](decisions/0019-series-grow-episode-by-episode.md). The listener pays for each episode only when approving it.
 

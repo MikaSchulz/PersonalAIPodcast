@@ -1,6 +1,6 @@
 # 0019: Series grow episode by episode
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
@@ -11,7 +11,7 @@ A series should share its research, so that each episode costs a little less, an
 
 - **Research and produce the whole series up front:** one consistent arc, but everything is paid before the listener has heard anything, and news gets old.
 - **Research everything up front, produce episodes one by one:** cheaper per episode only if most of them are made.
-- **Overview first, then grow (proposed):** research grows with each approved episode. The arc is less certain at the start.
+- **Overview first, then grow (chosen):** research grows with each approved episode. The arc is less certain at the start.
 
 ## Decision
 
