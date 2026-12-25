@@ -113,6 +113,10 @@ HABITS = {
         1 / 15,
     ),
     "start with Also and sum up what was just said. Delete what only repeats": (re.compile(r"^also\b", re.I), 1 / 25),
+    "have a sentence with three or more commas. Split a nested sentence into main clauses, a plain list may stay": (
+        re.compile(r"(?:^|[.!?]\s)(?:[^.!?,]*,){3,}[^.!?,]*[.!?]"),
+        1 / 10,
+    ),
     "ask the listener to imagine something (Stell dir vor). Keep at most one": (
         re.compile(r"\bstell(e|t)?\s+(dir|euch)\b.{0,40}\bvor\b", re.IGNORECASE),
         1 / 100,

@@ -255,3 +255,11 @@ def test_the_writer_knows_the_day_and_whether_the_episode_is_tied_to_it():
     assert f"is made for {TODAY:%A}, {TODAY}. It is about current events" in script.briefing(ORDER, filled(), TODAY)
     timeless = filled() | {"basis": "knowledge"}
     assert "It is not tied to a day" in script.briefing(ORDER, timeless, TODAY)
+
+
+def test_nested_sentences_are_counted_but_dotted_figures_are_not():
+    pattern = [pattern for what, (pattern, _) in script.HABITS.items() if "commas" in what][0]
+    assert pattern.search(
+        "Kurz. Der Träger, der 1964 gebaut wurde, hat sich, so der Bericht, gesenkt, und zwar deutlich."
+    )
+    assert not pattern.search("Es kostet 3.500 Euro, sagt die Stadt. Mehr nicht.")
