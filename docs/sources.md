@@ -13,6 +13,8 @@ Checked on 25 December 2026 from the owner's computer, by reading `robots.txt` a
 | **Rules could not be read (status 403)** | netzpolitik.org, welt.de, capital.de, stern.de |
 | **Excluded in words** | bbc.co.uk, dw.com |
 
+Not checked yet, but on the list in `config.yaml` that the program checks before each search: cnn.com, nytimes.com, reuters.com, sueddeutsche.de, washingtonpost.com.
+
 \* `tdmrep.json` also answered with an error, which counts as unclear.
 
 - ClaudeBot collects training data, Claude-User fetches pages when a person asks for something ([Anthropic](https://support.claude.com/en/articles/8896518)). Anthropic does not document which name its web fetch tool checks. A site that excludes ClaudeBot may mean any use by AI.

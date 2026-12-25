@@ -108,18 +108,19 @@ def search(
     pages = {
         entry["url"]: {**entry, "from": "feed", "age": entry["published"] or "", "note": ""} for entry in entries
     }
-    failed_searches = []
+    failed_searches, closed = [], set()
     for wanted in planned[:MAX_SEARCHES]:
         try:
             results = _run_search(order, wanted["terms"], claude, models["search"], excluded)
         except AnswerError as exc:  # one failed search must not stop the others
             failed_searches.append({"terms": wanted["terms"], "detail": str(exc)})
             continue
-        new = [page for page in results if page["url"] not in pages]
+        new = [page for page in results if page["url"] not in pages and page["url"] not in closed]
         for page, is_open in zip(new, _may_read_all([page["url"] for page in new], check_site)):
             if is_open:
                 pages[page["url"]] = page
             else:
+                closed.add(page["url"])
                 site = urlsplit(page["url"]).hostname
                 left_out[site] = left_out.get(site, 0) + 1
     if not pages and len(failed_searches) == len(planned[:MAX_SEARCHES]):

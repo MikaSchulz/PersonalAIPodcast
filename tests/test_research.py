@@ -117,7 +117,7 @@ def test_pages_of_sites_that_exclude_us_are_sorted_out_before_the_paid_choice():
         return optout.Result(optout.OPTED_OUT if url.endswith("/2") else optout.ALLOWED, url)
 
     claude = FakeClaude(
-        plan=plan("one"),
+        plan=plan("one", "two"),
         search=results("https://a.org/1", "https://a.org/2"),
         choose={"pages": [{"number": 1, "angle": "a"}], "missing": []},
         read=note(),

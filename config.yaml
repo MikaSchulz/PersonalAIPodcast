@@ -124,7 +124,7 @@ episode:
     - wired.com
     - wiwo.de
     - zeit.de
-  # Why which model does what: docs/decisions/0012-stronger-model-where-it-counts.md
+  # Why which model does what: docs/decisions/0012 and 0018
   models:
     plan: "claude-sonnet-5-6"  # decides what to search for
     search: "claude-haiku-5-5"

@@ -17,7 +17,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0009](0009-guardrails-for-stored-data.md) | Guardrails for stored content and personal data | accepted |
 | [0010](0010-knowledge-expires.md) | Stored knowledge expires, listening history avoids repetition | accepted |
 | [0011](0011-free-wish-fixed-order.md) | Free wish, fixed order | accepted |
-| [0012](0012-stronger-model-where-it-counts.md) | Use the stronger model only where it counts | accepted |
+| [0012](0012-stronger-model-where-it-counts.md) | Use the stronger model only where it counts | accepted, search changed by 0018 |
 | [0013](0013-produce-on-own-computer-first.md) | Produce episodes on the owner's computer until the app exists | accepted, API key replaced by 0014 |
 | [0014](0014-sign-in-without-a-stored-key.md) | Sign in to Claude without a stored key | accepted |
 | [0015](0015-firestore-as-database.md) | Firestore as the database | accepted |
