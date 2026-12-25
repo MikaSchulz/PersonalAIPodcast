@@ -32,6 +32,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0024](0024-structurizr-for-the-architecture.md) | Structurizr as the one source for the architecture | accepted |
 | [0025](0025-diagrams-on-github-pages.md) | Show the diagrams on GitHub Pages | accepted |
 | [0026](0026-remove-the-daily-podcast-now.md) | Remove the old daily podcast now, keep the voice | accepted |
+| [0028](0028-ai-access-behind-a-port.md) | Exchangeable access to the AI, with local tests on the Claude plan | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 
