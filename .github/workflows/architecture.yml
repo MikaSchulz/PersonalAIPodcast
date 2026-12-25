@@ -1,0 +1,43 @@
+name: Architecture page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/workspace.dsl
+      - docs/decisions/**
+      - scripts/architecture_site.py
+      - .github/workflows/architecture.yml
+  workflow_dispatch:
+
+concurrency:
+  group: architecture-page
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/architecture_site.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: output/architecture
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

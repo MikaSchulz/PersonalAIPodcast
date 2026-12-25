@@ -30,6 +30,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0022](0022-episodes-as-cloud-run-jobs.md) | Produce episodes as Cloud Run jobs in Belgium | accepted |
 | [0023](0023-one-program-with-saved-steps.md) | One program that runs saved steps in order | accepted |
 | [0024](0024-structurizr-for-the-architecture.md) | Structurizr as the one source for the architecture | accepted |
+| [0025](0025-diagrams-on-github-pages.md) | Show the diagrams on GitHub Pages | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

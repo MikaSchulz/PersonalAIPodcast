@@ -8,6 +8,19 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
     !const CODE "https://github.com/MikaSchulz/PersonalAIPodcast/blob/main"
     !const ISSUES "https://github.com/MikaSchulz/PersonalAIPodcast/issues"
 
+    # Rules of Structurizr's own "Inspections" that do not fit here, so that new hints stand out:
+    # - technology: left out on purpose, the arrows only say what flows. The boxes name the technology
+    # - description: arrows between modules just mean "uses"
+    # - documentation, decisions: they belong to the whole workspace, not to one of the two systems
+    # - scope: the workspace holds two systems on purpose, the new podcast and the previous one
+    properties {
+        "structurizr.inspection.model.relationship.technology" "ignore"
+        "structurizr.inspection.model.relationship.description" "ignore"
+        "structurizr.inspection.model.softwaresystem.documentation" "ignore"
+        "structurizr.inspection.model.softwaresystem.decisions" "ignore"
+        "structurizr.inspection.workspace.scope" "ignore"
+    }
+
     model {
         listener = person "Listener" "Orders episodes and approves the plan" {
             url "${CODE}/docs/plan.md"
@@ -134,6 +147,11 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         daily = softwareSystem "Previous daily podcast" "One news episode a day. Old, switched off" "Old" {
             url "${CODE}/.github/workflows/daily-podcast.yml"
+            properties {
+                # On purpose: it works alone and is only drawn as the frame of its own diagram
+                "structurizr.inspection.model.element.disconnected" "ignore"
+                "structurizr.inspection.model.element.noview" "ignore"
+            }
             headlines = container "Headlines" "news_fetcher. Old" "Python" "Old" {
                 url "${CODE}/podcast/news_fetcher.py"
             }
@@ -211,7 +229,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                     containerInstance podcast.files
                 }
             }
-            deploymentNode "Outside" {
+            deploymentNode "Outside" "Run by someone else" "Internet" {
                 softwareSystemInstance claude
                 softwareSystemInstance sites
             }
@@ -229,7 +247,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                     containerInstance podcast.files "" "Planned"
                 }
             }
-            deploymentNode "Outside" {
+            deploymentNode "Outside" "Run by someone else" "Internet" {
                 softwareSystemInstance claude
                 softwareSystemInstance sites
             }
@@ -304,11 +322,6 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                 stroke #0b3a6b
                 shape RoundedBox
             }
-            element "Deployment Node" {
-                background #ffffff
-                color #12263a
-                stroke #1158a7
-            }
             element "Person" {
                 background #0b3a6b
                 shape Person
@@ -316,19 +329,11 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             element "Storage" {
                 shape Cylinder
             }
-            element "Outside" {
-                background #dfe5ec
-                color #12263a
-                stroke #8a97a6
-            }
             element "Old" {
                 background #6b7280
                 stroke #4b5563
             }
             element "Planned" {
-                background #ffffff
-                color #12263a
-                stroke #1158a7
                 strokeWidth 5
                 border dashed
             }
@@ -338,6 +343,52 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             }
             relationship "Planned" {
                 style dashed
+            }
+
+            # Everything on the canvas colour needs its own colours for the light and the dark view
+            light {
+                element "Deployment Node" {
+                    background #ffffff
+                    color #12263a
+                    stroke #1158a7
+                }
+                element "Outside" {
+                    background #dfe5ec
+                    color #12263a
+                    stroke #8a97a6
+                }
+                element "Planned" {
+                    background #ffffff
+                    color #12263a
+                    stroke #1158a7
+                }
+                relationship "Relationship" {
+                    color #444444
+                }
+            }
+            dark {
+                element "Boundary" {
+                    color #e6edf5
+                    stroke #7db4f0
+                }
+                element "Deployment Node" {
+                    background #111111
+                    color #e6edf5
+                    stroke #7db4f0
+                }
+                element "Outside" {
+                    background #3a4654
+                    color #ffffff
+                    stroke #a9b6c4
+                }
+                element "Planned" {
+                    background #111111
+                    color #e6edf5
+                    stroke #7db4f0
+                }
+                relationship "Relationship" {
+                    color #c8d2dc
+                }
             }
         }
     }
