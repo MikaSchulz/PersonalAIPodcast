@@ -6,15 +6,28 @@ Erstellt automatisch einen News-Podcast: Themen aus RSS-Feeds holen, zu einem Sp
 
 ## Episodes on request (being built)
 
-Copy the examples, change the copies, then start:
+**Set up once** (macOS or Linux, Python 3.12 or newer):
 
 ```
-mkdir -p private
-cp examples/order.yaml examples/profile.yaml private/
-python3 main.py episode private/order.yaml
+git clone https://github.com/MikaSchulz/PersonalAIPodcast.git && cd PersonalAIPodcast
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+curl -fsSL https://platform.claude.com/install/ant.sh | sh
+ant auth login     # choose the organization that has the credit
+ant auth status    # shows which sign-in is used
+mkdir -p private && cp examples/order.yaml examples/profile.yaml private/
 ```
 
-The program shows the order with its estimated cost and asks before it starts. So far it only saves the order. `python3 main.py costs <episode>` will show what an episode has cost. Everything in `private/` stays on your computer.
+No API key is needed ([decision 0014](docs/decisions/0014-sign-in-without-a-stored-key.md)). If `ANTHROPIC_API_KEY` is set, also in `.env`, it wins over the sign-in, so remove it there. If Claude Code warns that its own `/login` is about to expire, renew that first. Otherwise it can switch to this sign-in and be billed to the Console organization.
+
+**For each episode**, change your copies in `private/` and start:
+
+```
+.venv/bin/python main.py episode private/order.yaml
+```
+
+The program shows the order with its estimated cost and asks before it starts. So far it does the research and saves a dossier: claims in our own words with links to their sources. Writing the script comes next. Pages that opt out of automated use are skipped and counted. Nothing of this has been tried with the real Claude API yet.
+
+If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
 ## Zwei Betriebsarten
 
@@ -88,10 +101,10 @@ Der eigentliche Login passiert automatisch beim ersten Testlauf (Abschnitt 6) �
 cp .env.example .env
 ```
 
-Dann `.env` ausfüllen (Anthropic-Zeile nur für Voll-auto-Modus, siehe oben):
+Dann `.env` ausfüllen (Anthropic-Zeile nur für Voll-auto-Modus ergänzen, siehe oben):
 
 ```
-ANTHROPIC_API_KEY=sk-ant-...
+# ANTHROPIC_API_KEY=sk-ant-...
 GOOGLE_APPLICATION_CREDENTIALS=credentials/service-account.json
 GOOGLE_OAUTH_CLIENT_SECRET=credentials/oauth_client_secret.json
 GOOGLE_OAUTH_TOKEN=credentials/token.json

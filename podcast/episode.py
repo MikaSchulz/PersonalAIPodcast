@@ -1,10 +1,14 @@
-"""Starts an episode on request: read the order, show it with its estimated cost, ask, save."""
+"""Runs an episode on request: read the order, show it with its estimated cost, ask, do the steps."""
 
 import os
+from datetime import date
 
-from podcast import costs
+from podcast import costs, research
+from podcast.ai import AIError, Claude
 from podcast.episode_store import EpisodeStore
+from podcast.optout import OptOutCheck
 from podcast.order import Order, OrderError, load_order
+from podcast.steps import run_steps
 
 
 def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
@@ -34,8 +38,49 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
     episode_id = store.create(order.topic)
     store.save(episode_id, "order", order.to_dict())
     print(f"\nOrder saved: {store.path(episode_id)}")
-    print(f"Costs later: python3 main.py costs {episode_id}")
-    print("Research and writing are not built yet, so nothing was spent.")
+    return _produce(store, episode_id, settings)
+
+
+def resume(episode_id: str, config: dict) -> int:
+    """Goes on with an episode after its last finished step."""
+    settings = config["episode"]
+    store = EpisodeStore(settings["episodes_dir"])
+    if store.load(episode_id, "order") is None:
+        print(f"No episode '{episode_id}' in {store.root}.")
+        return 2
+    return _produce(store, episode_id, settings)
+
+
+def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
+    order, models, today = store.load(episode_id, "order"), settings["models"], date.today()
+    meter = costs.CostMeter(store, episode_id, settings["limit_usd"])
+    try:
+        claude = Claude(meter)
+
+        def find(results: dict) -> dict:
+            print("\nLooking for sources ...")
+            return research.find(order, claude, models["find"], today)
+
+        def read(results: dict) -> dict:
+            print("Reading the pages one by one ...")
+            return research.read(order, results["links"], claude, models["read"], today, OptOutCheck().check)
+
+        def compare(results: dict) -> dict:
+            return research.compare(order, results["notes"], claude, models["compare"])
+
+        results = run_steps(store, episode_id, {"links": find, "notes": read, "dossier": compare})
+    except research.TooFewSources as exc:
+        print(f"\n{exc}\n\nSpent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")
+        return 1
+    except (AIError, costs.LimitReached) as exc:
+        print(f"\n{exc}\n\nSpent so far: ${meter.spent:.2f}")
+        print(f"Finished steps are saved. Go on with: python3 main.py continue {episode_id}")
+        return 1
+
+    print(f"\n{research.describe(results['dossier'])}")
+    print(f"\nSpent so far: ${meter.spent:.2f}. Details: python3 main.py costs {episode_id}")
+    print(f"Dossier: {store.path(episode_id) / 'dossier.json'}")
+    print("Writing the script is not built yet.")
     return 0
 
 

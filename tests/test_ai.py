@@ -5,7 +5,7 @@ import httpx2
 import pytest
 
 from podcast import ai
-from podcast.ai import AIError, Claude, ServerTool
+from podcast.ai import AIError, AnswerError, Claude, ServerTool
 from podcast.costs import CostMeter, LimitReached
 from podcast.episode_store import EpisodeStore
 
@@ -74,12 +74,12 @@ def waits(monkeypatch):
     return waited
 
 
-def ask(meter, sdk, max_written=2_000, tools=()):
-    return Claude(meter, sdk).ask("write", SONNET, "system", "prompt", max_written, tools)
+def ask(meter, sdk, max_written=2_000, tools=(), schema=None):
+    return Claude(meter, sdk).ask("write", SONNET, "system", "prompt", max_written, tools, schema)
 
 
 def test_answer_is_returned_and_measured(meter):
-    assert ask(meter, FakeSDK(answer(" Hello \n", searches=2))) == "Hello"
+    assert ask(meter, FakeSDK(answer(" Hello \n", searches=2))).text == "Hello"
     assert meter.spent == pytest.approx(0.002 + 0.005 + 0.02)
 
 
@@ -148,11 +148,106 @@ def test_number_of_tool_uses_is_passed_on(meter):
     assert sdk.requests[0]["tools"] == [{"type": "x", "name": "web_search", "max_uses": 3}]
 
 
-def test_missing_key_is_explained(meter, monkeypatch):
-    sdk = anthropic.Anthropic(max_retries=0)
-    with pytest.raises(AIError, match="ANTHROPIC_API_KEY"):
-        ask(meter, sdk)
+def test_missing_sign_in_is_explained(meter, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_CONFIG_DIR")
+    monkeypatch.setenv("HOME", "/nowhere")
+    with pytest.raises(AIError, match="ant auth login"):
+        ask(meter, anthropic.Anthropic(max_retries=0))
     assert meter.spent == 0
+
+
+def test_broken_sign_in_is_explained(meter, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_PROFILE", "missing")
+    with pytest.raises(AIError, match="ant auth login"):
+        Claude(meter)
+
+
+@pytest.mark.parametrize("key, help_text", [(None, "ant auth login` creates one"), ("sk-ant-...", "Remove that line")])
+def test_refused_sign_in_is_explained(meter, monkeypatch, key, help_text):
+    if key:  # wins over any sign-in, like the old placeholder in .env.example
+        monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    sdk = FakeSDK()
+    refused = anthropic.AuthenticationError("expired", response=httpx2.Response(401, request=REQUEST), body=None)
+
+    def count_tokens(**request):
+        raise refused
+
+    sdk.count_tokens = count_tokens
+    with pytest.raises(AIError, match=help_text):
+        ask(meter, sdk)
+
+
+def test_sign_in_on_this_computer_is_used_without_a_key(meter, monkeypatch, tmp_path):
+    (tmp_path / "ant/configs").mkdir(parents=True)
+    (tmp_path / "ant/configs/default.json").write_text('{"authentication": {"type": "user_oauth"}}')
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "ant"))
+
+    # The SDK found the profile, which has no token here.
+    with pytest.raises(AIError, match="(?s)ant auth login.*profile 'default'"):
+        ask(meter, anthropic.Anthropic(max_retries=0))
+
+
+SCHEMA = {"type": "object", "properties": {"x": {"type": "integer"}}, "required": ["x"], "additionalProperties": False}
+SEARCH = ServerTool({"type": "x", "name": "web_search"}, max_uses=3, max_tokens_per_use=1_000, is_search=True)
+
+
+def block(type_, **values):
+    return SimpleNamespace(type=type_, **values)
+
+
+def test_data_comes_from_the_last_text(meter):
+    reply = answer('{"x": 1}')
+    reply.content.insert(1, block("text", text="I will search first."))
+    sdk = FakeSDK(reply)
+
+    assert ask(meter, sdk, schema=SCHEMA).data == {"x": 1}
+    assert sdk.requests[0]["output_config"] == {"format": {"type": "json_schema", "schema": SCHEMA}}
+
+
+@pytest.mark.parametrize("reply", [answer("no JSON"), answer("{}", stop_reason="schema_enforcement_failed")])
+def test_answer_in_the_wrong_form_is_an_error_but_still_paid_for(meter, reply):
+    with pytest.raises(AnswerError):
+        ask(meter, FakeSDK(reply), schema=SCHEMA)
+    assert meter.spent == pytest.approx(0.007)
+
+
+def test_addresses_and_errors_of_web_tools_are_returned(meter):
+    reply = answer()
+    reply.content += [
+        block("web_search_tool_result", content=[SimpleNamespace(url="https://a.org"), SimpleNamespace(url="https://b.org")]),
+        block("web_search_tool_result", content=block("web_search_tool_result_error", error_code="unavailable")),
+        block("web_fetch_tool_result", content=block("web_fetch_result", url="https://a.org")),
+        block("web_fetch_tool_result", content=block("web_fetch_tool_result_error", error_code="url_not_allowed")),
+    ]
+    result = ask(meter, FakeSDK(reply))
+    assert result.found == ("https://a.org", "https://b.org")
+    assert result.fetched == ("https://a.org",)
+    assert result.fetch_errors == ("url_not_allowed",)
+
+
+def paused():
+    reply = answer(stop_reason="pause_turn", searches=1)
+    reply.content = [
+        block("server_tool_use", name="web_search"),
+        block("web_search_tool_result", content=[SimpleNamespace(url="https://a.org")]),
+    ]
+    return reply
+
+
+def test_paused_answer_is_continued_and_every_part_is_paid_for(meter):
+    sdk = FakeSDK(paused(), answer())
+    result = ask(meter, sdk, tools=(SEARCH,))
+
+    assert (result.text, result.found) == ("Hello", ("https://a.org",))
+    assert [m["role"] for m in sdk.requests[1]["messages"]] == ["user", "assistant"]
+    assert sdk.requests[1]["messages"][1]["content"] == paused().content
+    assert [request["tools"][0]["max_uses"] for request in sdk.requests] == [3, 3]
+    assert meter.spent == pytest.approx(0.017 + 0.007)
+
+
+def test_answer_that_never_ends_is_given_up(meter):
+    with pytest.raises(AnswerError, match="too often"):
+        ask(meter, FakeSDK(paused(), paused(), paused()), tools=(SEARCH,))
 
 
 def test_sdk_does_not_retry_on_its_own(meter, monkeypatch):

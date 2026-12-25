@@ -3,9 +3,11 @@
 Every call goes through the cost meter. The old daily podcast (script_writer.py) does not use this.
 """
 
+import json
 import logging
+import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 import anthropic
 
@@ -21,9 +23,25 @@ RETRY_STATUS = (408, 409, 429)
 COUNT_MARGIN = 1.05
 TOKENS_PER_TOOL_DEFINITION = 3_000
 
+# How often an answer that Claude paused during long tool use is continued.
+MAX_CONTINUATIONS = 2
+
 
 class AIError(RuntimeError):
     """Claude could not deliver a usable answer."""
+
+
+class AnswerError(AIError):
+    """Claude answered, but this one answer cannot be used. Other calls can still work."""
+
+
+@dataclass(frozen=True)
+class Answer:
+    text: str
+    data: dict = field(default_factory=dict)  # filled if a schema was given
+    found: tuple[str, ...] = ()  # addresses that a web search returned
+    fetched: tuple[str, ...] = ()  # addresses of pages that were really fetched
+    fetch_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -40,25 +58,56 @@ class Claude:
     def __init__(self, meter: CostMeter, client: anthropic.Anthropic | None = None):
         # The SDK's own retries are off: after a lost connection the first attempt may have
         # been charged, and only we can count it.
-        self._client = client or anthropic.Anthropic(max_retries=0)
+        try:
+            self._client = client or anthropic.Anthropic(max_retries=0)
+        except anthropic.AnthropicError as exc:
+            raise AIError(f"{_sign_in_help()}\n{exc}") from exc
         self._meter = meter
 
     def ask(
-        self, step: str, model: str, system: str, prompt: str, max_written: int, tools: tuple[ServerTool, ...] = ()
-    ) -> str:
-        """Returns Claude's answer as text. `max_written` includes the model's thinking."""
+        self,
+        step: str,
+        model: str,
+        system: str,
+        prompt: str,
+        max_written: int,
+        tools: tuple[ServerTool, ...] = (),
+        schema: dict | None = None,
+    ) -> Answer:
+        """Returns Claude's answer. `max_written` includes the model's thinking.
+
+        With a JSON schema, the answer is delivered as `data` in that form.
+        """
         request = {"model": model, "system": system, "messages": [{"role": "user", "content": prompt}]}
+        if schema:
+            request["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
         try:
             counted = self._client.messages.count_tokens(**request).input_tokens
-        except anthropic.APIError as exc:
+        except (anthropic.APIConnectionError, anthropic.APIStatusError) as exc:
+            if isinstance(exc, anthropic.AuthenticationError):
+                raise AIError(f"{_sign_in_help()}\n{exc}") from exc
             raise AIError(f"Claude cannot be reached: {exc}") from exc
-        except TypeError as exc:  # the SDK's way of saying that there is no API key
-            raise AIError(f"Is ANTHROPIC_API_KEY set in .env? {exc}") from exc
+        except (anthropic.AnthropicError, TypeError) as exc:  # TypeError: the SDK found no sign-in at all
+            raise AIError(f"{_sign_in_help()}\n{exc}") from exc
         prompt_tokens = round(counted * COUNT_MARGIN) + TOKENS_PER_TOOL_DEFINITION * len(tools)
-        highest = highest_usage(prompt_tokens, max_written, tools)
-        if tools:
+        if tools:  # the limit counts for the whole answer, also when it is continued
             request["tools"] = [{**tool.definition, "max_uses": tool.max_uses} for tool in tools]
 
+        content = []
+        for _ in range(MAX_CONTINUATIONS + 1):
+            left = tuple(_after_use(tool, content) for tool in tools)
+            message = self._send(step, model, request, max_written, highest_usage(prompt_tokens, max_written, left))
+            content += message.content
+            if message.stop_reason != "pause_turn":
+                return _answer(message.stop_reason, content, schema)
+            # Claude goes on where it stopped when it gets its own unfinished answer back.
+            request["messages"] = [request["messages"][0], {"role": "assistant", "content": list(content)}]
+            used = _usage(message.usage)
+            prompt_tokens = used.read + used.written + max((tool.max_tokens_per_use for tool in tools), default=0)
+        raise AnswerError("Claude paused its answer too often.")
+
+    def _send(self, step: str, model: str, request: dict, max_written: int, highest: Usage):
+        """Sends one request, tries again if Claude is busy and records what it cost."""
         for delay in (*RETRY_DELAYS, None):
             number = self._meter.reserve(step, model, highest)
             try:
@@ -82,7 +131,17 @@ class Claude:
                 if message.stop_reason is None:  # cut off, so the usage is not final
                     raise AIError("Claude's answer broke off.")
                 self._meter.settle(number, _usage(message.usage))
-                return _text(message)
+                return message
+
+
+def _sign_in_help() -> str:
+    """The SDK finds a sign-in on its own, but a set key always wins, even an invalid one."""
+    if "ANTHROPIC_API_KEY" in os.environ:
+        return (
+            "Claude does not accept the ANTHROPIC_API_KEY that is set, maybe in .env. "
+            "Remove that line to use the sign-in from `ant auth login` instead."
+        )
+    return "No valid sign-in for Claude. On your own computer, `ant auth login` creates one."
 
 
 def highest_usage(prompt_tokens: int, max_written: int, tools: tuple[ServerTool, ...]) -> Usage:
@@ -101,10 +160,34 @@ def _usage(usage) -> Usage:
     return Usage(usage.input_tokens + reused + round(stored * 1.25), usage.output_tokens, searches)
 
 
-def _text(message) -> str:
-    if message.stop_reason != "end_turn":
-        raise AIError(f"Claude's answer is incomplete (reason: {message.stop_reason}).")
-    text = "".join(block.text for block in message.content if block.type == "text").strip()
+def _after_use(tool: ServerTool, content: list) -> ServerTool:
+    """The tool with the uses that are left."""
+    used = sum(block.type == "server_tool_use" and block.name == tool.definition["name"] for block in content)
+    return replace(tool, max_uses=max(0, tool.max_uses - used))
+
+
+def _answer(stop_reason: str, content: list, schema: dict | None) -> Answer:
+    if stop_reason != "end_turn":
+        raise AnswerError(f"Claude's answer is incomplete (reason: {stop_reason}).")
+    texts = [block.text for block in content if block.type == "text"]
+    # Before using a tool, Claude may write a few words. The answer in JSON is the last text.
+    text = (texts[-1] if schema and texts else "".join(texts)).strip()
     if not text:
-        raise AIError("Claude's answer is empty.")
-    return text
+        raise AnswerError("Claude's answer is empty.")
+    data = {}
+    if schema:
+        try:
+            data = json.loads(text)
+        except ValueError as exc:
+            raise AnswerError("Claude's answer is not valid JSON.") from exc
+
+    # A failed search or fetch is part of a normal answer and has an error code instead of a result.
+    searches = [block.content for block in content if block.type == "web_search_tool_result"]
+    fetches = [block.content for block in content if block.type == "web_fetch_tool_result"]
+    return Answer(
+        text=text,
+        data=data,
+        found=tuple(page.url for pages in searches if isinstance(pages, list) for page in pages),
+        fetched=tuple(page.url for page in fetches if page.type == "web_fetch_result"),
+        fetch_errors=tuple(page.error_code for page in fetches if page.type != "web_fetch_result"),
+    )

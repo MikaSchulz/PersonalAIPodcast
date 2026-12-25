@@ -32,6 +32,7 @@ class StepAssumption:
 ASSUMPTIONS = {
     "find": StepAssumption(read=40_000, written=2_000, searches=5, grows_with_length=False),
     "read": StepAssumption(read=8_000, written=1_500, calls=15, grows_with_length=False),
+    "compare": StepAssumption(read=6_000, written=1_500, grows_with_length=False),
     "write": StepAssumption(read=15_000, written=10_000),
     "check_quality": StepAssumption(read=10_000, written=3_000),
     "revise": StepAssumption(read=18_000, written=3_000),
