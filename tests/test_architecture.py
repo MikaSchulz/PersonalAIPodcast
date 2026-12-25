@@ -70,6 +70,13 @@ def test_every_module_is_in_the_model():
     assert set(MODULES) == set(re.findall(r'url "\$\{CODE\}/podcast/(\w+)\.py"', MODEL))
 
 
+def test_every_part_of_the_program_is_in_a_diagram():
+    views = MODEL.split("    views {")[1]
+    included = " ".join(re.findall(r"^\s+include (.+)$", views, re.MULTILINE)).split()
+    parts = re.findall(r"(\w+) = component ", MODEL)
+    assert {f"podcast.program.{part}" for part in parts} <= set(included)
+
+
 def test_connections_match_the_imports():
     module = {name: file for name, _, file in COMPONENTS}
     arrow = r"^ {8}podcast\.program\.(\w+) -> podcast\.program\.(\w+)"

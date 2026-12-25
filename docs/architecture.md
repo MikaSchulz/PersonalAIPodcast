@@ -14,7 +14,7 @@ In the folder of the repo, with [Docker](https://docs.docker.com/desktop/):
 docker run -it --rm -p 127.0.0.1:8080:8080 -v "$PWD/docs:/usr/local/structurizr" structurizr/structurizr:2026.10.26 local
 ```
 
-Or with Java 21 and [structurizr.war](https://download.structurizr.com/structurizr.war), saved outside the repo:
+Or with Java 21 and [structurizr.war](https://download.structurizr.com/structurizr.war), saved outside the repo. This is always the newest version, while the Docker one is pinned:
 
 ```
 java -jar ~/Downloads/structurizr.war local docs
@@ -27,6 +27,13 @@ Then open <http://localhost:8080>. It takes about 20 seconds to start and stops 
 - **Double-click a box** to go one level deeper, to its code or to the decision behind it. If there are several targets, a list appears.
 - **Alt and double-click** goes straight to the main link of the box, even if there is a deeper level.
 - **Decisions** on the start page shows all decisions with status and date. Links between them work there too.
+
+Where it does not work:
+
+- On GitHub. It shows the model only as text, so the diagrams need the steps above.
+- On arrows, on the frames of groups, and on the frames "Folder private/" and "Outside".
+- Inside the other frames in 6 and 7. Double-click their name at the bottom left.
+- On links to files that are not on `main` yet, such as decisions waiting for approval.
 
 | Diagram | Shows |
 | --- | --- |
@@ -70,7 +77,7 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Order | `order.json` | [order](../podcast/order.py) | none |
 | Plan | `draft.json`, once approved `plan.json` | [planning](../podcast/planning.py) | [plan](../podcast/prompts/plan.md) |
 | Approval | | [episode](../podcast/episode.py) | none |
-| Own knowledge, before the search and only if the plan asks for it | `known.json` | [material](../podcast/material.py) | [knowledge](../podcast/prompts/knowledge.md) |
+| Own knowledge, before the search. Empty for plans that rely on current sources | `known.json` | [material](../podcast/material.py) | [knowledge](../podcast/prompts/knowledge.md) |
 | Search | `hits.json` | [research](../podcast/research.py) | [search](../podcast/prompts/search.md) |
 | Choose | `links.json` | [research](../podcast/research.py) | [choose](../podcast/prompts/choose.md) |
 | Read | `reading.json`, then `notes.json` | [research](../podcast/research.py) | [read](../podcast/prompts/read.md) |

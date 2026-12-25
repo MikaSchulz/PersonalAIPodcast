@@ -184,7 +184,8 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         # Relationships that leave the program
         podcast.program.ai -> claude "steps of an episode"
-        podcast.program.web -> sites "feeds, rules for bots"
+        podcast.program.web -> sites "feeds, opt-outs"
+        claude -> sites "searches, reads articles"
         podcast.program.store -> podcast.files "every step"
         podcast.program.episode -> podcast.program.script "" "" "Planned"
         podcast.program.script -> podcast.program.finalEdit "script" "" "Planned"
@@ -249,7 +250,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             autoLayout tb 200 150
         }
 
-        deployment podcast "Planned, on Google Cloud" "PlannedCloud" "Proposed in decision 22, nothing of it exists yet" {
+        deployment podcast "Planned, on Google Cloud" "PlannedCloud" "Proposed in decision 22. Except for the systems outside, nothing of it exists yet" {
             title "7 On Google Cloud, planned"
             include *
             autoLayout tb 200 150
@@ -263,7 +264,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.feeds
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.feeds podcast.program.prompting
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             autoLayout tb 200 100

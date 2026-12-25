@@ -21,11 +21,11 @@ The architecture should be shown in C4 diagrams in which you can jump from eleme
 
 Decisions start with `status` and `date` in a header block, so that Structurizr can read them. This changes only the form of the older decisions, not their content.
 
-The version of Structurizr is pinned.
+The Docker version of Structurizr is pinned. The Java file is always the newest one.
 
 ## Consequences
 
-- The tests compare the model with the code: a missing module, a wrong connection or a dead link fails. Every pull request also checks that Structurizr can read the file.
+- The tests compare the model with the code: a missing module, a wrong connection or a dead link inside the repo fails. Links to other sites are not checked, because the tests need no network. Every pull request also checks that Structurizr can read the file.
 - Without Docker or Java there are no diagrams. If that becomes a nuisance, Structurizr can export a web page that runs without it.
 - The file is plain text and can be exported to Mermaid and other formats, so leaving is easy.
 - We decide again if the local version is no longer free or no longer maintained.
