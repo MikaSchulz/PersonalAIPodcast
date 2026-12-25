@@ -1,0 +1,24 @@
+# Updates arrive as pull requests, one a month for each block below. Known security problems do not wait
+# for that: they need "Dependabot security updates" to be switched on in the settings of the repo.
+version: 2
+updates:
+  - package-ecosystem: uv  # requirements*.in and the exact versions in requirements*.txt
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      packages:
+        patterns: ["*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]

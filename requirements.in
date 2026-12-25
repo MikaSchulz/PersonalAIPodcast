@@ -1,0 +1,8 @@
+# Direct packages of the program. The exact versions are in requirements.txt, made from this file:
+# uv pip compile requirements.in --universal --python-version 3.12 --generate-hashes --output-file requirements.txt
+google-cloud-texttospeech>=2.16.0
+requests>=2.31.0
+feedparser>=6.0.10
+PyYAML>=6.0
+anthropic>=2.25,<3
+protego>=0.4

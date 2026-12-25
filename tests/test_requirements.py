@@ -1,0 +1,45 @@
+"""Everything that is installed has one exact version, so an update never arrives unnoticed."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parent.parent
+FILES = ("requirements", "requirements-dev")
+
+
+def names(file_name: str) -> set[str]:
+    """The packages a list asks for, without versions."""
+    lines = (ROOT / file_name).read_text(encoding="utf-8").splitlines()
+    found = (re.match(r"[A-Za-z0-9][\w.-]*", line) for line in lines)
+    return {match.group().lower().replace("_", "-") for match in found if match}
+
+
+def locked(file_name: str) -> dict[str, str]:
+    """Every package in a finished list with its version. Fails if one has no exact version or no checksum."""
+    text = (ROOT / file_name).read_text(encoding="utf-8")
+    versions = {}
+    for entry in re.split(r"\n(?=[A-Za-z0-9])", re.sub(r"^\s*#.*\n", "", text, flags=re.M)):
+        match = re.match(r"([\w.-]+)==([\w.]+)", entry)
+        assert match and "--hash=sha256:" in entry, f"not pinned: {entry.splitlines()[0]}"
+        versions[match.group(1)] = match.group(2)
+    return versions
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_every_package_has_an_exact_version(name):
+    assert names(f"{name}.in") <= set(locked(f"{name}.txt"))
+
+
+def test_program_and_checks_agree_on_shared_packages():
+    program, checks = (locked(f"{name}.txt") for name in FILES)
+    assert {name: checks[name] for name in checks if name in program} == {
+        name: program[name] for name in checks if name in program
+    }
+
+
+def test_actions_are_pinned_to_a_commit():
+    for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):
+        for used in re.findall(r"uses: (.+)", workflow.read_text(encoding="utf-8")):
+            assert re.fullmatch(r"[\w/-]+@[0-9a-f]{40} # v[\d.]+", used), f"{workflow.name}: {used}"
