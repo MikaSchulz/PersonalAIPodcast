@@ -88,14 +88,15 @@ def test_mac_and_cloud_run_the_same_parts():
     assert mac == cloud
 
 
-def test_what_is_planned_or_old_says_so():
+def test_what_is_planned_old_or_outside_says_so():
     """The marking must not rely on colour."""
     kinds = "person|softwareSystem|container|component|deploymentNode"
     elements = re.findall(rf"^\s+(?:\w+ = )?(?:{kinds}) .+$", MODEL.split("    views {")[0], re.MULTILINE)
     for element in elements:
-        *texts, last = re.findall(r'"([^"]*)"', element)
-        tags = set(last.split(",")) & {"Planned", "Old"}
-        words = set(re.findall(r"\b(Planned|Old)\b", " ".join(texts if tags else [*texts, last])))
+        _, *texts = re.findall(r'"([^"]*)"', element)
+        marks = {"Planned", "Old", "Outside"}
+        tags = marks & set(texts[-1].split(",") if texts else ())
+        words = set(re.findall(r"\b(Planned|Old|Outside)\b", " ".join(texts[:-1] if tags else texts)))
         assert tags == words, element
 
 

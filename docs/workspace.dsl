@@ -13,13 +13,13 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             url "${CODE}/docs/plan.md"
         }
 
-        claude = softwareSystem "Claude API" "Plans, searches, reads and checks" "Outside" {
+        claude = softwareSystem "Claude API" "Plans, searches, reads and checks. Outside" "Outside" {
             url "{workspace}/decisions#3"
         }
-        sites = softwareSystem "Websites and feeds" "News and background" "Outside" {
+        sites = softwareSystem "Websites and feeds" "News and background. Outside" "Outside" {
             url "${CODE}/docs/sources.md"
         }
-        voice = softwareSystem "Google voice" "Turns the script into audio. Planned for M2" "Outside,Planned" {
+        voice = softwareSystem "Google voice" "Turns the script into audio. Outside. Planned for M2" "Outside,Planned" {
             url "{workspace}/decisions#4"
         }
 
