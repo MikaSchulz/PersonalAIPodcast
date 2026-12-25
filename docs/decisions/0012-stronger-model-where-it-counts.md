@@ -1,6 +1,6 @@
 # 0012: Use the stronger model only where it counts
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
@@ -19,7 +19,7 @@ The first detailed estimate came to about $0.56 per 15-minute episode, more than
 
 The second option: Sonnet finds pages, writes and checks. Haiku only reads the pages. The project owner prefers good sources to the $0.10 saved by using Haiku to find them.
 
-The proposed limit is $1.00 per episode. It is an emergency stop, not the expected price, and is lowered once we have measured values.
+The limit is $1.00 per episode. It is an emergency stop, not the expected price, and is lowered once we have measured values.
 
 In M1, Haiku also checks the test scripts with planted errors. The human then decides, with the results at hand, whether it takes over the checks.
 

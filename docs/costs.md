@@ -49,7 +49,7 @@ The first one is part of the plan for M1. The others are measured against that p
 
 Savings cannot simply be added up, because some affect the same step.
 
-## Proposed for M1
+## Plan for M1
 
 Sonnet finds the pages, because everything else builds on good sources. Haiku only reads them. Only weak passages are revised. That gives **about $0.51 per episode**, or about $15 for a daily episode over 30 days. See [decision 0012](decisions/0012-stronger-model-where-it-counts.md).
 

@@ -84,7 +84,7 @@ At each of the three approvals, work continues only after the human says yes.
 6. **Approval 2, result:** The human reads, hears or uses the result and ticks off the criteria.
 7. **Approval 3, merge:** The human clears the merge.
 
-For small tasks with no open questions, approvals 2 and 3 can be combined. Each milestone ends with a short retrospective, and what we learn goes into `CLAUDE.md` and this plan.
+For small tasks with no open questions, and for all M1 tasks except the final acceptance, approvals 2 and 3 are combined. Each milestone ends with a short retrospective, and what we learn goes into `CLAUDE.md` and this plan.
 
 A task is **ready** when its goal and verifiable acceptance criteria are set and nothing blocks it.
 

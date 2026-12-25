@@ -1,6 +1,6 @@
 # 0013: Produce episodes on the owner's computer until the app exists
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-25
 
 ## Context
