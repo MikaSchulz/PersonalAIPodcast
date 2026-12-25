@@ -657,3 +657,12 @@ def test_a_check_saved_by_an_earlier_version_is_not_continued(start, tmp_path, m
     (folder / "edited.json").write_text(json.dumps(saved))
     assert run_command(monkeypatch, "continue", folder.name) == 2
     assert "delete written.json" in capsys.readouterr().out
+
+
+def test_habits_of_speech_start_no_repair_of_their_own(start, claude, monkeypatch):
+    monkeypatch.setattr("podcast.script.habits", lambda script: ["2 of 9 lines start by agreeing: 2.1, 2.2"])
+    assert start(answer="y") == 0
+    assert "revise" not in claude.steps()
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert "start by agreeing: 2.1, 2.2" in claude.prompts("revise")[0]

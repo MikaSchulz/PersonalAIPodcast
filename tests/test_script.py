@@ -223,3 +223,23 @@ def test_a_script_from_before_short_news_is_not_blamed_for_lacking_them():
 
 def test_the_editor_sees_which_sections_are_short_news():
     assert 'form="briefs"' in script.listing(write(overview("briefs", "story"), given=filled(kind="overview")))
+
+
+def test_a_program_counts_habits_of_speech_but_one_of_each_is_fine():
+    texts = [
+        "Genau. So war es.",
+        "Stimmt, das auch.",
+        "Also war alles ruhig.",
+        "Also nichts Neues.",
+        "Stell dir das mal vor.",
+    ]
+    lines = [
+        {"speaker": "ab"[n % 2], "text": text} for n, text in enumerate(texts + ["Der Bericht kam am Montag."] * 15)
+    ]
+    tics = scripted()
+    tics["sections"][1] = section(key_points=(1, 2)) | {"lines": lines}
+    found = script.habits(write(tics))
+    assert len(found) == 2
+    assert "start by agreeing" in found[0] and found[0].endswith(": 2.1, 2.2")
+    assert "start with Also" in found[1] and found[1].endswith(": 2.3, 2.4")
+    assert script.habits(write(scripted())) == []

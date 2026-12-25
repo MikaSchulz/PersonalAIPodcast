@@ -7,6 +7,7 @@ writer repairs once what it marked.
 Rules: docs/quality.md, docs/decisions/0011, 0016 and 0030.
 """
 
+import re
 from collections.abc import Callable
 from datetime import date
 
@@ -101,6 +102,37 @@ def findings(script: dict) -> list[str]:
     return found
 
 
+# Habits of generated dialogue that a program can count. One of them is fine, a row of them is a tic.
+# The writer is not told them beforehand: a list of bans tends to bring in what it bans.
+HABITS = {
+    "start by agreeing, such as Genau or Stimmt. Delete the agreement where the line works without it": (
+        re.compile(r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!]", re.IGNORECASE),
+        1 / 15,
+    ),
+    "start with Also and sum up what was just said. Delete what only repeats": (re.compile(r"^also\b", re.I), 1 / 25),
+    "ask the listener to imagine something (Stell dir vor). Keep at most one": (
+        re.compile(r"\bstell(e|t)?\s+(dir|euch)\b.{0,40}\bvor\b", re.IGNORECASE),
+        1 / 100,
+    ),
+}
+
+
+def habits(script: dict) -> list[str]:
+    """Turns of phrase that come too often, each with its lines. For the writer, when a repair is made anyway."""
+    lines = [
+        (f"{number}.{place}", line["text"])
+        for number, section in enumerate(script["sections"], 1)
+        for place, line in enumerate(section["lines"], 1)
+        if line["text"]
+    ]
+    found = []
+    for what, (pattern, share) in HABITS.items():
+        places = [name for name, text in lines if pattern.search(text)]
+        if len(places) > max(1, share * len(lines)):
+            found.append(f"{len(places)} of {len(lines)} lines {what}: {', '.join(places)}")
+    return found
+
+
 def repair(
     order: dict, dossier: dict, storyboard: str, script: dict, marked: list[str], claude: AI, model: str, today: date
 ) -> tuple[dict, list[int]]:
@@ -116,6 +148,7 @@ def repair(
         "For a marked statement: say it as the claim has it, weaken it, name who says it, or leave it out and "
         "tell something else from the claims instead. Keep what is lively and was not marked: scenes, examples "
         "and exchanges stay. Keep the length of a section unless the length is marked. "
+        "Where a program counted a habit of speech: delete or simplify, and put no other flourish in its place. "
         "Return only the sections you change, complete and with their number, and do not add or remove "
         "sections. Return a key point only if it is marked, with its number, otherwise leave `key_points` empty."
     )

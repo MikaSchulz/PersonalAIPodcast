@@ -62,6 +62,22 @@ The first script of these steps was livelier, and the owner's verdict was that i
 
 Rejected: a fixed rule such as "never explain a term". What needs explaining depends on the listener, so the storyboard decides it per episode.
 
+## Added: ask for no effect
+
+The owner's question after the same run: a model that is asked to be charismatic sounds bad, as with song lyrics, so how do we avoid that here? Counted in that script: about one line in eight began by agreeing, a host summed up what was just said five times, and several sections ended on a line that only sounded good.
+
+- The instructions name no effect any more (gripping, vivid, losing track of time). They say what the hosts do: say the concrete thing, say what is at stake, take a position, leave open what is open, speak plainly.
+- The storyboard decides how each host reads the material and where they differ, from the claims. Without that, a dialogue is one text split over two voices.
+- A program counts habits of speech: lines that begin by agreeing, lines that begin with "Also", requests to imagine something. If they come too often and a repair is made anyway, the writer gets the lines and deletes or simplifies. Alone they start no repair, so this adds no call. The writer is not given the list beforehand, because a list of bans tends to bring in what it bans.
+- The final edit can name hosts without views and section endings that only sound good in its advice.
+
+Not built, each needs a decision and a real run:
+
+- **An example from a real conversation.** Our example dialogue was written by a model and teaches its tone. Better: describe how a podcast the owner likes works (length of lines, how people disagree, how sections end), without copying text from it.
+- **Two openings to choose from**, written in the same call and chosen by the final edit: about 1 cent per episode by calculation.
+- **A stronger model for writing only**: Opus 5.6 at $4 and $20 per million tokens doubles the writing step from about $0.19 to about $0.39, which puts 15 minutes at about $1.16, above the limit. For the storyboard only it adds about $0.10.
+- **Lines the owner marks as bad** become our own collection of examples over time.
+
 ## Consequences
 
 - Calculated cost for 15 minutes, from the measured token counts of the first complete run where a step stayed the same: storyboard $0.08, write $0.18, check $0.14, repair $0.16, check of the repair $0.09, together about $0.65 instead of $0.84. With the research as estimated without an extra round ($0.25), an episode costs about $0.89, and about $1.01 with one. The run that was measured cost $1.28 with two. These are estimates until a run is measured ([costs](../costs.md)).

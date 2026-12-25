@@ -20,6 +20,7 @@ SCHEMA = object_of(
     listener=TEXT,
     explain=list_of(TEXT),
     angle=TEXT,
+    views=TEXT,
     key_points=list_of(object_of(text=TEXT, claims=list_of(TEXT))),
     sections=list_of(
         object_of(
@@ -83,6 +84,7 @@ def draw(order: dict, dossier: dict, claude: AI, model: str, today: date, target
         "listener": answer["listener"],
         "explain": answer["explain"],
         "angle": answer["angle"],
+        "views": answer["views"],
         "key_points": points,
         "sections": sections,
         "left_out": answer["left_out"],
@@ -109,7 +111,8 @@ def listing(board: dict, stretch: float = 1.0) -> str:
     return (
         f"<storyboard>\n<listener>{board.get('listener', '')}</listener>\n"
         f"<explain_only>\n{bullets(board.get('explain', []))}\n</explain_only>\n"
-        f"<angle>{board['angle']}</angle>\n<key_points>\n{points}\n</key_points>\n{sections}\n"
+        f"<angle>{board['angle']}</angle>\n<views>{board.get('views', '')}</views>\n"
+        f"<key_points>\n{points}\n</key_points>\n{sections}\n"
         f"<left_out>\n{bullets(board['left_out'])}\n</left_out>\n</storyboard>"
     )
 
