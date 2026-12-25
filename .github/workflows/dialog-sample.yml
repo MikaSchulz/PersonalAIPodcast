@@ -1,0 +1,32 @@
+# One-off: creates the dialogue audio sample on a temporary branch. Never merged.
+name: Dialogue sample
+
+on:
+  push:
+    branches: [claude/dialog-sample]
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-cloud-texttospeech
+      - name: Create sample
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/service-account.json
+        run: |
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          python3 make_sample.py dialog.txt sample.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dialogue-sample
+          path: sample.wav
+          retention-days: 7

@@ -1,0 +1,19 @@
+A: Stell dir vor, du hörst seit drei Monaten einen Podcast über Batterien. Und jede Folge fängt wieder bei null an.
+B: Oh nein. Also jedes Mal wieder: Was ist eigentlich ein Akku?
+A: Genau. Weil die KI, die das Skript schreibt, sich von allein nichts merkt.
+B: Moment, die weiß doch unglaublich viel. Die wurde doch mit dem halben Internet trainiert!
+A: Stimmt, aber nur bis zu einem Stichtag. Was danach passiert ist, kennt sie nicht. Und was du schon gehört hast, erst recht nicht.
+B: Okay, das leuchtet ein. Und was macht man dagegen?
+A: Man gibt ihr ein Notizbuch. Jede Recherche landet darin, in kurzen Notizen, mit Datum und Quelle.
+B: Und vor der nächsten Folge liest sie das ganze Notizbuch durch?
+A: Am Anfang, ja. Solange es dünn ist, ist das sogar die beste Lösung.
+B: Und wenn es irgendwann tausend Seiten hat?
+A: Dann schlägt sie gezielt nach. Sie sucht nur die Notizen heraus, die zum Thema passen. Und zwar nach Bedeutung, nicht nach dem genauen Wort.
+B: Ah, also wenn ich nach Akkus frage, findet sie auch den Eintrag über Energiespeicher?
+A: Ganz genau. Das Ganze hat einen etwas sperrigen Namen: Retrieval Augmented Generation. Kurz: RAG.
+B: Klingt komplizierter, als es ist. Erst nachschlagen, dann schreiben.
+A: Besser hätte ich es nicht sagen können.
+B: Eine Sache noch. Wird die KI dadurch schlauer?
+A: Nein. Das Denken bleibt gleich gut. Sie hat nur die besseren Unterlagen auf dem Tisch.
+B: Wie bei einer Prüfung, in der man die eigenen Notizen benutzen darf.
+A: Und genau deshalb lohnt es sich, von Anfang an ordentlich mitzuschreiben.
