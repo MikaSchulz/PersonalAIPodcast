@@ -28,6 +28,8 @@ The repo also serves as a template for how a human and an AI take a project from
 
 **Format:** users choose between a dialogue with two hosts, the default, and a monologue. The dialogue is tried first with two of the current voices taking turns. If that sounds too stiff, the alternative is Gemini TTS, which voices both hosts in one go. Which voices the dialogue uses is decided in M2, based on a listening sample.
 
+**What makes a good episode:** it grips, its key points stick, and examples come from everyday life. The AI checks every script against fixed criteria, the human has the final say, see [quality criteria](quality.md).
+
 **Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
 
 **What is kept and for how long:** fast-moving news expires after about two weeks, developments after at most six months, and basics are not stored. The listening history prevents repetition but never blocks a requested episode, see [decision 0010](decisions/0010-knowledge-expires.md).
@@ -41,8 +43,8 @@ The order settles the biggest uncertainty first: whether the content is actually
 | Milestone | Result | Accepted when |
 | --- | --- | --- |
 | **M0 Foundation** | Plan, decisions, templates and automated checks | one task has gone through every step of the way of working |
-| **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics convince, and ten spot-checked claims per script are backed by sources |
-| **M2 Voice** | Finished audio episodes, as a dialogue or a monologue | a full episode has been listened to and sounds right |
+| **M1 Episode as text** | Topic, knowledge level and feeds in, fact-checked script with sources out | three scripts on self-chosen topics are good by the [quality criteria](quality.md), and ten spot-checked claims per script are backed by sources |
+| **M2 Voice** | Finished audio episodes, as a dialogue or a monologue | a full episode has been listened to, sounds right and is good by the quality criteria |
 | **M3 Series** | Episodes that build on earlier ones | three episodes of a series repeat nothing needlessly and each adds something new |
 | **M4 App** | Describe a wish, confirm the order, play episodes, manage series and feeds, switch voice and model | an episode has been created and listened to entirely on a phone, including with the screen locked |
 | **M5 Schedule** | New episodes appear in the rhythm the user wants, for example daily or three short ones a day | two different rhythms run on their own for seven days and stay within the limits |
@@ -65,6 +67,7 @@ Not planned, no tasks yet. Each idea is looked at again when the milestone it fi
 | --- | --- |
 | Goal, scope, milestones, risks | this plan |
 | Tasks and their status | [Milestones](https://github.com/MikaSchulz/PersonalAIPodcast/milestones) and [issues](https://github.com/MikaSchulz/PersonalAIPodcast/issues) on GitHub |
+| What makes a good episode | [quality criteria](quality.md) |
 | Key decisions and their reasons | [docs/decisions](decisions/README.md) |
 | Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
 
@@ -92,6 +95,7 @@ It is **done** when all criteria are met, the checks are green, the documentatio
 | --- | --- |
 | Invented or overstated claims | Script based only on the research dossier, separate fact check, sources with every episode |
 | Personal details end up in the public repo | Profile, knowledge level and episodes are never committed and never appear in issues |
+| Scripts pass the AI check but bore the listener | The human judges the first episodes, and the criteria are adjusted to that verdict |
 | Costs run away | Limit per episode, credit without auto-reload, visible usage |
 | A provider changes prices or disappears | Voice, AI and delivery behind stable interfaces |
 | Stored third-party content infringes copyright | Guardrails in decision 0009; legal check before sharing with others |

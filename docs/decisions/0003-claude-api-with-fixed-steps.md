@@ -16,10 +16,10 @@ For an episode, the AI has to search the web, read full articles, write a script
 
 ## Decision
 
-Claude API with fixed steps: research, write, check. Ordinary code fetches feeds, removes duplicates and assembles the audio. A sandbox is needed when the AI runs programs itself, which does not happen here. We start with Haiku 5.5 for reading and Sonnet 5.6 for writing and checking.
+Claude API with fixed steps: research, write, check quality, check facts. Ordinary code fetches feeds, removes duplicates and assembles the audio. A sandbox is needed when the AI runs programs itself, which does not happen here. We start with Haiku 5.5 for reading and Sonnet 5.6 for writing and checking.
 
 ## Consequences
 
-Estimated AI cost is $0.40 per 15-minute episode, and it could be twice that. M1 measures it. Each step can be tested on its own.
+Estimated AI cost is $0.40 per 15-minute episode, and it could be twice that. The quality check with one revision comes on top, probably less than $0.10. M1 measures both. Each step can be tested on its own.
 
 We decide again if research with fixed steps stays too shallow, or if the AI should run its own analyses.
