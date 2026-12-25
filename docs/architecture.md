@@ -2,7 +2,7 @@
 
 How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 25 December 2026.
 
-Today, a program on the owner's Mac takes an order and researches it up to a finished dossier. Script, voice, app and Google Cloud are planned.
+Today, a program on the owner's Mac takes an order and researches it up to a finished dossier. Script, voice, app and Google Cloud are planned. For the voice, the code is there but not connected.
 
 The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
 
@@ -54,9 +54,8 @@ Where it does not work:
 | 3 The steps, 4 The safeguards | the inside of the program |
 | 5 How an episode is made | the order of the steps |
 | 6 On the Mac, 7 On Google Cloud | where the same parts run |
-| 8 The previous daily podcast | switched off, code still in the repo |
 
-Blue exists. A dashed border means planned. Grey is old or run by someone else, and the text in the box says which. The diagrams follow the light or dark mode of the computer.
+Blue exists. A dashed border means planned. Grey is run by someone else. The diagrams follow the light or dark mode of the computer.
 
 ## Mac and cloud
 
@@ -109,14 +108,17 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | [0023](decisions/0023-one-program-with-saved-steps.md) One program that runs saved steps in order | Built, but never written down |
 | [0024](decisions/0024-structurizr-for-the-architecture.md) Structurizr as the one source for the architecture | New question: which tool |
 | [0025](decisions/0025-diagrams-on-github-pages.md) Show the diagrams on GitHub Pages | New question: how to see them without Structurizr |
+| [0026](decisions/0026-remove-the-daily-podcast-now.md) Remove the old daily podcast now | It was planned for M2, but nothing needs it any more |
 
 **Accepted, but partly outdated.** Accepted decisions are not rewritten, so this is what applies today:
 
 | Decision | What applies today |
 | --- | --- |
 | [0003](decisions/0003-claude-api-with-fixed-steps.md) Claude API with fixed steps | The choice stands. Order of steps: [0016](decisions/0016-work-like-an-editorial-team.md). Its $0.40 per episode was too low, see [costs](costs.md) |
+| [0006](decisions/0006-episodes-in-a-private-bucket.md) Private bucket and own app | The choice stands. The Google Drive upload it wanted to keep until then is gone, see [0026](decisions/0026-remove-the-daily-podcast-now.md) |
 | [0008](decisions/0008-structured-knowledge-rag-later.md) Structured knowledge | The choice stands, but two details are not built: claims do not note the episode they were used in, and their numbers are only unique within one episode. Needed for series in M3 |
 | [0009](decisions/0009-guardrails-for-stored-data.md) Guardrails | All rules stand. Frankfurt was an example for storage in the EU, 0022 chooses Belgium |
+| [0014](decisions/0014-sign-in-without-a-stored-key.md) Sign-in without a key | The choice stands. The program no longer reads a `.env` file, so only a key set in the terminal wins over the sign-in |
 | [0015](decisions/0015-firestore-as-database.md) Firestore | The choice stands. It lists orders among the data for Firestore, 0022 keeps them as files until M3. The profile is not mentioned there, 0022 adds it, apart from general knowledge |
 | [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) Steps and models | The choices stand. Their cost figures were estimates, the current ones are in [costs](costs.md) |
 
@@ -126,5 +128,4 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 | --- | --- |
 | Setting up Google Cloud with a script or with Terraform | with the approval of [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) |
 | Voices for the dialogue | M2 |
-| Removing the old daily podcast | M2, once the voice has moved |
 | How the listener signs in to the app | M4 |

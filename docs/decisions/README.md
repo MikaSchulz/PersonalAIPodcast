@@ -11,7 +11,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0003](0003-claude-api-with-fixed-steps.md) | Claude API with fixed steps instead of an agent in a sandbox | accepted, order of steps changed by 0016 |
 | [0004](0004-keep-current-google-voice.md) | Keep the current Google voice, replaceable | accepted |
 | [0005](0005-tasks-in-github-issues.md) | Tasks in GitHub issues and milestones | accepted |
-| [0006](0006-episodes-in-a-private-bucket.md) | Store episodes in a private bucket and play them in our own app | accepted |
+| [0006](0006-episodes-in-a-private-bucket.md) | Store episodes in a private bucket and play them in our own app | accepted, Google Drive until then dropped by 0026 |
 | [0007](0007-iphone-app-with-capacitor.md) | Package the web app as an iPhone app with Capacitor | accepted |
 | [0008](0008-structured-knowledge-rag-later.md) | Store research in a structured way, add RAG when it pays off | accepted |
 | [0009](0009-guardrails-for-stored-data.md) | Guardrails for stored content and personal data | accepted |
@@ -31,6 +31,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0023](0023-one-program-with-saved-steps.md) | One program that runs saved steps in order | accepted |
 | [0024](0024-structurizr-for-the-architecture.md) | Structurizr as the one source for the architecture | accepted |
 | [0025](0025-diagrams-on-github-pages.md) | Show the diagrams on GitHub Pages | accepted |
+| [0026](0026-remove-the-daily-podcast-now.md) | Remove the old daily podcast now, keep the voice | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

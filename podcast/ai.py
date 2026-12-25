@@ -1,6 +1,6 @@
 """Talks to Claude for episodes on request. No other step module does, so the provider can be replaced.
 
-Every call goes through the cost meter. The old daily podcast (script_writer.py) does not use this.
+Every call goes through the cost meter.
 """
 
 import json
@@ -156,8 +156,8 @@ def _sign_in_help() -> str:
     """The SDK finds a sign-in on its own, but a set key always wins, even an invalid one."""
     if "ANTHROPIC_API_KEY" in os.environ:
         return (
-            "Claude does not accept the ANTHROPIC_API_KEY that is set, maybe in .env. "
-            "Remove that line to use the sign-in from `ant auth login` instead."
+            "Claude does not accept the ANTHROPIC_API_KEY that is set. "
+            "Remove it to use the sign-in from `ant auth login` instead."
         )
     return "No valid sign-in for Claude. On your own computer, `ant auth login` creates one."
 

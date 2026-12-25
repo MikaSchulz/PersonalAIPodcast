@@ -121,12 +121,12 @@ def test_missing_profile_is_pointed_out(start, capsys):
     assert "No profile found at private/profile.yaml" in capsys.readouterr().out
 
 
-def test_options_of_the_daily_podcast_are_refused(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["main.py", "--minutes", "5", "episode", "order.yaml"])
+def test_without_a_command_nothing_starts(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["main.py"])
 
     with pytest.raises(SystemExit):
         main.main()
-    assert "only apply to the daily podcast" in capsys.readouterr().err
+    assert "episode,continue,costs" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("answer", ["", "n", None])
