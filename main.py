@@ -16,6 +16,9 @@ Three ways to run this:
    # `claude -p` writes the German script from that JSON to a file
    python3 main.py --script-file output/script.txt  # TTS + upload only
 
+Episodes on request (being built, see docs/plan.md):
+   python3 main.py episode private/order.yaml
+
 See README.md before wiring either mode up to cron / a workflow.
 """
 
@@ -30,7 +33,7 @@ from datetime import date
 import yaml
 from dotenv import load_dotenv
 
-from podcast import drive_uploader, news_fetcher, script_writer, tts
+from podcast import drive_uploader, episode, news_fetcher, script_writer, tts
 
 logging.basicConfig(
     level=logging.INFO,
@@ -64,7 +67,15 @@ def parse_args() -> argparse.Namespace:
         "--script-file",
         help="Skip fetching/writing and synthesize+upload this pre-written script file instead ('-' for stdin).",
     )
-    return parser.parse_args()
+    commands = parser.add_subparsers(dest="command", title="episodes on request")
+    episode_parser = commands.add_parser("episode", help="Start one episode from an order file")
+    episode_parser.add_argument("order", help="Path to the order, see examples/order.yaml")
+    episode_parser.add_argument("--yes", action="store_true", help="Start without asking")
+    args = parser.parse_args()
+    old_options = (args.minutes, args.num_topics, args.categories, args.fetch_topics_only, args.script_file)
+    if args.command == "episode" and any(option not in (None, False) for option in old_options):
+        parser.error("options before 'episode' only apply to the daily podcast. Set the length in the order file.")
+    return args
 
 
 def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
@@ -153,7 +164,10 @@ def run_full_auto(config: dict) -> int:
 def main() -> int:
     load_dotenv()
     args = parse_args()
-    config = apply_overrides(load_config(args.config), args)
+    config = load_config(args.config)
+    if args.command == "episode":
+        return episode.run(args.order, config, assume_yes=args.yes)
+    config = apply_overrides(config, args)
 
     if args.fetch_topics_only:
         return run_fetch_topics_only(config)

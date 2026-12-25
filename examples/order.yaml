@@ -1,0 +1,24 @@
+# Order for one episode. Copy it to private/order.yaml and change the copy.
+# Everything in private/ stays on your computer.
+# Start with: python3 main.py episode private/order.yaml
+
+# The only field you have to fill in.
+topic: "How heat pumps work and whether they pay off in old houses"
+
+# Everything below is optional. What you leave out comes from your profile, then from the defaults.
+format: dialogue            # dialogue or monologue
+length_minutes: 15
+prior_knowledge: "I know what a heat pump is, but not how it works."
+tone: "relaxed, but factual"
+language_style: "everyday language, technical terms explained"
+
+# Replaces the interests from your profile for this episode.
+# interests:
+#   - gardening
+
+# Replaces the feeds from your profile for this episode. Web search is always used as well.
+# feeds:
+#   - https://www.example.org/feed.xml
+
+# A short wish that fits no other field.
+note: "Please include an example with numbers."

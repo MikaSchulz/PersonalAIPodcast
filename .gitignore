@@ -10,3 +10,7 @@ venv/
 !.claude/agents/
 *.opml
 .topic_history.json
+# Profile, orders and episodes of the listener. The repo is public.
+/private/
+/order*.y*ml
+/profile*.y*ml

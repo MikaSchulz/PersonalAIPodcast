@@ -69,6 +69,24 @@ chars_per_minute: 1100
 anthropic:
   model: "claude-sonnet-5"
 
+# Episodes on request: python3 main.py episode private/order.yaml
+episode:
+  # These folders are ignored by Git, because the repo is public.
+  profile_path: "private/profile.yaml"
+  episodes_dir: "private/episodes"
+  min_minutes: 3
+  max_minutes: 30
+  # A run stops before it would cost more than this, in US dollars per episode.
+  limit_usd: 1.00
+  # Why which model does what: docs/decisions/0012-stronger-model-where-it-counts.md
+  models:
+    find: "claude-sonnet-5-6"
+    read: "claude-haiku-5-5"
+    write: "claude-sonnet-5-6"
+    check_quality: "claude-sonnet-5-6"
+    revise: "claude-sonnet-5-6"
+    check_facts: "claude-sonnet-5-6"
+
 tts:
   language_code: "de-DE"
   voice_name: "de-DE-Chirp3-HD-Achernar"

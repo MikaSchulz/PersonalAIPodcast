@@ -1,0 +1,18 @@
+# General details that apply to every episode, unless an order says otherwise.
+# Copy it to private/profile.yaml and change the copy. The details here are made up.
+# Everything is optional.
+
+about: "Works as a carpenter and listens while driving."
+
+interests:
+  - woodworking
+  - cooking
+
+prior_knowledge: "Solid general knowledge, no technical background."
+tone: "relaxed, but factual"
+language_style: "everyday language, technical terms explained"
+format: dialogue
+length_minutes: 15
+
+# feeds:
+#   - https://www.example.org/feed.xml

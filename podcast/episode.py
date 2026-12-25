@@ -1,0 +1,63 @@
+"""Starts an episode on request: read the order, show it with its estimated cost, ask, save."""
+
+import os
+
+from podcast import costs
+from podcast.episode_store import EpisodeStore
+from podcast.order import Order, OrderError, load_order
+
+
+def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
+    settings = config["episode"]
+    try:
+        order = load_order(order_path, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+        estimated = sum(costs.estimate(settings["models"], order.length_minutes).values())
+    except OrderError as exc:
+        print(f"The order cannot be used.\n{exc}")
+        return 2
+    except ValueError as exc:
+        print(exc)
+        return 2
+
+    limit = settings["limit_usd"]
+    print(summary(order, estimated, limit))
+    if not os.path.exists(settings["profile_path"]):
+        print(f"\nNo profile found at {settings['profile_path']}, so the episode is not tailored to one.")
+    if estimated > limit:
+        print("\nThe estimate is above the limit. Choose a shorter length.")
+        return 2
+    if not assume_yes and not _confirmed():
+        print("Nothing was started.")
+        return 1
+
+    store = EpisodeStore(settings["episodes_dir"])
+    episode_id = store.create(order.topic)
+    store.save(episode_id, "order", order.to_dict())
+    print(f"\nOrder saved: {store.path(episode_id)}")
+    print("Research and writing are not built yet, so nothing was spent.")
+    return 0
+
+
+def summary(order: Order, estimated: float, limit: float) -> str:
+    rows = [
+        ("Topic", order.topic),
+        ("Type", order.type),
+        ("Format", order.format),
+        ("Length", f"{order.length_minutes:g} minutes"),
+        ("Tone", order.tone),
+        ("Language style", order.language_style),
+        ("About you", order.about or "not given"),
+        ("Prior knowledge", order.prior_knowledge or "not given"),
+        ("Interests", ", ".join(order.interests) or "not given"),
+        ("Own feeds", str(len(order.feeds)) if order.feeds else "none"),
+        ("Note", order.note or "none"),
+        ("Estimated cost", f"about ${estimated:.2f}, could be twice that. Stops at ${limit:.2f}"),
+    ]
+    return "\n".join(f"{name + ':':<17}{value}" for name, value in rows)
+
+
+def _confirmed() -> bool:
+    try:
+        return input("\nStart this episode? [y/N] ").strip().lower() in ("y", "yes", "j", "ja")
+    except EOFError:
+        return False
