@@ -13,15 +13,15 @@ def test_estimate_matches_the_documented_calculation():
     result = costs.estimate(MODELS, 15)
 
     assert {step: round(cost, 3) for step, cost in result.items()} == {
-        "plan": 0.016,
+        "plan": 0.021,
         "search": 0.057,
         "choose": 0.042,
         "read": 0.034,
-        "compare": 0.001,
-        "write": 0.130,
-        "check_quality": 0.050,
+        "check": 0.064,
+        "write": 0.134,
+        "final_edit": 0.114,
         "revise": 0.066,
-        "check_facts": 0.090,
+        "check_changes": 0.039,
     }
 
 
@@ -31,7 +31,7 @@ def test_only_script_steps_grow_with_length():
     assert long["search"] == short["search"]
     assert long["read"] == short["read"]
     assert long["write"] == pytest.approx(2 * short["write"])
-    assert sum(long.values()) == pytest.approx(0.82, abs=0.005)
+    assert sum(long.values()) == pytest.approx(0.92, abs=0.005)
 
 
 def test_unknown_model_is_refused_instead_of_counted_as_free():
@@ -40,5 +40,17 @@ def test_unknown_model_is_refused_instead_of_counted_as_free():
 
 
 def test_missing_model_is_named():
-    with pytest.raises(ValueError, match="check_facts"):
-        costs.estimate({step: model for step, model in MODELS.items() if step != "check_facts"}, 15)
+    with pytest.raises(ValueError, match="check_changes"):
+        costs.estimate({step: model for step, model in MODELS.items() if step != "check_changes"}, 15)
+
+
+@pytest.mark.parametrize("basis, total", [("current", 0.57), ("mixed", 0.58), ("knowledge", 0.55)])
+def test_estimate_depends_on_what_the_episode_is_based_on(basis, total):
+    assert round(sum(costs.estimate(MODELS, 15, basis).values()), 2) == total
+
+
+def test_an_extra_round_only_fits_if_the_rest_of_the_episode_still_does():
+    assert costs.round_fits(MODELS, 15, spent=0.53, limit=1.00)
+    assert not costs.round_fits(MODELS, 15, spent=0.53, limit=1.00, before_check=True)
+    assert not costs.round_fits(MODELS, 30, spent=0.20, limit=1.00)
+    assert not costs.round_fits(MODELS, 15, spent=0.54, limit=1.00)

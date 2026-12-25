@@ -53,30 +53,7 @@ Savings cannot simply be added up, because some affect the same step.
 
 ## Plan for M1
 
-Sonnet decides what to search for and which pages are used, because everything else builds on good sources. Haiku searches and reads. Only weak passages are revised. That gives **about $0.49 per episode**, or about $15 for a daily episode over 30 days. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md) and [0018](decisions/0018-cheaper-model-searches.md).
-
-| Step | Model | Read | Written | Cost |
-| --- | --- | --- | --- | --- |
-| Plan five searches | Sonnet 5.6 | 3,000 | 1,000 | $0.016 |
-| Search and note the results | Haiku 5.5 | 5 × 9,300 | 5 × 800 | $0.057, of which $0.050 for searches |
-| Choose the pages | Sonnet 5.6 | 6,000 | 3,000 | $0.042 |
-| Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
-| Compare: find contradictions | Haiku 5.5 | 6,000 | 1,500 | $0.001 |
-| Write the script | Sonnet 5.6 | 15,000 | 10,000 | $0.130 |
-| Check quality | Sonnet 5.6 | 10,000 | 3,000 | $0.050 |
-| Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
-| Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
-| **Total** | | | | **about $0.49** |
-
-For other lengths, the program scales the last four steps with the length and leaves the research unchanged. A 30-minute episode comes to about $0.82.
-
-**Why the search was split.** The first plan came to $0.51 with $0.15 for finding pages. The first real run measured $0.27, which made it $0.64: $0.183 for reading 91,673 tokens, $0.050 for five searches, $0.037 for writing. All searches ran in one Sonnet call. After each search, Sonnet read all earlier results again, so the first result was paid for five times. One result has about 5,400 tokens, calculated backwards from the measured total. Now each search is its own Haiku call, which brings finding pages to about $0.12. Only the size of a result is measured, the rest of the split is assumed.
-
-**Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
-
-## Next: research loop and final edit
-
-Approved on 25 December 2026, not built yet, see [decision 0016](decisions/0016-work-like-an-editorial-team.md).
+Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). The steps after the research are not built yet.
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
@@ -90,17 +67,24 @@ Approved on 25 December 2026, not built yet, see [decision 0016](decisions/0016-
 | Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
 | Check the changes | Sonnet 5.6 | 12,000 | 1,500 | $0.039 |
 | **Total with current sources** | | | | **about $0.57** |
-| Extra research round: 2 searches, 5 pages, check again | both | | | $0.09 each, at most two |
 
-For a timeless topic, the model writes down what it knows ($0.062), and only two searches and five pages check it. That replaces the research and comes to **about $0.49**.
+What the episode is based on decides how much is searched and read. If the model writes down what it knows, that costs $0.062.
 
-| Episode | Plan for M1 | Current sources | with one extra round | Timeless |
-| --- | --- | --- | --- | --- |
-| 15 minutes | $0.49 | **$0.57** | $0.67 | **$0.49** |
-| 15 minutes, daily for 30 days | $15 | $17 | $20 | $15 |
-| 30 minutes | $0.82 | $0.92 | above the limit, so none | $0.84 |
+| Based on | Searches | Pages | Own knowledge | 15 minutes | with one extra round | with two | 30 minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Current sources | 5 | 15 | no | **$0.57** | $0.68 | $0.80 | $0.92 |
+| Both | 3 | 10 | yes | **$0.58** | $0.70 | $0.81 | $0.93 |
+| Own knowledge | 2 | 5 | yes | **$0.55** | $0.66 | $0.78 | $0.90 |
+
+Daily episodes of 15 minutes come to about $17 per month. An extra round costs about $0.11: two searches, the choice, five pages and another check. It only starts if everything still to come is expected to fit below the limit. At 30 minutes with one round, the estimate is above $1.00, so a round only starts if the steps before cost less than expected. The program scales the last four steps with the length and leaves the research unchanged. Each change the listener asks for in the plan costs about $0.02.
+
+**Corrected on 25 December 2026, when the loop was built:** the design estimated $0.49 for a timeless topic and $0.09 per extra round. Both were too low, because the design had left out part of the work: choosing the pages in an extra round, and searching and choosing for a timeless topic. A timeless topic is therefore hardly cheaper, but needs far fewer pages.
 
 Only the size of a search result, the amounts for "Read" and the prices are backed by data. Everything else is an assumption and can be off by a factor of two.
+
+**Why the search was split.** The first plan came to $0.51 with $0.15 for finding pages. The first real run measured $0.27, which made it $0.64: $0.183 for reading 91,673 tokens, $0.050 for five searches, $0.037 for writing. All searches ran in one Sonnet call. After each search, Sonnet read all earlier results again, so the first result was paid for five times. One result has about 5,400 tokens, calculated backwards from the measured total. Now each search is its own Haiku call, which brings finding pages to about $0.12. Only the size of a result is measured, the rest of the split is assumed.
+
+**Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
 **Feeds instead of searches** would save a cent per search. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
 

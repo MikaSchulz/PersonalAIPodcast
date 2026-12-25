@@ -72,9 +72,10 @@ def parse_args() -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", title="episodes on request")
     episode_parser = commands.add_parser("episode", help="Start one episode from an order file")
     episode_parser.add_argument("order", help="Path to the order, see examples/order.yaml")
-    episode_parser.add_argument("--yes", action="store_true", help="Start without asking")
+    episode_parser.add_argument("--yes", action="store_true", help="Start and accept the plan without asking")
     continue_parser = commands.add_parser("continue", help="Go on with an episode after its last finished step")
     continue_parser.add_argument("episode", help="Name of the episode's folder")
+    continue_parser.add_argument("--yes", action="store_true", help="Accept the plan without asking")
     costs_parser = commands.add_parser("costs", help="Show what an episode has cost, compared with the estimate")
     costs_parser.add_argument("episode", help="Name of the episode's folder")
     args = parser.parse_args()
@@ -174,7 +175,7 @@ def main() -> int:
     if args.command == "episode":
         return episode.run(args.order, config, assume_yes=args.yes)
     if args.command == "continue":
-        return episode.resume(args.episode, config)
+        return episode.resume(args.episode, config, assume_yes=args.yes)
     if args.command == "costs":
         return episode.show_costs(args.episode, config)
     config = apply_overrides(config, args)

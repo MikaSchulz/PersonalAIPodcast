@@ -1,21 +1,31 @@
-"""Runs an episode on request: read the order, show it with its estimated cost, ask, do the steps."""
+"""Runs an episode on request: confirm the order, approve the plan, then research in rounds."""
 
 import os
+from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, research
+from podcast import costs, material, optout, planning, research
 from podcast.ai import AIError, Claude
 from podcast.episode_store import EpisodeStore
 from podcast.optout import OptOutCheck
-from podcast.order import Order, OrderError, load_order
+from podcast.order import Order, OrderError, load_order, with_prior_knowledge
 from podcast.steps import run_steps
+
+DECLINED = ("", "n", "no", "nein")
+ACCEPTED = ("y", "yes", "j", "ja", "ok", "passt")
+
+TOO_EXPENSIVE = "the rest of the episode would no longer fit below the cost limit"
+
+
+class PlanNotApproved(Exception):
+    """The listener did not accept the plan, so nothing more is paid."""
 
 
 def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
     settings = config["episode"]
     try:
         order = load_order(order_path, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
-        estimated = sum(costs.estimate(settings["models"], order.length_minutes).values())
+        lowest, highest = costs.estimate_range(settings["models"], order.length_minutes)
     except OrderError as exc:
         print(f"The order cannot be used.\n{exc}")
         return 2
@@ -24,10 +34,10 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
         return 2
 
     limit = settings["limit_usd"]
-    print(summary(order, estimated, limit))
+    print(summary(order, lowest, highest, limit))
     if not os.path.exists(settings["profile_path"]):
         print(f"\nNo profile found at {settings['profile_path']}, so the episode is not tailored to one.")
-    if estimated > limit:
+    if highest > limit:
         print("\nThe estimate is above the limit. Choose a shorter length.")
         return 2
     if not assume_yes and not _confirmed():
@@ -38,56 +48,152 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
     episode_id = store.create(order.topic)
     store.save(episode_id, "order", order.to_dict())
     print(f"\nOrder saved: {store.path(episode_id)}")
-    return _produce(store, episode_id, settings)
+    return _produce(store, episode_id, settings, assume_yes)
 
 
-def resume(episode_id: str, config: dict) -> int:
+def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
     """Goes on with an episode after its last finished step."""
     settings = config["episode"]
     store = EpisodeStore(settings["episodes_dir"])
     if store.load(episode_id, "order") is None:
         print(f"No episode '{episode_id}' in {store.root}.")
         return 2
-    return _produce(store, episode_id, settings)
+    if store.load(episode_id, "draft") is None and any(store.load(episode_id, name) for name in ("hits", "links")):
+        print("This episode was started with an older version and cannot be continued. Start a new order.")
+        return 2
+    return _produce(store, episode_id, settings, assume_yes)
 
 
-def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
-    order, models, today = store.load(episode_id, "order"), settings["models"], date.today()
+def _produce(store: EpisodeStore, episode_id: str, settings: dict, assume_yes: bool) -> int:
+    order = store.load(episode_id, "order")
     meter = costs.CostMeter(store, episode_id, settings["limit_usd"])
-    check = OptOutCheck(never_use=settings["never_use"])
+    go_on = f"Go on with: python3 main.py continue {episode_id}"
     try:
-        claude = Claude(meter)
-
-        def search(results: dict) -> dict:
-            print("\nLooking for sources ...")
-            known_sites = settings["never_use"] + settings["check_first"]
-            return research.search(order, claude, models, today, check.check_site, known_sites)
-
-        def choose(results: dict) -> dict:
-            return research.choose(order, results["hits"], claude, models["choose"], today)
-
-        def read(results: dict) -> dict:
-            print("Reading the pages one by one ...")
-            return research.read(order, results["links"], claude, models["read"], today, check.check)
-
-        def compare(results: dict) -> dict:
-            return research.compare(order, results["notes"], claude, models["compare"])
-
-        results = run_steps(store, episode_id, {"hits": search, "links": choose, "notes": read, "dossier": compare})
-    except research.TooFewSources as exc:
+        dossier = _research(store, episode_id, order, settings, meter, assume_yes)
+    except PlanNotApproved:
+        print(f"\nStopped before the research. Spent so far: ${meter.spent:.2f}. The plan is saved. {go_on}")
+        return 1
+    except material.TooFewSources as exc:
         print(f"\n{exc}\n\nWhat was found is saved: {store.path(episode_id) / 'notes.json'}")
         print(f"Spent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")
         return 1
-    except (AIError, costs.LimitReached) as exc:
+    except (AIError, costs.LimitReached, OrderError) as exc:
         print(f"\n{exc}\n\nSpent so far: ${meter.spent:.2f}")
-        print(f"Finished steps are saved. Go on with: python3 main.py continue {episode_id}")
+        print(f"Finished steps are saved. {go_on}")
         return 1
 
-    print(f"\n{research.describe(results['dossier'])}")
+    print(f"\n{material.describe(dossier)}")
     print(f"\nSpent so far: ${meter.spent:.2f}. Details: python3 main.py costs {episode_id}")
     print(f"Dossier: {store.path(episode_id) / 'dossier.json'}")
     print("Writing the script is not built yet.")
     return 0
+
+
+def _research(
+    store: EpisodeStore, episode_id: str, order: dict, settings: dict, meter: costs.CostMeter, assume_yes: bool
+) -> dict:
+    """Plans, searches and reads, then goes back for what is missing, within fixed ends. Returns the dossier."""
+    models, limit, today = settings["models"], settings["limit_usd"], date.today()
+    sites = OptOutCheck(never_use=settings["never_use"])
+    known_sites = settings["never_use"] + settings["check_first"]
+    claude = Claude(meter)
+
+    def for_planning() -> dict:
+        return with_prior_knowledge(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+
+    def draft(results: dict) -> dict:
+        print("\nPlanning ...")
+        return planning.draft(
+            for_planning(), claude, models["plan"], today, lambda url: sites.check_site(url).status == optout.ALLOWED
+        )
+
+    def approve(results: dict) -> dict:
+        def change(plan: dict, wanted: str) -> dict:
+            changed = planning.change(for_planning(), plan, wanted, claude, models["plan"], today)
+            store.save(episode_id, "draft", changed)  # paid for, so it must survive an interruption
+            return changed
+
+        def expected(plan: dict) -> float:
+            left = costs.estimate(models, order["length_minutes"], plan["basis"])
+            return meter.spent + sum(left.values()) - left["plan"]
+
+        return _approved(results["draft"], change, expected, assume_yes)
+
+    plan = run_steps(store, episode_id, {"draft": draft, "plan": approve})["plan"]
+
+    def know(results: dict) -> dict:
+        dossier = material.start(plan, today)
+        if plan["basis"] == planning.CURRENT:
+            return dossier
+        print("\nWriting down what the AI knows ...")
+        return material.know(order, dossier, claude, models["knowledge"])
+
+    def round_fits(before_check: bool) -> bool:
+        return costs.round_fits(models, order["length_minutes"], meter.spent, limit, before_check)
+
+    def one_round(dossier: dict, searches: list[dict], entries: list[dict], max_read: int, suffix: str) -> dict:
+        """Searches, reads and checks. Every step is saved under its own name."""
+
+        def search(results: dict) -> dict:
+            print("\nLooking for sources ...")
+            known = research.looked_at(dossier)
+            hits = research.search(
+                order, searches, claude, models["search"], sites.check_site, known_sites, entries, known
+            )
+            if material.sources_needed(dossier) and not hits["pages"] and len(hits["failed_searches"]) == len(searches):
+                raise AIError("No search worked, and there are no usable feed entries.")  # so it is tried again
+            return hits
+
+        def choose(results: dict) -> dict:
+            return research.choose(order, results["hits" + suffix], claude, models["choose"], today, max_read)
+
+        def read(results: dict) -> dict:
+            print("Reading the pages one by one ...")
+            links = results["links" + suffix]
+            return research.read(order, links, dossier, claude, models["read"], today, sites.check, max_read)
+
+        def check(results: dict) -> dict:
+            print("Checking what was found ...")
+            no_search = ""
+            if dossier["rounds"] == costs.MAX_ROUNDS:
+                no_search = f"{costs.MAX_ROUNDS} extra rounds are the most"
+            elif not round_fits(before_check=True):
+                no_search = TOO_EXPENSIVE
+            return material.check(order, results["notes" + suffix], claude, models["check"], today, no_search)
+
+        steps = {"hits": search, "links": choose, "notes": read, "checked": check}
+        return run_steps(store, episode_id, {name + suffix: step for name, step in steps.items()})["checked" + suffix]
+
+    known = run_steps(store, episode_id, {"known": know})["known"]
+    checked = one_round(known, plan["searches"], plan["entries"], costs.RESEARCH[plan["basis"]].pages, "")
+    while checked["searches"]:
+        number = checked["dossier"]["rounds"] + 1
+        # The check may have cost more than expected. A round that was already started is finished.
+        if store.load(episode_id, f"hits_{number}") is None and not round_fits(before_check=False):
+            checked = {"dossier": checked["dossier"] | {"stopped": TOO_EXPENSIVE}, "searches": []}
+            break
+        print(f"\nSomething is missing, extra round {number} searches for:")
+        print("\n".join(f"  - {search['terms']}" for search in checked["searches"]))
+        dossier = checked["dossier"] | {"rounds": number}
+        checked = one_round(dossier, checked["searches"], [], costs.ROUND.pages, f"_{number}")
+    return run_steps(store, episode_id, {"dossier": lambda results: checked["dossier"]})["dossier"]
+
+
+def _approved(
+    plan: dict, change: Callable[[dict, str], dict], expected: Callable[[dict], float], assume_yes: bool
+) -> dict:
+    """Shows the plan until the listener accepts it, changing it as they wish."""
+    while True:
+        print(f"\n{planning.describe(plan)}\n\nExpected cost of the whole episode: about ${expected(plan):.2f}")
+        if assume_yes:
+            return plan
+        can_change = plan["changes"] < planning.MAX_CHANGES
+        answer = _ask(f"\nResearch with this plan? [y/N{', or write what to change' if can_change else ''}] ")
+        if answer.lower() in ACCEPTED:
+            return plan
+        if answer.lower() in DECLINED or not can_change:
+            raise PlanNotApproved
+        plan = change(plan, answer)
 
 
 def show_costs(episode_id: str, config: dict) -> int:
@@ -98,11 +204,14 @@ def show_costs(episode_id: str, config: dict) -> int:
         print(f"No episode '{episode_id}' in {store.root}.")
         return 2
     usage = store.load(episode_id, costs.CostMeter.RESULT) or {"calls": []}
-    print(costs.report(usage["calls"], costs.estimate(settings["models"], order["length_minutes"])))
+    basis = (store.load(episode_id, "plan") or {}).get("basis", costs.CURRENT)
+    rounds = sum(store.load(episode_id, f"hits_{number}") is not None for number in range(1, costs.MAX_ROUNDS + 1))
+    estimated = costs.estimate(settings["models"], order["length_minutes"], basis, rounds)
+    print(costs.report(usage["calls"], estimated))
     return 0
 
 
-def summary(order: Order, estimated: float, limit: float) -> str:
+def summary(order: Order, lowest: float, highest: float, limit: float) -> str:
     rows = [
         ("Topic", order.topic),
         ("Type", order.type),
@@ -115,13 +224,17 @@ def summary(order: Order, estimated: float, limit: float) -> str:
         ("Interests", ", ".join(order.interests) or "not given"),
         ("Own feeds", str(len(order.feeds)) if order.feeds else "none"),
         ("Note", order.note or "none"),
-        ("Estimated cost", f"about ${estimated:.2f}, could be twice that. Stops at ${limit:.2f}"),
+        ("Estimated cost", f"about ${lowest:.2f} to ${highest:.2f}, could be twice that. Stops at ${limit:.2f}"),
     ]
     return "\n".join(f"{name + ':':<17}{value}" for name, value in rows)
 
 
 def _confirmed() -> bool:
+    return _ask("\nPlan this episode? Planning costs about $0.02, then you see the plan. [y/N] ").lower() in ACCEPTED
+
+
+def _ask(question: str) -> str:
     try:
-        return input("\nStart this episode? [y/N] ").strip().lower() in ("y", "yes", "j", "ja")
+        return input(question).strip()
     except EOFError:
-        return False
+        return ""

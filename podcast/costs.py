@@ -19,30 +19,46 @@ PRICE_PER_SEARCH = 0.01
 REFERENCE_MINUTES = 15
 
 
+# What an episode is based on, and how much is searched and read for it.
+CURRENT, MIXED, KNOWLEDGE = "current", "mixed", "knowledge"
+
+
+@dataclass(frozen=True)
+class Research:
+    searches: int
+    pages: int
+
+
+RESEARCH = {CURRENT: Research(5, 15), MIXED: Research(3, 10), KNOWLEDGE: Research(2, 5)}
+ROUND = Research(2, 5)  # an extra round, if something is missing
+MAX_ROUNDS = 2
+
+
 @dataclass(frozen=True)
 class StepAssumption:
     read: int
     written: int
-    calls: int = 1
-    searches: int = 0
-    grows_with_length: bool = True
+    grows_with_length: bool = False
 
 
 # Tokens per call for a 15-minute episode. "search" and "read" follow the first real run, the rest is assumed.
+# "choose" is counted per search, because every search adds pages to choose from.
 ASSUMPTIONS = {
-    "plan": StepAssumption(read=3_000, written=1_000, grows_with_length=False),
-    "search": StepAssumption(read=9_300, written=800, calls=5, searches=5, grows_with_length=False),
-    "choose": StepAssumption(read=6_000, written=3_000, grows_with_length=False),
-    "read": StepAssumption(read=14_500, written=1_600, calls=15, grows_with_length=False),
-    "compare": StepAssumption(read=6_000, written=1_500, grows_with_length=False),
-    "write": StepAssumption(read=15_000, written=10_000),
-    "check_quality": StepAssumption(read=10_000, written=3_000),
-    "revise": StepAssumption(read=18_000, written=3_000),
-    "check_facts": StepAssumption(read=20_000, written=5_000),
+    "plan": StepAssumption(read=3_000, written=1_500),
+    "knowledge": StepAssumption(read=1_000, written=6_000),
+    "search": StepAssumption(read=9_300, written=800),
+    "choose": StepAssumption(read=1_200, written=600),
+    "read": StepAssumption(read=14_500, written=1_600),
+    "check": StepAssumption(read=12_000, written=4_000),
+    "write": StepAssumption(read=17_000, written=10_000, grows_with_length=True),
+    "final_edit": StepAssumption(read=22_000, written=7_000, grows_with_length=True),
+    "revise": StepAssumption(read=18_000, written=3_000, grows_with_length=True),
+    "check_changes": StepAssumption(read=12_000, written=1_500, grows_with_length=True),
 }
+AFTER_RESEARCH = ("write", "final_edit", "revise", "check_changes")
 
 
-def estimate(models: dict[str, str], length_minutes: float) -> dict[str, float]:
+def estimate(models: dict[str, str], length_minutes: float, basis: str = CURRENT, rounds: int = 0) -> dict[str, float]:
     """Returns the estimated cost in US dollars per step."""
     missing = [step for step in ASSUMPTIONS if step not in models]
     if missing:
@@ -51,13 +67,39 @@ def estimate(models: dict[str, str], length_minutes: float) -> dict[str, float]:
     if unknown:
         raise ValueError(f"No price known for {', '.join(unknown)}. Add it to podcast/costs.py.")
 
+    searches = RESEARCH[basis].searches + rounds * ROUND.searches
+    pages = RESEARCH[basis].pages + rounds * ROUND.pages
+    knows = 0 if basis == CURRENT else 1
+    calls = {"knowledge": knows, "search": searches, "choose": searches, "read": pages, "check": 1 + rounds}
     costs = {}
     for step, a in ASSUMPTIONS.items():
+        times = calls.get(step, 1)
+        if times == 0:
+            continue
         read_price, written_price = PRICES[models[step]]
         factor = length_minutes / REFERENCE_MINUTES if a.grows_with_length else 1
-        tokens = a.calls * (a.read * read_price + a.written * written_price) / 1_000_000
-        costs[step] = tokens * factor + a.searches * PRICE_PER_SEARCH
+        tokens = (a.read * read_price + a.written * written_price) / 1_000_000
+        costs[step] = times * (tokens * factor + (PRICE_PER_SEARCH if step == "search" else 0))
     return costs
+
+
+def estimate_range(models: dict[str, str], length_minutes: float) -> tuple[float, float]:
+    """The lowest and highest estimate, as long as nobody knows what the episode will be based on."""
+    totals = [sum(estimate(models, length_minutes, basis).values()) for basis in RESEARCH]
+    return min(totals), max(totals)
+
+
+def round_fits(
+    models: dict[str, str], length_minutes: float, spent: float, limit: float, before_check: bool = False
+) -> bool:
+    """Says whether an extra round and everything after it are likely to stay below the limit.
+
+    `before_check` means that the check that would ask for the round still has to be paid.
+    """
+    without, with_round = (estimate(models, length_minutes, rounds=rounds) for rounds in (0, 1))
+    extra = sum(with_round.values()) - sum(without.values())
+    check = without["check"] if before_check else 0
+    return spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) <= limit
 
 
 @dataclass(frozen=True)

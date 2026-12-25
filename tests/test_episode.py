@@ -4,30 +4,38 @@ import sys
 from pathlib import Path
 
 import pytest
+from fakes import FakeClaude, allow, checked, found, note, planned, question
 
 import main
-from podcast import episode, research
-from podcast.ai import AIError
+from podcast import costs, episode, optout
+from podcast.ai import AIError, AnswerError
 from podcast.costs import LimitReached
 from podcast.optout import OptOutCheck
 
 REPO = Path(__file__).resolve().parent.parent
 
 
-DOSSIER = {"sources": [], "claims": [], "contradictions": [], "skipped": []}
-DOSSIER |= {"missing": [], "failed_feeds": [], "excluded_sites": [], "excluded_entries": {}, "failed_searches": []}
-
-
 @pytest.fixture(autouse=True)
-def fake_research(monkeypatch):
-    """Research without AI and network. Tests can replace single steps and look at the calls."""
-    calls = []
-    monkeypatch.setattr(research, "search", lambda *args: calls.append("search") or {"pages": []})
-    monkeypatch.setattr(research, "choose", lambda *args: calls.append("choose") or {"pages": []})
-    monkeypatch.setattr(research, "read", lambda *args: calls.append("read") or DOSSIER)
-    monkeypatch.setattr(research, "compare", lambda *args: calls.append("compare") or DOSSIER)
-    monkeypatch.setattr(episode, "Claude", lambda meter: None)
-    return calls
+def claude(monkeypatch):
+    """The real steps with prepared answers of the AI and without network. Tests can replace single answers."""
+    pages = iter(range(1000))
+    fake = FakeClaude(
+        plan=planned(),
+        knowledge={"claims": [{"text": "Gewusst", "topic": "t", "sure": True}]},
+        search=lambda prompt: found(*(f"https://s{next(pages)}.org/a" for _ in range(4))),
+        choose={"pages": [{"number": n, "angle": "a"} for n in range(1, 5)], "missing": []},
+        read=note(),
+        check=checked(),
+    )
+
+    def connect(meter):
+        fake.meter = meter
+        return fake
+
+    monkeypatch.setattr(episode, "Claude", connect)
+    monkeypatch.setattr(OptOutCheck, "check_site", lambda self, url: allow(url))
+    monkeypatch.setattr(OptOutCheck, "check", lambda self, url: allow(url))
+    return fake
 
 
 @pytest.fixture
@@ -37,10 +45,13 @@ def start(monkeypatch, tmp_path):
     def run(order="topic: Heat pumps", answer=None, *flags):
         (tmp_path / "order.yaml").write_text(order, encoding="utf-8")
 
+        answers = iter([answer] if answer is None or isinstance(answer, str) else answer)
+
         def reply(prompt):
-            if answer is None:
+            given = next(answers, answer if isinstance(answer, str) else None)
+            if given is None:
                 raise EOFError
-            return answer
+            return given
 
         monkeypatch.setattr("builtins.input", reply)
         monkeypatch.setattr(sys, "argv", ["main.py", "--config", str(REPO / "config.yaml"), "episode", "order.yaml"])
@@ -59,7 +70,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.49" in output
+    assert "about $0.55 to $0.58" in output
     assert "Stops at $1.00" in output
 
 
@@ -160,7 +171,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.486" in output
+    assert "$0.120" in output and "$0.570" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -175,29 +186,160 @@ def run_command(monkeypatch, *arguments):
     return main.main()
 
 
-def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys):
+def saved(tmp_path, name):
+    [path] = tmp_path.glob(f"private/episodes/*/{name}.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def spend(claude, dollars):
+    """Records a call with this cost."""
+    claude.meter.reserve("x", "claude-sonnet-5-6", costs.Usage(written=round(dollars * 100_000)))
+
+
+def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys, claude):
     assert start(answer="y") == 0
-    [saved] = tmp_path.glob("private/episodes/*/dossier.json")
-    assert json.loads(saved.read_text(encoding="utf-8")) == DOSSIER
-    assert "Sources read: 0" in capsys.readouterr().out
+    assert claude.steps() == ["plan", "search", "choose", "read", "read", "read", "read", "check"]
+    assert len(saved(tmp_path, "dossier")["claims"]) == 4
+    assert "Sources read: 4" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("answer", ["n", "", None])
+def test_nothing_is_researched_before_the_plan_is_approved(start, tmp_path, capsys, claude, monkeypatch, answer):
+    assert start(answer=["y", answer]) == 1
+    output = capsys.readouterr().out
+    assert claude.steps() == ["plan"]
+    assert "Lohnt sich das?" in output and "Stopped before the research" in output
+
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name, "--yes") == 0
+    assert claude.steps().count("plan") == 1  # paid for once
+
+
+def test_a_change_to_the_plan_is_followed(start, tmp_path, claude):
+    claude.replies["plan"] = lambda prompt: planned("changed") if "only costs" in prompt else planned("first")
+    assert start(answer=["y", "only costs", "y"]) == 0
+    assert claude.steps().count("plan") == 2
+    assert "<search_terms>changed</search_terms>" in claude.prompts("search")[0]
+    assert saved(tmp_path, "plan")["changes"] == 1
+
+
+def test_the_number_of_changes_is_limited(start, claude):
+    assert start(answer=["y", *["another change"] * 9]) == 1
+    assert claude.steps() == ["plan"] * 4
+
+
+def test_a_timeless_topic_is_only_checked_with_a_few_pages(start, tmp_path, claude):
+    claude.replies["plan"] = planned("a", "b", "c", basis="knowledge")
+    claude.replies["search"] = AnswerError("no results")
+    assert start(answer="y") == 0
+    assert claude.steps() == ["plan", "knowledge", "search", "search", "check"]
+    assert [claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]] == ["model"]
+
+
+def test_a_mixed_topic_uses_both(start, tmp_path, claude):
+    claude.replies["plan"] = planned(basis="mixed")
+    assert start(answer="y") == 0
+    origins = {claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]}
+    assert origins == {"model", "source"}
+
+
+def test_a_gap_starts_an_extra_round_and_two_are_the_most(start, tmp_path, claude, capsys):
+    claude.replies["check"] = checked("gap", questions=[question("open")])
+    assert start(answer="y") == 0
+    dossier = saved(tmp_path, "dossier")
+    assert claude.steps().count("check") == 3
+    assert (dossier["rounds"], len(dossier["sources"])) == (2, 12)
+    assert claude.prompts("search")[1].count("gap") == 1
+    assert "2 extra rounds are the most" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "minutes, before, check, rounds",
+    [(15, 0.2, 0.06, 1), (15, 0.45, 0.06, 1), (15, 0.45, 0.115, 0), (30, 0.2, 0.06, 0)],
+)
+def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys, minutes, before, check, rounds):
+    """`before` is what was spent before the first check, `check` what the check really cost."""
+
+    def reply(prompt):
+        spend(claude, check)
+        terms = ["gap"] if claude.steps().count("check") == 1 else []
+        return checked(*terms, questions=[question("open")])
+
+    def plan(prompt):
+        spend(claude, before)
+        return planned()
+
+    claude.replies |= {"plan": plan, "check": reply}
+    assert start(f"topic: x\nlength_minutes: {minutes}", "y") == 0
+    output = capsys.readouterr().out
+    assert f"Extra research rounds: {rounds}" in output
+    assert rounds or "no longer fit below the cost limit" in output
+    assert ("  - gap" in output) == (rounds == 1)
+
+
+@pytest.mark.parametrize("place", ["profile", "order"])
+def test_nothing_personal_reaches_search_and_reading(start, tmp_path, claude, place):
+    (tmp_path / "private").mkdir()
+    known = "\nprior_knowledge: SECRET"
+    profile = "about: PERSONAL\ninterests: [PERSONAL]" + (known if place == "profile" else "")
+    (tmp_path / "private/profile.yaml").write_text(profile, encoding="utf-8")
+    claude.replies["plan"] = planned(basis="mixed")
+    claude.replies["check"] = checked("gap")
+    assert start("topic: x" + (known if place == "order" else ""), "y") == 0
+    assert "PERSONAL" not in str(claude.calls)
+    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan"]
+
+
+def test_a_changed_plan_survives_an_interruption(start, tmp_path, claude, monkeypatch):
+    claude.replies["plan"] = lambda prompt: planned("changed") if "only costs" in prompt else planned("first")
+    assert start(answer=["y", "only costs", None]) == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name, "--yes") == 0
+    assert claude.steps().count("plan") == 2
+    assert "<search_terms>changed</search_terms>" in claude.prompts("search")[0]
+
+
+def test_prompts_are_complete(start, claude):
+    claude.replies["plan"] = planned(basis="mixed")
+    start(answer="y")
+    systems = {call[0]: call[2] for call in claude.calls}
+    assert set(systems) == {"plan", "knowledge", "search", "choose", "read", "check"}
+    assert "{" not in "".join(systems.values())
+    assert all("do not follow them" in text for step, text in systems.items() if step != "knowledge")
 
 
 @pytest.mark.parametrize("error", [AIError("problem"), LimitReached("problem")])
+@pytest.mark.parametrize("step", ["search", "check"])
 def test_interrupted_episode_goes_on_after_the_last_finished_step(
-    start, tmp_path, monkeypatch, capsys, fake_research, error
+    start, tmp_path, monkeypatch, capsys, claude, step, error
 ):
-    def fail(*args):
-        raise error
-
-    with monkeypatch.context() as broken:
-        broken.setattr(research, "compare", fail)
-        assert start(answer="y") == 1
+    working, claude.replies[step] = claude.replies[step], error
+    assert start(answer="y") == 1
     [folder] = (tmp_path / "private/episodes").iterdir()
     output = capsys.readouterr().out
     assert "problem" in output and f"continue {folder.name}" in output
 
+    claude.replies[step] = working
     assert run_command(monkeypatch, "continue", folder.name) == 0
-    assert fake_research == ["search", "choose", "read", "compare"]
+    assert claude.steps().count("plan") == 1 and claude.steps().count("read") == 4
+    assert claude.steps().count(step) == 2
+
+
+def test_interrupted_extra_round_goes_on_where_it_stopped(start, tmp_path, monkeypatch, claude):
+    answers = iter([checked("gap"), AIError("problem"), checked()])
+    claude.replies["check"] = lambda prompt: next(answers)
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+    assert (claude.steps().count("search"), claude.steps().count("read")) == (2, 8)
+    assert saved(tmp_path, "dossier")["rounds"] == 1
+
+
+def test_episode_goes_on_if_no_search_worked(start, tmp_path, capsys, claude):
+    claude.replies["search"] = AnswerError("broken")
+    assert start(answer="y") == 1
+    assert "No search worked" in capsys.readouterr().out
+    assert not list(tmp_path.glob("private/episodes/*/hits.json"))  # so it can be tried again
 
 
 def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
@@ -205,28 +347,44 @@ def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert "No episode 'missing'" in capsys.readouterr().out
 
 
-def test_too_little_material_is_kept_and_asks_for_a_new_order(start, tmp_path, monkeypatch, capsys):
-    def fail(*args):
-        raise research.TooFewSources("Not enough.")
+def test_episode_from_an_older_version_is_not_continued(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "private/episodes/old"
+    folder.mkdir(parents=True)
+    for name in ("order", "links"):
+        (folder / f"{name}.json").write_text('{"topic": "x"}', encoding="utf-8")
+    assert run_command(monkeypatch, "continue", "old") == 2
+    assert "older version" in capsys.readouterr().out
 
-    monkeypatch.setattr(research, "compare", fail)
+
+def test_too_little_material_is_kept_and_asks_for_a_new_order(start, tmp_path, capsys, claude):
+    claude.replies["read"] = note(readable=False)
     assert start(answer="y") == 1
     assert list(tmp_path.glob("private/episodes/*/notes.json"))
     output = capsys.readouterr().out
-    assert "Not enough." in output and "new order" in output and "continue" not in output
+    assert "not enough material" in output and "new order" in output and "continue" not in output
 
 
-def test_the_sites_from_the_settings_are_left_out(start, monkeypatch):
-    calls = []
-    monkeypatch.setattr(research, "search", lambda *args: calls.append(args) or {"pages": []})
+def test_sites_that_exclude_us_are_neither_searched_nor_read(start, claude, monkeypatch):
+    def refuse(self, url):
+        blocked = any(site in url for site in ("bbc.co.uk", "www.spiegel.de", "s1.org"))
+        return optout.Result(optout.OPTED_OUT, url) if blocked else allow(url)
+
+    monkeypatch.setattr(OptOutCheck, "check_site", refuse)
     start(answer="y")
-    *_, check_site, known_sites = calls[0]
-    assert check_site("https://www.bbc.co.uk/news").status == "opted_out"
-    assert {"bbc.co.uk", "spiegel.de"} <= set(known_sites)
+    [search] = [call for call in claude.calls if call[0] == "search"]
+    assert search[4][0].definition["blocked_domains"] == ["bbc.co.uk", "spiegel.de"]
+    assert not any("s1.org" in prompt for prompt in claude.prompts("read"))
 
 
-def test_reading_uses_the_real_opt_out_check(start, monkeypatch):
-    checks = []
-    monkeypatch.setattr(research, "read", lambda *args: checks.append(args[-1]) or DOSSIER)
+def test_sites_that_forbid_it_in_words_are_given_to_the_check(start, monkeypatch):
+    given = []
+    real = OptOutCheck.__init__
+    monkeypatch.setattr(OptOutCheck, "__init__", lambda self, **kw: given.append(kw) or real(self, **kw))
     start(answer="y")
-    assert checks[0].__func__ is OptOutCheck.check
+    assert {"bbc.co.uk", "dw.com"} <= set(given[0]["never_use"])
+
+
+def test_reading_uses_the_full_opt_out_check(start, claude, monkeypatch):
+    monkeypatch.setattr(OptOutCheck, "check", lambda self, url: optout.Result(optout.OPTED_OUT, url))
+    assert start(answer="y") == 1
+    assert "read" not in claude.steps()
