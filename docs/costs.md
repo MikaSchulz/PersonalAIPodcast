@@ -72,28 +72,41 @@ For other lengths, the program scales the last four steps with the length and le
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
-## Proposal: cheaper search
+## Proposal: cheaper search, research loop and final edit
 
-Not built yet. The project owner decides, because it changes the flow approved in #17.
+Not built yet. The project owner decides, see [decision 0016](decisions/0016-work-like-an-editorial-team.md).
 
 **Where the $0.27 for "Find" goes** (measured): $0.183 for reading 91,673 tokens, $0.050 for five searches, $0.037 for writing. All searches run in one Sonnet call. After each search, Sonnet reads all earlier results again, so the first result is paid for five times. One result has about 5,400 tokens, calculated backwards from the measured total.
 
-**Proposed split:** Sonnet still decides what to look for and which sources are used, as the project owner wants. Haiku runs each search in its own call, so no result is read twice by the same model, and passes on title, address, date and a one-sentence note.
+**The change:** Haiku runs each search in its own call and passes on title, address, date and a one-sentence note. Sonnet only plans the searches and chooses. That brings finding pages from $0.27 to about $0.12, which pays for the research loop.
 
-| Part | Model | Read | Written | Cost |
+| Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
-| Plan five searches | Sonnet 5.6 | 3,000 | 1,000 | $0.016 |
+| Suggest the kind of episode | Haiku 5.5 | 1,000 | 300 | below $0.001 |
+| Plan questions and searches | Sonnet 5.6 | 3,000 | 1,500 | $0.021 |
 | Search and note the results | Haiku 5.5 | 5 × 9,300 | 5 × 800 | $0.057, of which $0.050 for searches |
 | Choose the pages | Sonnet 5.6 | 6,000 | 3,000 | $0.042 |
-| **Total** | | | | **about $0.115 instead of $0.267** |
+| Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
+| Compare: find contradictions | Haiku 5.5 | 6,000 | 1,500 | $0.001 |
+| Check the material, ask and answer questions | Sonnet 5.6 | 12,000 | 4,000 | $0.064 |
+| Write the script | Sonnet 5.6 | 17,000 | 10,000 | $0.134 |
+| Final edit: quality and facts | Sonnet 5.6 | 22,000 | 7,000 | $0.114 |
+| Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
+| Check the changes | Sonnet 5.6 | 12,000 | 1,500 | $0.039 |
+| **Total with current sources** | | | | **about $0.57** |
+| Extra research round: 2 searches, 5 pages, check again | both | | | $0.09 each, at most two |
 
-| Episode | Today | With the split |
-| --- | --- | --- |
-| 15 minutes | $0.64 | **$0.49** |
-| Daily, 30 days | $19 | $15 |
-| 30 minutes | $0.97 | $0.82 |
+For a timeless topic, the model writes down what it knows ($0.062), and only two searches and five pages check it. That replaces the research and comes to **about $0.49**.
 
-Token amounts are assumptions based on one run. **Feeds instead of searches** would save a cent per search, and little more after the split. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
+| Episode | Today | Current sources | with one extra round | Timeless |
+| --- | --- | --- | --- | --- |
+| 15 minutes | $0.64 | **$0.57** | $0.67 | **$0.49** |
+| 15 minutes, daily for 30 days | $19 | $17 | $20 | $15 |
+| 30 minutes | $0.97 | $0.92 | above the limit, so none | $0.84 |
+
+Only the size of a search result, the amounts for "Read" and the prices are backed by data. Everything else is an assumption and can be off by a factor of two.
+
+**Feeds instead of searches** would save a cent per search. They only help with current topics and cover only the sites the listener follows, so they stay an addition.
 
 ## How the limit works
 

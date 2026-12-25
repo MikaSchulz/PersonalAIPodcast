@@ -21,6 +21,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0013](0013-produce-on-own-computer-first.md) | Produce episodes on the owner's computer until the app exists | accepted, API key replaced by 0014 |
 | [0014](0014-sign-in-without-a-stored-key.md) | Sign in to Claude without a stored key | accepted |
 | [0015](0015-firestore-as-database.md) | Firestore as the database | accepted |
+| [0016](0016-work-like-an-editorial-team.md) | Work like an editorial team, with a research loop and a final edit | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 
