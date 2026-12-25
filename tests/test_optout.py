@@ -79,8 +79,9 @@ def test_damaged_tdmrep_file_means_do_not_read(content):
     assert status(files={"/.well-known/tdmrep.json": content}) == optout.UNCLEAR
 
 
-def test_web_page_instead_of_a_tdmrep_file_counts_as_missing():
-    assert status(files={"/.well-known/tdmrep.json": "\n<!doctype html><p>Not found"}) == optout.ALLOWED
+@pytest.mark.parametrize("path", ["/robots.txt", "/.well-known/tdmrep.json"])
+def test_web_page_instead_of_a_file_counts_as_missing(path):
+    assert status(files={path: "\n<!doctype html><p>Not found"}) == optout.ALLOWED
 
 
 def meta(value):
@@ -89,6 +90,7 @@ def meta(value):
 
 def test_header_and_meta_tag():
     assert status(headers={"tdm-reservation": "1"}) == optout.OPTED_OUT
+    assert status(headers={"tdm-reservation": "1, 1"}) == optout.OPTED_OUT
     assert status(body=meta(1)) == optout.OPTED_OUT
 
 

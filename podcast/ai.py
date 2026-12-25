@@ -92,12 +92,12 @@ class Claude:
         except (anthropic.AnthropicError, TypeError) as exc:  # TypeError: the SDK found no sign-in at all
             raise AIError(f"{SIGN_IN_HELP}\n{exc}") from exc
         prompt_tokens = round(counted * COUNT_MARGIN) + TOKENS_PER_TOOL_DEFINITION * len(tools)
+        if tools:  # the limit counts for the whole answer, also when it is continued
+            request["tools"] = [{**tool.definition, "max_uses": tool.max_uses} for tool in tools]
 
         content = []
         for _ in range(MAX_CONTINUATIONS + 1):
             left = tuple(_after_use(tool, content) for tool in tools)
-            if tools:
-                request["tools"] = [{**tool.definition, "max_uses": tool.max_uses} for tool in left]
             message = self._send(step, model, request, max_written, highest_usage(prompt_tokens, max_written, left))
             content += message.content
             if message.stop_reason != "pause_turn":
@@ -153,9 +153,9 @@ def _usage(usage) -> Usage:
 
 
 def _after_use(tool: ServerTool, content: list) -> ServerTool:
-    """The tool with the uses that are left. At least one, because zero is not a valid setting."""
+    """The tool with the uses that are left."""
     used = sum(block.type == "server_tool_use" and block.name == tool.definition["name"] for block in content)
-    return replace(tool, max_uses=max(1, tool.max_uses - used))
+    return replace(tool, max_uses=max(0, tool.max_uses - used))
 
 
 def _answer(stop_reason: str, content: list, schema: dict | None) -> Answer:

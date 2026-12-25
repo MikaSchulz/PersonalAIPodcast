@@ -18,7 +18,9 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0010](0010-knowledge-expires.md) | Stored knowledge expires, listening history avoids repetition | accepted |
 | [0011](0011-free-wish-fixed-order.md) | Free wish, fixed order | accepted |
 | [0012](0012-stronger-model-where-it-counts.md) | Use the stronger model only where it counts | accepted |
-| [0013](0013-produce-on-own-computer-first.md) | Produce episodes on the owner's computer until the app exists | accepted |
+| [0013](0013-produce-on-own-computer-first.md) | Produce episodes on the owner's computer until the app exists | accepted, API key replaced by 0014 |
+| [0014](0014-sign-in-without-a-stored-key.md) | Sign in to Claude without a stored key | proposed |
+| [0015](0015-firestore-as-database.md) | Firestore as the database | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

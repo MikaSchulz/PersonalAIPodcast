@@ -238,7 +238,7 @@ def test_paused_answer_is_continued_and_every_part_is_paid_for(meter):
     assert (result.text, result.found) == ("Hello", ("https://a.org",))
     assert [m["role"] for m in sdk.requests[1]["messages"]] == ["user", "assistant"]
     assert sdk.requests[1]["messages"][1]["content"] == paused().content
-    assert [request["tools"][0]["max_uses"] for request in sdk.requests] == [3, 2]
+    assert [request["tools"][0]["max_uses"] for request in sdk.requests] == [3, 3]
     assert meter.spent == pytest.approx(0.017 + 0.007)
 
 

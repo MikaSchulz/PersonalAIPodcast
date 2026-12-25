@@ -8,7 +8,6 @@ from podcast.ai import AIError, Answer, AnswerError
 from podcast.research import TooFewSources
 
 TODAY = date(2026, 12, 25)
-MODELS = {"read": "reader", "compare": "comparer"}
 FEED = "https://feed.example.org/rss"
 RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel>
 <item><title>Older</title><link>https://feed.example.org/1</link><pubDate>Mon, 21 Dec 2026 08:00:00 GMT</pubDate></item>
@@ -25,12 +24,13 @@ class FakeClaude:
         self.calls = []
 
     def ask(self, step, model, system, prompt, max_written, tools=(), schema=None):
-        self.calls.append((step, model, system, prompt))
+        self.calls.append((step, model, system, prompt, tools))
         reply = self.replies[step]
         reply = reply(prompt) if callable(reply) else reply
         if isinstance(reply, Exception):
             raise reply
-        return reply if isinstance(reply, Answer) else Answer("x", reply, fetched=("page",))
+        address = prompt.partition("<address>")[2].partition("</address>")[0]
+        return reply if isinstance(reply, Answer) else Answer("x", reply, fetched=(address,))
 
 
 def order(**fields):
@@ -56,7 +56,7 @@ def allow(url):
 
 
 def read(claude, found=None, check=allow, **fields):
-    return research.read(order(**fields), found or links(), claude, MODELS, TODAY, check, progress=lambda text: None)
+    return research.read(order(**fields), found or links(), claude, "reader", TODAY, check, progress=lambda text: None)
 
 
 def feed_server(url):
@@ -174,17 +174,51 @@ def test_general_problem_with_claude_stops_the_run():
         read(FakeClaude(read=AIError("no connection")))
 
 
+def test_only_the_checked_page_counts():
+    def reply(prompt):
+        return Answer("x", note(), fetched=("https://other.org/a",)) if "https://s0.org" in prompt else note()
+
+    claude = FakeClaude(read=reply)
+    dossier = read(claude)
+
+    assert [page["url"] for page in dossier["skipped"]] == ["https://s0.org/a"]
+    assert [call[4][0].definition["allowed_domains"] for call in claude.calls][:2] == [["s0.org"], ["s1.org"]]
+
+
+def test_link_leads_to_where_the_page_really_is():
+    dossier = read(FakeClaude(read=note()), check=lambda url: allow(url.replace("/a", "/moved")))
+    assert dossier["claims"][0]["link"] == dossier["sources"][0]["url"] == "https://s0.org/moved"
+
+
+def test_gaps_from_the_search_are_kept_and_shown():
+    found = links(missing=["critics"], failed_feeds=[{"url": "https://down.org", "detail": "status 500"}])
+    found["pages"][0]["from"] = "feed"
+    dossier = read(FakeClaude(read=note()), found)
+    text = research.describe(dossier)
+    assert "4 (1 from own feeds, 3 from web search)" in text
+    assert "https://down.org (status 500)" in text and "No good page found for: critics" in text
+
+
+def test_dossier_holds_nothing_but_notes_and_short_claims():
+    dossier = read(FakeClaude(read=note(*["x" * 9_000] * 50, page_text="FULL TEXT")))
+    assert set(dossier["sources"][0]) == {"id", "url", "angle", "from", "title", "publisher", "published"}
+    assert "FULL TEXT" not in json.dumps(dossier)
+    assert len(dossier["claims"]) == 4 * research.MAX_CLAIMS_PER_PAGE
+    assert max(len(claim["text"]) for claim in dossier["claims"]) == research.MAX_CLAIM_LENGTH
+
+
 def test_contradictions_need_known_claims_from_different_sources():
     entries = [["c1", "c3"], ["c1", "c2"], ["c1", "c99"], ["c1", "c1"]]
     reply = {"contradictions": [{"claims": ids, "note": "n"} for ids in entries]}
-    dossier = read(FakeClaude(read=note("Eins", "Zwei"), compare=reply))
+    claude = FakeClaude(read=note("Eins", "Zwei"), compare=reply)
+    dossier = research.compare(order(), read(claude), claude, "comparer")
     assert dossier["contradictions"] == [{"claims": ["c1", "c3"], "note": "n"}]
 
 
 def test_prompts_are_complete():
     claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
     research.find(order(), claude, "finder", TODAY)
-    read(claude)
+    research.compare(order(), read(claude), claude, "comparer")
     systems = {call[0]: call[2] for call in claude.calls}
     assert set(systems) == {"find", "read", "compare"}
     assert "{" not in "".join(systems.values())

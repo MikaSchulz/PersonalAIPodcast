@@ -9,6 +9,7 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from podcast import optout, web
 from podcast.ai import AnswerError, Claude, ServerTool
@@ -26,9 +27,16 @@ MAX_CLAIM_LENGTH = 500
 # Nobody knows the length of search results in advance, so 10,000 tokens is a generous guess.
 SEARCH = ServerTool({"type": "web_search_20250305", "name": "web_search"}, 5, 10_000, is_search=True)
 PAGE_TOKENS = 12_000
-FETCH = ServerTool(
-    {"type": "web_fetch_20250910", "name": "web_fetch", "max_content_tokens": PAGE_TOKENS}, 1, PAGE_TOKENS
-)
+
+
+def _fetch_only(url: str) -> ServerTool:
+    definition = {
+        "type": "web_fetch_20250910",
+        "name": "web_fetch",
+        "max_content_tokens": PAGE_TOKENS,
+        "allowed_domains": [urlsplit(url).hostname],
+    }
+    return ServerTool(definition, max_uses=1, max_tokens_per_use=PAGE_TOKENS)
 
 
 def _object(**properties) -> dict:
@@ -94,12 +102,15 @@ def read(
     order: dict,
     links: dict,
     claude: Claude,
-    models: dict[str, str],
+    model: str,
     today: date,
     check: Callable[[str], optout.Result],
     progress: Callable[[str], None] = print,
 ) -> dict:
-    """Reads the pages one by one and returns the dossier. Claim numbers are unique within it."""
+    """Reads the pages one by one and returns the dossier, still without contradictions.
+
+    Claim numbers are unique within the episode.
+    """
     sources, claims, skipped, seen = [], [], [], set()
     for page in links["pages"]:
         if len(sources) == MAX_READ:
@@ -109,7 +120,7 @@ def read(
             continue
         seen.add(allowed.url)
         if allowed.status == optout.ALLOWED:
-            result = _read_page(order, allowed.url, claude, models["read"])
+            result = _read_page(order, allowed.url, claude, model)
         else:
             result = _skip(allowed.status, allowed.detail)
         if "reason" in result:
@@ -145,8 +156,24 @@ def read(
     }
     if len(sources) < MIN_SOURCES or not claims:
         raise TooFewSources(f"There is not enough material for a good episode.\n{describe(dossier)}")
-    dossier["contradictions"] = _compare(order, claims, claude, models["compare"])
     return dossier
+
+
+def compare(order: dict, dossier: dict, claude: Claude, model: str) -> dict:
+    """Returns the dossier with the contradictions between its sources."""
+    claims = dossier["claims"]
+    listed = "\n".join(
+        f"[{c['id']}] (source {c['source']}, {c['published'] or 'no date'}) {c['text']}" for c in claims
+    )
+    prompt = f"{_wish(order)}\n\n<claims>\n{listed}\n</claims>"
+    answer = claude.ask("compare", model, _prompt("compare"), prompt, 6_000, schema=COMPARE_SCHEMA)
+    source_of = {claim["id"]: claim["source"] for claim in claims}
+    contradictions = []
+    for entry in answer.data["contradictions"]:
+        ids = [number for number in dict.fromkeys(entry["claims"]) if number in source_of]
+        if len({source_of[number] for number in ids}) > 1:
+            contradictions.append({"claims": ids, "note": entry["note"]})
+    return dossier | {"contradictions": contradictions}
 
 
 def describe(dossier: dict) -> str:
@@ -169,35 +196,29 @@ def _read_page(order: dict, url: str, claude: Claude, model: str) -> dict:
     prompt = f"{_wish(order)}\n\n<address>{url}</address>"
     system = _prompt("read", max_claims=MAX_CLAIMS_PER_PAGE)
     try:
-        answer = claude.ask("read", model, system, prompt, 4_000, (FETCH,), schema=READ_SCHEMA)
+        answer = claude.ask("read", model, system, prompt, 4_000, (_fetch_only(url),), schema=READ_SCHEMA)
     except AnswerError as exc:  # one bad page must not stop the others
         return _skip(optout.UNREADABLE, str(exc))
     if not answer.fetched:  # then the notes would come from the model's memory
         if "url_not_allowed" in answer.fetch_errors:
             return _skip(optout.OPTED_OUT, "refused by Anthropic's fetch tool")
         return _skip(optout.UNREADABLE, ", ".join(answer.fetch_errors) or "the page was not fetched")
+    if [_same(fetched) for fetched in answer.fetched] != [_same(url)]:
+        # Only the checked page may be read, and the link must belong to the claims.
+        return _skip(optout.UNREADABLE, "another page was fetched instead")
     if not answer.data["readable"]:
         return _skip(optout.UNREADABLE, answer.data["problem"] or "no reason given")
     return answer.data
 
 
+def _same(url: str) -> str:
+    """The address without differences that do not matter."""
+    parts = urlsplit(url)
+    return f"{parts.netloc.lower()}{parts.path.rstrip('/')}?{parts.query}"
+
+
 def _skip(reason: str, detail: str) -> dict:
     return {"reason": reason, "detail": detail}
-
-
-def _compare(order: dict, claims: list[dict], claude: Claude, model: str) -> list[dict]:
-    listed = "\n".join(
-        f"[{c['id']}] (source {c['source']}, {c['published'] or 'no date'}) {c['text']}" for c in claims
-    )
-    prompt = f"{_wish(order)}\n\n<claims>\n{listed}\n</claims>"
-    answer = claude.ask("compare", model, _prompt("compare"), prompt, 6_000, schema=COMPARE_SCHEMA)
-    source_of = {claim["id"]: claim["source"] for claim in claims}
-    contradictions = []
-    for entry in answer.data["contradictions"]:
-        ids = [number for number in dict.fromkeys(entry["claims"]) if number in source_of]
-        if len({source_of[number] for number in ids}) > 1:
-            contradictions.append({"claims": ids, "note": entry["note"]})
-    return contradictions
 
 
 def _prompt(name: str, **values) -> str:

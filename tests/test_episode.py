@@ -9,6 +9,7 @@ import main
 from podcast import episode, research
 from podcast.ai import AIError
 from podcast.costs import LimitReached
+from podcast.optout import OptOutCheck
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -22,6 +23,7 @@ def fake_research(monkeypatch):
     calls = []
     monkeypatch.setattr(research, "find", lambda *args: calls.append("find") or {"pages": []})
     monkeypatch.setattr(research, "read", lambda *args: calls.append("read") or DOSSIER)
+    monkeypatch.setattr(research, "compare", lambda *args: calls.append("compare") or DOSSIER)
     monkeypatch.setattr(episode, "Claude", lambda meter: None)
     return calls
 
@@ -178,7 +180,7 @@ def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys):
     assert "Sources read: 0" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("error", [AIError("problem"), LimitReached("problem"), research.TooFewSources("problem")])
+@pytest.mark.parametrize("error", [AIError("problem"), LimitReached("problem")])
 def test_interrupted_episode_goes_on_after_the_last_finished_step(
     start, tmp_path, monkeypatch, capsys, fake_research, error
 ):
@@ -186,16 +188,33 @@ def test_interrupted_episode_goes_on_after_the_last_finished_step(
         raise error
 
     with monkeypatch.context() as broken:
-        broken.setattr(research, "read", fail)
+        broken.setattr(research, "compare", fail)
         assert start(answer="y") == 1
     [folder] = (tmp_path / "private/episodes").iterdir()
     output = capsys.readouterr().out
     assert "problem" in output and f"continue {folder.name}" in output
 
     assert run_command(monkeypatch, "continue", folder.name) == 0
-    assert fake_research == ["find", "read"]
+    assert fake_research == ["find", "read", "compare"]
 
 
 def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert run_command(monkeypatch, "continue", "missing") == 2
     assert "No episode 'missing'" in capsys.readouterr().out
+
+
+def test_too_little_material_asks_for_a_new_order(start, monkeypatch, capsys):
+    def fail(*args):
+        raise research.TooFewSources("Not enough.")
+
+    monkeypatch.setattr(research, "read", fail)
+    assert start(answer="y") == 1
+    output = capsys.readouterr().out
+    assert "Not enough." in output and "new order" in output and "continue" not in output
+
+
+def test_reading_uses_the_real_opt_out_check(start, monkeypatch):
+    checks = []
+    monkeypatch.setattr(research, "read", lambda *args: checks.append(args[-1]) or DOSSIER)
+    start(answer="y")
+    assert checks[0].__func__ is OptOutCheck.check

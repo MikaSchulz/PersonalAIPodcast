@@ -56,7 +56,7 @@ class OptOutCheck:
 
     def _robots_allow(self, url: str) -> bool:
         text = self._site_file(url, "/robots.txt")
-        if text is None:
+        if text is None or _is_web_page(text):
             return True
         try:
             rules = Protego.parse(text)
@@ -66,8 +66,7 @@ class OptOutCheck:
 
     def _reserved_by_file(self, url: str) -> bool | None:
         text = self._site_file(url, "/.well-known/tdmrep.json")
-        # Many sites answer with a normal web page when a file does not exist.
-        if text is None or text.lstrip("\ufeff \t\r\n").startswith("<"):
+        if text is None or _is_web_page(text):
             return None
         try:
             rules = json.loads(text.lstrip("\ufeff"))
@@ -140,9 +139,15 @@ class _Head(HTMLParser):
             self.reserved = _reservation(values.get("content"))
 
 
+def _is_web_page(text: str) -> bool:
+    """Many sites answer with a normal web page when a file does not exist."""
+    return text.lstrip("\ufeff \t\r\n").startswith("<")
+
+
 def _reservation(value) -> bool | None:
     """Other values than 0 and 1 count as not set, as the protocol defines."""
-    return {"0": False, "1": True}.get(str(value).strip())
+    values = {part.strip() for part in str(value).split(",")}  # a header sent twice arrives as "1, 1"
+    return True if "1" in values else False if "0" in values else None
 
 
 def _matches(pattern: str, path: str) -> bool:

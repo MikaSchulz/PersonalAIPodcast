@@ -63,10 +63,16 @@ def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
 
         def read(results: dict) -> dict:
             print("Reading the pages one by one ...")
-            return research.read(order, results["links"], claude, models, today, OptOutCheck().check)
+            return research.read(order, results["links"], claude, models["read"], today, OptOutCheck().check)
 
-        results = run_steps(store, episode_id, {"links": find, "dossier": read})
-    except (AIError, costs.LimitReached, research.TooFewSources) as exc:
+        def compare(results: dict) -> dict:
+            return research.compare(order, results["notes"], claude, models["compare"])
+
+        results = run_steps(store, episode_id, {"links": find, "notes": read, "dossier": compare})
+    except research.TooFewSources as exc:
+        print(f"\n{exc}\n\nSpent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")
+        return 1
+    except (AIError, costs.LimitReached) as exc:
         print(f"\n{exc}\n\nSpent so far: ${meter.spent:.2f}")
         print(f"Finished steps are saved. Go on with: python3 main.py continue {episode_id}")
         return 1

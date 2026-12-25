@@ -1,6 +1,6 @@
 # 0013: Produce episodes on the owner's computer until the app exists
 
-- **Status:** accepted
+- **Status:** accepted, the sentence about the API key is superseded by [0014](0014-sign-in-without-a-stored-key.md)
 - **Date:** 2026-12-25
 
 ## Context
