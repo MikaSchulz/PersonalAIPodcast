@@ -34,12 +34,19 @@ class EpisodeStore:
 
     def save(self, episode_id: str, name: str, data: dict) -> None:
         """Writes a result completely or not at all, so an interrupted run leaves no half file."""
+        self._write(episode_id, f"{name}.json", json.dumps(data, ensure_ascii=False, indent=2))
+
+    def save_text(self, episode_id: str, name: str, text: str) -> None:
+        """Writes a file for people to read. No step depends on it."""
+        self._write(episode_id, f"{name}.md", text)
+
+    def _write(self, episode_id: str, file_name: str, text: str) -> None:
         folder = self.path(episode_id)
         handle, temporary = tempfile.mkstemp(dir=folder, suffix=".tmp")
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-            os.replace(temporary, folder / f"{name}.json")
+                f.write(text)
+            os.replace(temporary, folder / file_name)
         except BaseException:
             os.unlink(temporary)
             raise

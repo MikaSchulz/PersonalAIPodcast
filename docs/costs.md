@@ -53,7 +53,7 @@ Savings cannot simply be added up, because some affect the same step.
 
 ## Plan for M1
 
-Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). The steps after the research are not built yet.
+Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back for what is missing, and only weak passages are revised. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md) and [0018](decisions/0018-cheaper-model-searches.md). The steps after the script are not built yet.
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
@@ -87,6 +87,10 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
 **Feeds instead of searches** would save a cent per search. They only help with current topics and cover only a limited set of sites, so they stay an addition.
+
+**Correcting the length.** If the script is more than 20% too short or too long, one extra call rewrites some sections. Assumed: 25,000 tokens read and 5,000 written, about $0.10 for 15 minutes. It only runs if the final edit still fits below the limit, otherwise the script stays as it is and says so. Because it should be the exception, it is not part of the estimate.
+
+**What writing can cost at most:** the answer may use up to 20,000 tokens for 15 minutes, including the thinking, so $0.20 plus about 2 cents for reading. The material of the finished run, without sources that are no longer used, comes to roughly 10,000 tokens together with the instructions, calculated from the number of characters. The estimate assumes 17,000.
 
 ## Later: series
 

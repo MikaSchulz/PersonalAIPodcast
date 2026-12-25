@@ -70,10 +70,14 @@ class OptOutCheck:
         except web.WebError as exc:
             return Result(UNCLEAR, url, str(exc))
 
+    def on_list(self, url: str) -> bool:
+        """Whether the site is on our list of sites that are not used. Needs no network."""
+        host = (urlsplit(url).hostname or "").rstrip(".")
+        return any(host == domain or host.endswith(f".{domain}") for domain in self._never_use)
+
     def _refused(self, url: str) -> Result | None:
         """Why the page cannot be used, as far as its address and the rules for bots show it."""
-        host = (urlsplit(url).hostname or "").rstrip(".")
-        if any(host == domain or host.endswith(f".{domain}") for domain in self._never_use):
+        if self.on_list(url):
             return Result(OPTED_OUT, url, "on our list of sites that are not used")
         if self._max_address and len(url) > self._max_address:
             return Result(UNREADABLE, url, "address too long to be opened")

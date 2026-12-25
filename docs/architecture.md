@@ -2,7 +2,7 @@
 
 How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 25 December 2026.
 
-Today, a program on the owner's Mac takes an order and researches it up to a finished dossier. Script, voice, app and Google Cloud are planned. For the voice, the code is there but not connected.
+Today, a program on the owner's Mac takes an order, researches it and writes the script. The final edit, voice, app and Google Cloud are planned. For the voice, the code is there but not connected.
 
 The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
 
@@ -93,8 +93,12 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Choose | `links.json` | [research](../podcast/research.py) | [choose](../podcast/prompts/choose.md) |
 | Read | `reading.json`, then `notes.json` | [research](../podcast/research.py) | [read](../podcast/prompts/read.md) |
 | Check | `checked.json`, at the end `dossier.json` | [material](../podcast/material.py) | [check](../podcast/prompts/check.md) |
+| Write | `written.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
+| Correct the length, only if it is off by more than a fifth | `script.json`, and `script.md` for reading | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
 
-Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge has only been tested with stand-ins.
+Every section of the script names the key points and claims it covers. Claims that do not exist are taken out by the program, and so are sources that went on one of our lists after they were read.
+
+Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge and writing have only been tested with stand-ins.
 
 ## Decisions
 

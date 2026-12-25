@@ -1,14 +1,14 @@
-"""Runs an episode on request: confirm the order, approve the plan, then research in rounds."""
+"""Runs an episode on request: confirm the order, approve the plan, research in rounds, then write."""
 
 import os
 from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, material, optout, planning, research
-from podcast.ai import MAX_ADDRESS, AIError, Claude
+from podcast import costs, material, optout, planning, research, script
+from podcast.ai import MAX_ADDRESS, AIError, AnswerError, Claude
 from podcast.episode_store import EpisodeStore
 from podcast.optout import OptOutCheck
-from podcast.order import Order, OrderError, load_order, with_prior_knowledge
+from podcast.order import Order, OrderError, load_order, with_profile
 from podcast.steps import run_steps
 
 DECLINED = ("", "n", "no", "nein")
@@ -48,7 +48,7 @@ def run(order_path: str, config: dict, assume_yes: bool = False) -> int:
     episode_id = store.create(order.topic)
     store.save(episode_id, "order", order.to_dict())
     print(f"\nOrder saved: {store.path(episode_id)}")
-    return _produce(store, episode_id, settings, assume_yes)
+    return _produce(store, episode_id, config, assume_yes)
 
 
 def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
@@ -63,15 +63,17 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False) -> int:
     if (draft and "headlines" not in draft) or (not draft and searched):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
-    return _produce(store, episode_id, settings, assume_yes)
+    return _produce(store, episode_id, config, assume_yes)
 
 
-def _produce(store: EpisodeStore, episode_id: str, settings: dict, assume_yes: bool) -> int:
-    order = store.load(episode_id, "order")
+def _produce(store: EpisodeStore, episode_id: str, config: dict, assume_yes: bool) -> int:
+    settings, order = config["episode"], store.load(episode_id, "order")
     meter = costs.CostMeter(store, episode_id, settings["limit_usd"])
     go_on = f"Go on with: python3 main.py continue {episode_id}"
     try:
         dossier = _research(store, episode_id, order, settings, meter, assume_yes)
+        print(f"\n{material.describe(dossier)}")
+        written = _write(store, episode_id, order, dossier, settings, meter, config["tts"]["chars_per_minute"])
     except PlanNotApproved:
         print(f"\nStopped before the research. Spent so far: ${meter.spent:.2f}. The plan is saved. {go_on}")
         return 1
@@ -84,11 +86,53 @@ def _produce(store: EpisodeStore, episode_id: str, settings: dict, assume_yes: b
         print(f"Finished steps are saved. {go_on}")
         return 1
 
-    print(f"\n{material.describe(dossier)}")
+    store.save_text(episode_id, "script", script.readable(written))
+    print(f"\n{script.describe(written)}")
     print(f"\nSpent so far: ${meter.spent:.2f}. Details: python3 main.py costs {episode_id}")
-    print(f"Dossier: {store.path(episode_id) / 'dossier.json'}")
-    print("Writing the script is not built yet.")
+    print(f"To read: {store.path(episode_id) / 'script.md'}")
+    print("Its facts and quality have not been checked yet, that step is not built.")
     return 0
+
+
+def _write(
+    store: EpisodeStore,
+    episode_id: str,
+    order: dict,
+    dossier: dict,
+    settings: dict,
+    meter: costs.CostMeter,
+    chars_per_minute: int,
+) -> dict:
+    """Writes the script and corrects its length once if necessary."""
+    models, limit, today, claude = settings["models"], settings["limit_usd"], date.today(), Claude(meter)
+    usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
+
+    def for_writing() -> dict:
+        return with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+
+    def write(results: dict) -> dict:
+        print("\nWriting the script ...")
+        return script.write(for_writing(), usable, claude, models["write"], today, chars_per_minute)
+
+    def fit(results: dict) -> dict:
+        written = results["written"]
+        if not script.length_is_off(written):
+            return written
+        if not costs.length_fix_fits(models, order["length_minutes"], meter.spent, limit):
+            print("The length is off, but correcting it would no longer fit below the cost limit.")
+            return written
+        print("Correcting the length ...")
+        try:
+            return script.fit_length(for_writing(), usable, written, claude, models["write"], today)
+        except (AnswerError, costs.LimitReached) as exc:
+            print(f"The length could not be corrected: {exc}")
+            return written
+
+    return run_steps(store, episode_id, {"written": write, "script": fit})["script"]
+
+
+def _never_used(settings: dict) -> list[str]:
+    return settings["never_use"] + settings["state_media"] + settings["summarisers"]
 
 
 def _research(
@@ -96,13 +140,14 @@ def _research(
 ) -> dict:
     """Plans, searches and reads, then goes back for what is missing, within fixed ends. Returns the dossier."""
     models, limit, today = settings["models"], settings["limit_usd"], date.today()
-    never_use = settings["never_use"] + settings["state_media"] + settings["summarisers"]
+    never_use = _never_used(settings)
     sites = OptOutCheck(never_use=never_use, max_address=MAX_ADDRESS)
     known_sites = never_use + settings["check_first"]
     claude = Claude(meter)
 
     def for_planning() -> dict:
-        return with_prior_knowledge(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+        limits = settings["min_minutes"], settings["max_minutes"]
+        return with_profile(order, settings["profile_path"], *limits, fields=("prior_knowledge",))
 
     def draft(results: dict) -> dict:
         print("\nPlanning ...")

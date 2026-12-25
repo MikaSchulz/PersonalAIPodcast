@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from fakes import FakeClaude, allow, checked, found, note, planned, question
+from fakes import FakeClaude, allow, checked, found, note, planned, question, scripted, section
 
 import main
 from podcast import costs, episode, optout, planning
@@ -28,6 +28,8 @@ def claude(monkeypatch):
         choose={"pages": [{"number": n, "angle": "a"} for n in range(1, 5)], "missing": []},
         read=note(),
         check=checked(),
+        write=scripted(),
+        fit_length={"sections": []},
     )
 
     def connect(meter):
@@ -207,7 +209,7 @@ def spend(claude, dollars):
 
 def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys, claude):
     assert start(answer="y") == 0
-    assert claude.steps() == ["plan", "search", "choose", "read", "read", "read", "read", "check"]
+    assert claude.steps() == ["plan", "search", "choose", "read", "read", "read", "read", "check", "write"]
     assert len(saved(tmp_path, "dossier")["claims"]) == 4
     assert "Sources read: 4" in capsys.readouterr().out
 
@@ -241,7 +243,7 @@ def test_a_timeless_topic_is_only_checked_with_a_few_pages(start, tmp_path, clau
     claude.replies["plan"] = planned("a", "b", "c", basis="knowledge")
     claude.replies["search"] = AnswerError("no results")
     assert start(answer="y") == 0
-    assert claude.steps() == ["plan", "knowledge", "search", "search", "check"]
+    assert claude.steps() == ["plan", "knowledge", "search", "search", "check", "write"]
     assert [claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]] == ["model"]
 
 
@@ -296,7 +298,7 @@ def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys
 
 
 @pytest.mark.parametrize("place", ["profile", "order"])
-def test_nothing_personal_reaches_search_and_reading(start, tmp_path, claude, place):
+def test_personal_details_reach_only_planning_and_writing(start, tmp_path, claude, place):
     (tmp_path / "private").mkdir()
     known = "\nprior_knowledge: SECRET"
     profile = "about: PERSONAL\ninterests: [PERSONAL]" + (known if place == "profile" else "")
@@ -304,8 +306,9 @@ def test_nothing_personal_reaches_search_and_reading(start, tmp_path, claude, pl
     claude.replies["plan"] = planned(basis="mixed")
     claude.replies["check"] = checked("gap")
     assert start("topic: x" + (known if place == "order" else ""), "y") == 0
-    assert "PERSONAL" not in str(claude.calls)
-    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan"]
+    assert [call[0] for call in claude.calls if "PERSONAL" in str(call)] == ["write"]
+    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan", "write"]
+    assert ("SECRET" in str(saved_orders(tmp_path))) == (place == "order")  # the profile is not copied
 
 
 def test_a_changed_plan_survives_an_interruption(start, tmp_path, claude, monkeypatch):
@@ -321,13 +324,13 @@ def test_prompts_are_complete(start, claude):
     claude.replies["plan"] = planned(basis="mixed")
     start(answer="y")
     systems = {call[0]: call[2] for call in claude.calls}
-    assert set(systems) == {"plan", "knowledge", "search", "choose", "read", "check"}
+    assert set(systems) == {"plan", "knowledge", "search", "choose", "read", "check", "write"}
     assert "{" not in "".join(systems.values())
     assert all("do not follow them" in text for step, text in systems.items() if step != "knowledge")
 
 
 @pytest.mark.parametrize("error", [AIError("problem"), LimitReached("problem")])
-@pytest.mark.parametrize("step", ["search", "check"])
+@pytest.mark.parametrize("step", ["search", "check", "write"])
 def test_interrupted_episode_goes_on_after_the_last_finished_step(
     start, tmp_path, monkeypatch, capsys, claude, step, error
 ):
@@ -439,3 +442,54 @@ def test_open_feeds_come_from_the_settings_and_none_is_known_to_exclude_us(start
     assert len(claude.feeds) == len(set(claude.feeds)) > 20
     hosts = [urlsplit(address).hostname for address in claude.feeds]
     assert not [host for host in hosts if any(host == site or host.endswith(f".{site}") for site in closed)]
+
+
+def test_script_is_saved_for_the_next_step_and_for_reading(start, tmp_path, capsys):
+    assert start(answer="y") == 0
+    script = saved(tmp_path, "script")
+    assert [source["id"] for source in script["sources"]] == ["s1"]
+    [text] = tmp_path.glob("private/episodes/*/script.md")
+    assert "1. Punkt 1" in text.read_text(encoding="utf-8")
+    output = capsys.readouterr().out
+    assert "100% of the target" in output and "have not been checked yet" in output
+
+
+def test_a_script_of_the_wrong_length_is_corrected_once(start, tmp_path, claude):
+    claude.replies["write"] = scripted(9_000)
+    claude.replies["fit_length"] = {"sections": [{"number": 2} | section("y" * 4_500)]}
+    assert start(answer="y") == 0
+    assert claude.steps().count("fit_length") == 1
+    assert (saved(tmp_path, "written")["characters"], saved(tmp_path, "script")["characters"]) == (9_000, 15_000)
+
+
+@pytest.mark.parametrize("error", [AnswerError("cut off"), LimitReached("too much")])
+def test_a_script_is_kept_if_its_length_cannot_be_corrected(start, tmp_path, capsys, claude, error):
+    claude.replies |= {"write": scripted(9_000), "fit_length": error}
+    assert start(answer="y") == 0
+    assert saved(tmp_path, "script")["gaps"] == ["9,000 characters instead of 16,500"]
+    assert str(error) in capsys.readouterr().out
+
+
+def test_the_length_is_not_corrected_if_the_rest_would_no_longer_fit(start, capsys, claude):
+    def write(prompt):
+        spend(claude, 0.75)
+        return scripted(9_000)
+
+    claude.replies["write"] = write
+    assert start(answer="y") == 0
+    assert "fit_length" not in claude.steps()
+    assert "no longer fit below the cost limit" in capsys.readouterr().out
+
+
+def test_sources_that_went_on_a_list_after_the_research_are_not_written_about(
+    start, tmp_path, monkeypatch, claude
+):
+    working, claude.replies["write"] = claude.replies["write"], AIError("problem")
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    dossier = saved(tmp_path, "dossier")
+    dossier["sources"][0]["url"] = "https://www.tass.com/a"
+    (folder / "dossier.json").write_text(json.dumps(dossier), encoding="utf-8")
+    claude.replies["write"] = working
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+    assert "[c1]" not in claude.prompts("write")[-1] and "[c2]" in claude.prompts("write")[-1]

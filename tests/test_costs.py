@@ -54,3 +54,10 @@ def test_an_extra_round_only_fits_if_the_rest_of_the_episode_still_does():
     assert not costs.round_fits(MODELS, 15, spent=0.53, limit=1.00, before_check=True)
     assert not costs.round_fits(MODELS, 30, spent=0.20, limit=1.00)
     assert not costs.round_fits(MODELS, 15, spent=0.54, limit=1.00)
+
+
+def test_the_length_is_only_corrected_if_the_final_edit_still_fits():
+    # Correction $0.10, final edit $0.219
+    assert costs.length_fix_fits(MODELS, 15, spent=0.68, limit=1.00)
+    assert not costs.length_fix_fits(MODELS, 15, spent=0.69, limit=1.00)
+    assert not costs.length_fix_fits(MODELS, 30, spent=0.40, limit=1.00)
