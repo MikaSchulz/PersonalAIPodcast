@@ -13,8 +13,8 @@ def test_estimate_matches_the_documented_calculation():
     result = costs.estimate(MODELS, 15)
 
     assert {step: round(cost, 3) for step, cost in result.items()} == {
-        "find": 0.150,
-        "read": 0.023,
+        "find": 0.267,
+        "read": 0.034,
         "compare": 0.001,
         "write": 0.130,
         "check_quality": 0.050,
@@ -29,7 +29,7 @@ def test_only_script_steps_grow_with_length():
     assert long["find"] == short["find"]
     assert long["read"] == short["read"]
     assert long["write"] == pytest.approx(2 * short["write"])
-    assert sum(long.values()) == pytest.approx(0.85, abs=0.005)
+    assert sum(long.values()) == pytest.approx(0.97, abs=0.005)
 
 
 def test_unknown_model_is_refused_instead_of_counted_as_free():

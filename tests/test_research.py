@@ -67,7 +67,7 @@ def test_sources_come_from_own_feeds_and_from_web_search():
     picked = [{"url": u, "angle": "a"} for u in ("https://feed.example.org/2", "https://found.org", "https://made-up.org")]
     claude = FakeClaude(find=Answer("x", {"pages": picked, "missing": ["critics"]}, found=("https://found.org",)))
 
-    result = research.find(order(feeds=[FEED, "https://down.org"]), claude, "finder", TODAY, feed_server)
+    result = research.find(order(feeds=[FEED, "https://down.org"]), claude, "finder", TODAY, allow, feed_server)
 
     assert [(p["url"], p["from"], p["published"]) for p in result["pages"]] == [
         ("https://feed.example.org/2", "feed", "2026-12-24"),
@@ -80,11 +80,26 @@ def test_sources_come_from_own_feeds_and_from_web_search():
     assert "SECRET TEASER" not in prompt
 
 
+def test_entries_of_sites_that_exclude_us_never_reach_the_paid_search():
+    claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}))
+
+    def check_site(url):
+        return optout.Result(optout.OPTED_OUT if url.endswith("/2") else optout.ALLOWED, url)
+
+    research.find(order(feeds=[FEED]), claude, "finder", TODAY, check_site, feed_server)
+    assert "Older" in claude.calls[0][3] and "Newer" not in claude.calls[0][3]
+
+    result = research.find(
+        order(feeds=[FEED]), claude, "finder", TODAY, lambda url: optout.Result(optout.OPTED_OUT, url), feed_server
+    )
+    assert "opts out" in result["failed_feeds"][0]["detail"]
+
+
 def test_nothing_personal_is_used_for_research():
     personal = {"about": "PERSONAL", "prior_knowledge": "PERSONAL", "interests": ["PERSONAL"]}
     claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
 
-    research.find(order(**personal), claude, "finder", TODAY)
+    research.find(order(**personal), claude, "finder", TODAY, allow)
     read(claude, **personal)
 
     assert "PERSONAL" not in str(claude.calls)
@@ -165,8 +180,12 @@ def test_two_addresses_of_the_same_page_count_once():
 
 
 def test_too_few_sources_stop_the_run_with_reasons():
+    claude = FakeClaude(read=lambda prompt: note(readable="s0" in prompt or "s1" in prompt))
+    dossier = read(claude)
+    assert len(dossier["claims"]) == 2  # kept, because reading was paid for
     with pytest.raises(TooFewSources, match="(?s)not enough material.*2 not readable"):
-        read(FakeClaude(read=lambda prompt: note(readable="s0" in prompt or "s1" in prompt)))
+        research.compare(order(), dossier, claude, "comparer")
+    assert "compare" not in [call[0] for call in claude.calls]
 
 
 def test_general_problem_with_claude_stops_the_run():
@@ -217,7 +236,7 @@ def test_contradictions_need_known_claims_from_different_sources():
 
 def test_prompts_are_complete():
     claude = FakeClaude(find=Answer("x", {"pages": [], "missing": []}), read=note())
-    research.find(order(), claude, "finder", TODAY)
+    research.find(order(), claude, "finder", TODAY, allow)
     research.compare(order(), read(claude), claude, "comparer")
     systems = {call[0]: call[2] for call in claude.calls}
     assert set(systems) == {"find", "read", "compare"}

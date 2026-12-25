@@ -1,6 +1,6 @@
 # What an episode costs
 
-**This is an estimate, nothing has been measured yet.** The text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
+**This is mostly an estimate.** Only the research has been measured, once. The other text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
 
 Example: one 15-minute dialogue, about 16,500 spoken characters.
 
@@ -51,20 +51,22 @@ Savings cannot simply be added up, because some affect the same step.
 
 ## Plan for M1
 
-Sonnet finds the pages, because everything else builds on good sources. Haiku only reads them. Only weak passages are revised. That gives **about $0.51 per episode**, or about $15 for a daily episode over 30 days. See [decision 0012](decisions/0012-stronger-model-where-it-counts.md).
+Sonnet finds the pages, because everything else builds on good sources. Haiku only reads them. Only weak passages are revised. That gives **about $0.64 per episode**, or about $19 for a daily episode over 30 days. See [decision 0012](decisions/0012-stronger-model-where-it-counts.md).
+
+The first plan came to $0.51. The first real run then showed that finding pages reads more than twice as much as assumed, because Sonnet reads all earlier results again after each search. "Find" and "Read" now use the measured amounts, the other steps are still assumptions.
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
-| Find: 5 searches | Sonnet 5.6 | 40,000 | 2,000 | $0.150, of which $0.050 for searches |
-| Read: 15 pages | Haiku 5.5 | 15 × 8,000 | 15 × 1,500 | $0.023 |
+| Find: 5 searches | Sonnet 5.6 | 90,000 | 3,700 | $0.267, of which $0.050 for searches |
+| Read: 15 pages | Haiku 5.5 | 15 × 14,500 | 15 × 1,600 | $0.034 |
 | Compare: find contradictions | Haiku 5.5 | 6,000 | 1,500 | $0.001 |
 | Write the script | Sonnet 5.6 | 15,000 | 10,000 | $0.130 |
 | Check quality | Sonnet 5.6 | 10,000 | 3,000 | $0.050 |
 | Revise weak passages | Sonnet 5.6 | 18,000 | 3,000 | $0.066 |
 | Check facts | Sonnet 5.6 | 20,000 | 5,000 | $0.090 |
-| **Total** | | | | **about $0.51** |
+| **Total** | | | | **about $0.64** |
 
-For other lengths, the program scales the last four steps with the length and leaves the research unchanged. A 30-minute episode comes to about $0.85.
+For other lengths, the program scales the last four steps with the length and leaves the research unchanged. A 30-minute episode comes to about $0.97, which is very close to the limit of $1.00.
 
 **Voice, from M2:** daily 15-minute episodes need about 500,000 characters per month, which is within the free tier.
 
@@ -82,7 +84,8 @@ The limit is $1.00 per episode, set in `config.yaml`.
 
 ## Measured values
 
-None yet. Filled in from the first real episodes in M1.
+From real runs in M1.
 
 | Date | Length | Estimated | Measured | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-12-25 | research only | $0.17 | $0.275 | Find: $0.270, 91,673 read, 3,711 written, 5 searches. Read: $0.005 for 2 pages, 29,037 read, 3,198 written. Stopped, because 9 of 11 pages opted out |

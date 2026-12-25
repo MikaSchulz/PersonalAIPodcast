@@ -54,23 +54,25 @@ def resume(episode_id: str, config: dict) -> int:
 def _produce(store: EpisodeStore, episode_id: str, settings: dict) -> int:
     order, models, today = store.load(episode_id, "order"), settings["models"], date.today()
     meter = costs.CostMeter(store, episode_id, settings["limit_usd"])
+    check = OptOutCheck()
     try:
         claude = Claude(meter)
 
         def find(results: dict) -> dict:
             print("\nLooking for sources ...")
-            return research.find(order, claude, models["find"], today)
+            return research.find(order, claude, models["find"], today, check.check_site)
 
         def read(results: dict) -> dict:
             print("Reading the pages one by one ...")
-            return research.read(order, results["links"], claude, models["read"], today, OptOutCheck().check)
+            return research.read(order, results["links"], claude, models["read"], today, check.check)
 
         def compare(results: dict) -> dict:
             return research.compare(order, results["notes"], claude, models["compare"])
 
         results = run_steps(store, episode_id, {"links": find, "notes": read, "dossier": compare})
     except research.TooFewSources as exc:
-        print(f"\n{exc}\n\nSpent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")
+        print(f"\n{exc}\n\nWhat was found is saved: {store.path(episode_id) / 'notes.json'}")
+        print(f"Spent: ${meter.spent:.2f}. Try a broader topic or other feeds in a new order.")
         return 1
     except (AIError, costs.LimitReached) as exc:
         print(f"\n{exc}\n\nSpent so far: ${meter.spent:.2f}")

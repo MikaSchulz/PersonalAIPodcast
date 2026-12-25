@@ -54,6 +54,16 @@ class OptOutCheck:
         except web.WebError as exc:
             return Result(UNCLEAR, url, str(exc))
 
+    def check_site(self, url: str) -> Result:
+        """Only looks at the rule files, not at the page. Quick, for sorting out many addresses."""
+        try:
+            if not self._robots_allow(url):
+                return Result(OPTED_OUT, url, "robots.txt")
+            self._reserved_by_file(url)  # not final, the page itself can still say otherwise
+            return Result(ALLOWED, url)
+        except web.WebError as exc:
+            return Result(UNCLEAR, url, str(exc))
+
     def _robots_allow(self, url: str) -> bool:
         text = self._site_file(url, "/robots.txt")
         if text is None or _is_web_page(text):

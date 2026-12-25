@@ -69,9 +69,19 @@ class TooFewSources(Exception):
     """An episode from this material would not be worth listening to."""
 
 
-def find(order: dict, claude: Claude, model: str, today: date, fetch=web.fetch) -> dict:
+def find(
+    order: dict,
+    claude: Claude,
+    model: str,
+    today: date,
+    check_site: Callable[[str], optout.Result],
+    fetch=web.fetch,
+) -> dict:
     """Returns candidates for reading, most important first."""
-    entries, failed_feeds = read_feeds(order["feeds"], fetch)
+    # Entries that may not be read anyway would only cost money in the search.
+    entries, failed_feeds = read_feeds(
+        order["feeds"], fetch, allowed=lambda url: check_site(url).status == optout.ALLOWED
+    )
     listed = "\n".join(f"- {e['title']} ({e['published'] or 'no date'}) {e['url']}" for e in entries)
     prompt = f"Today is {today}.\n\n{_wish(order)}\n\n<feed_entries>\n{listed or 'none'}\n</feed_entries>"
     answer = claude.ask(
@@ -154,13 +164,18 @@ def read(
         "missing": links["missing"],
         "failed_feeds": links["failed_feeds"],
     }
-    if len(sources) < MIN_SOURCES or not claims:
-        raise TooFewSources(f"There is not enough material for a good episode.\n{describe(dossier)}")
     return dossier
+
+
+def require_enough(dossier: dict) -> None:
+    """Stops before anything is written if there is too little to write about."""
+    if len(dossier["sources"]) < MIN_SOURCES or not dossier["claims"]:
+        raise TooFewSources(f"There is not enough material for a good episode.\n{describe(dossier)}")
 
 
 def compare(order: dict, dossier: dict, claude: Claude, model: str) -> dict:
     """Returns the dossier with the contradictions between its sources."""
+    require_enough(dossier)
     claims = dossier["claims"]
     listed = "\n".join(
         f"[{c['id']}] (source {c['source']}, {c['published'] or 'no date'}) {c['text']}" for c in claims

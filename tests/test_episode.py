@@ -57,7 +57,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.51" in output
+    assert "about $0.64" in output
     assert "Stops at $1.00" in output
 
 
@@ -158,7 +158,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.511" in output
+    assert "$0.120" in output and "$0.638" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -203,12 +203,13 @@ def test_unknown_episode_cannot_be_continued(monkeypatch, capsys):
     assert "No episode 'missing'" in capsys.readouterr().out
 
 
-def test_too_little_material_asks_for_a_new_order(start, monkeypatch, capsys):
+def test_too_little_material_is_kept_and_asks_for_a_new_order(start, tmp_path, monkeypatch, capsys):
     def fail(*args):
         raise research.TooFewSources("Not enough.")
 
-    monkeypatch.setattr(research, "read", fail)
+    monkeypatch.setattr(research, "compare", fail)
     assert start(answer="y") == 1
+    assert list(tmp_path.glob("private/episodes/*/notes.json"))
     output = capsys.readouterr().out
     assert "Not enough." in output and "new order" in output and "continue" not in output
 

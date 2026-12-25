@@ -125,3 +125,12 @@ def test_excluded_page_is_not_even_opened_and_rules_are_fetched_once():
     check.check(PAGE)
     check.check(PAGE + "2")
     assert fetch.asked == ["https://example.org/robots.txt"]
+
+
+def test_quick_check_reads_only_the_rule_files():
+    fetch = site()
+    assert OptOutCheck(fetch).check_site(PAGE).status == optout.ALLOWED
+    assert PAGE not in fetch.asked
+    blocked = site({"/robots.txt": "User-agent: ClaudeBot\nDisallow: /"})
+    assert OptOutCheck(blocked).check_site(PAGE).status == optout.OPTED_OUT
+    assert OptOutCheck(site({"/robots.txt": 500})).check_site(PAGE).status == optout.UNCLEAR

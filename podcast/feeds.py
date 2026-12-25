@@ -1,6 +1,7 @@
 """Reads the listener's own feeds: titles, dates and links, no teasers."""
 
 import calendar
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import feedparser
@@ -11,8 +12,10 @@ MAX_ENTRIES = 60
 MAX_TITLE_LENGTH = 200
 
 
-def read_feeds(addresses: list[str], fetch=web.fetch) -> tuple[list[dict], list[dict]]:
-    """Returns the newest entries, evenly spread over the feeds, and the feeds that failed."""
+def read_feeds(
+    addresses: list[str], fetch=web.fetch, allowed: Callable[[str], bool] = lambda url: True
+) -> tuple[list[dict], list[dict]]:
+    """Returns the newest entries that may be read, evenly spread, and the feeds that are of no use."""
     entries, failed = [], []
     per_feed = max(1, MAX_ENTRIES // max(1, len(addresses)))
     for address in addresses:
@@ -22,9 +25,12 @@ def read_feeds(addresses: list[str], fetch=web.fetch) -> tuple[list[dict], list[
             failed.append({"url": address, "detail": str(exc)})
             continue
         found = _entries(answer) if answer.status == 200 else []
-        if found:
-            entries += found[:per_feed]
-        else:
+        newest = found[:per_feed]
+        usable = [entry for entry in newest if allowed(entry["url"])]
+        entries += usable
+        if newest and not usable:
+            failed.append({"url": address, "detail": "the site opts out or its rules could not be checked"})
+        elif not newest:
             detail = "no entries" if answer.status == 200 else f"status {answer.status}"
             failed.append({"url": address, "detail": detail})
     return entries, failed
