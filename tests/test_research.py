@@ -33,7 +33,7 @@ def choose(claude, hits):
 
 
 def entry(url, title="Feed title"):
-    return {"url": url, "title": title, "published": "2026-12-24"}
+    return {"url": url, "title": title, "published": "2026-12-24", "from": "feed"}
 
 
 def test_each_search_runs_on_its_own():
@@ -230,7 +230,7 @@ def test_gaps_from_the_search_are_kept_and_shown():
     given["pages"][0]["from"] = "feed"
     result = read(FakeClaude(read=note()), given)
     text = material.describe(result)
-    assert "4 (1 from own feeds, 3 from web search)" in text
+    assert "4 (1 from own feeds, 0 from open feeds, 3 from web search)" in text
     assert "No good page found for: critics" in text
 
 

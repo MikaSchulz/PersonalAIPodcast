@@ -2,12 +2,13 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from fakes import FakeClaude, allow, checked, found, note, planned, question
 
 import main
-from podcast import costs, episode, optout
+from podcast import costs, episode, optout, planning
 from podcast.ai import AIError, AnswerError
 from podcast.costs import LimitReached
 from podcast.optout import OptOutCheck
@@ -35,6 +36,8 @@ def claude(monkeypatch):
     monkeypatch.setattr(episode, "Claude", connect)
     monkeypatch.setattr(OptOutCheck, "check_site", lambda self, url: allow(url))
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: allow(url))
+    monkeypatch.setattr(planning, "read_feeds", lambda addresses, *args: fake.feeds.extend(addresses) or ([], [], {}))
+    fake.feeds = []
     return fake
 
 
@@ -70,7 +73,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.55 to $0.58" in output
+    assert "about $0.56 to $0.59" in output
     assert "Stops at $1.00" in output
 
 
@@ -171,7 +174,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.570" in output
+    assert "$0.120" in output and "$0.578" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -388,3 +391,12 @@ def test_reading_uses_the_full_opt_out_check(start, claude, monkeypatch):
     monkeypatch.setattr(OptOutCheck, "check", lambda self, url: optout.Result(optout.OPTED_OUT, url))
     assert start(answer="y") == 1
     assert "read" not in claude.steps()
+
+
+def test_open_feeds_come_from_the_settings_and_none_is_known_to_exclude_us(start, claude):
+    start(answer="y")
+    settings = main.load_config(str(REPO / "config.yaml"))["episode"]
+    closed = settings["never_use"] + settings["check_first"]
+    hosts = [urlsplit(address).hostname for address in claude.feeds]
+    assert len(hosts) == len(set(hosts)) > 20
+    assert not [host for host in hosts if any(host == site or host.endswith(f".{site}") for site in closed)]

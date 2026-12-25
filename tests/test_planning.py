@@ -16,16 +16,47 @@ def feed_server(url):
     return web.Response(url, 200 if url == FEED else 500, {}, RSS)
 
 
-def draft(claude, may_read=lambda url: True, **fields):
-    return planning.draft(order(**fields), claude, "planner", TODAY, may_read, feed_server)
+def draft(claude, may_read=lambda url: True, open_feeds=(), **fields):
+    return planning.draft(order(**fields), list(open_feeds), claude, "planner", TODAY, may_read, feed_server)
 
 
 def test_plan_is_based_on_titles_of_the_own_feeds():
-    claude = FakeClaude(plan=planned())
+    claude = FakeClaude(plan=planned(entries=[2, 1, 2, 0, 9]))
     plan = draft(claude, feeds=[FEED, "https://down.org"])
-    assert "Newer (2026-12-24)" in claude.calls[0][3] and "SECRET TEASER" not in str(claude.calls)
-    assert [entry["title"] for entry in plan["entries"]] == ["Newer", "Older"]
+    assert "[1] Newer | feed.example.org | 2026-12-24 | own feed" in claude.calls[0][3]
+    assert "SECRET TEASER" not in str(claude.calls)
+    assert [entry["title"] for entry in plan["entries"]] == ["Older", "Newer"]
     assert plan["failed_feeds"] == [{"url": "https://down.org", "detail": "status 500"}]
+
+
+def test_open_feeds_are_offered_in_addition():
+    claude = FakeClaude(plan=planned(searches=[], entries=[1]))
+    plan = draft(claude, open_feeds=[FEED, "https://down.org"])
+    assert "[1] Newer | feed.example.org | 2026-12-24\n" in claude.calls[0][3]
+    assert [entry["from"] for entry in plan["entries"]] == ["open"]
+    assert plan["failed_feeds"] == [{"url": "https://down.org", "detail": "status 500"}]
+
+
+def test_a_feed_that_is_both_own_and_open_is_the_listeners_and_listed_once():
+    plan = draft(FakeClaude(plan=planned()), feeds=[FEED], open_feeds=[FEED])
+    assert [entry["from"] for entry in plan["headlines"]] == ["feed", "feed"]
+
+
+def test_many_open_feeds_still_give_several_entries_each():
+    many = [f"https://feed.example.org/{number}" for number in range(40)]
+    items = "".join(f"<item><title>T</title><link>https://x.org/{n}</link></item>" for n in range(9))
+    body = f'<rss version="2.0"><channel>{items}</channel></rss>'.encode()
+    claude = FakeClaude(plan=planned())
+    plan = planning.draft(
+        order(), many, claude, "planner", TODAY, lambda url: True, lambda url: web.Response(url, 200, {}, body)
+    )
+    assert len(plan["headlines"]) == 40 * planning.MAX_PER_OPEN_FEED
+
+
+def test_an_open_feed_gives_only_its_newest_entries(monkeypatch):
+    monkeypatch.setattr(planning, "MAX_PER_OPEN_FEED", 1)
+    plan = draft(FakeClaude(plan=planned()), open_feeds=[FEED])
+    assert [entry["title"] for entry in plan["headlines"]] == ["Newer"]
 
 
 def test_feed_entries_that_may_not_be_read_are_not_planned_with():
@@ -60,12 +91,13 @@ def test_own_knowledge_needs_no_search():
 
 
 def test_a_change_keeps_the_feeds_and_is_counted():
-    first = draft(FakeClaude(plan=planned()), feeds=[FEED])
-    claude = FakeClaude(plan=planned(points=["Nur Kosten"]))
+    first = draft(FakeClaude(plan=planned(entries=[1])), feeds=[FEED])
+    claude = FakeClaude(plan=planned(points=["Nur Kosten"], entries=[2]))
     second = planning.change(order(), first, "only costs please", claude, "planner", TODAY)
     prompt = claude.calls[0][3]
     assert "<wanted_change>only costs please</wanted_change>" in prompt and "Technik" in prompt and "Newer" in prompt
-    assert (second["points"], second["entries"], second["changes"]) == (["Nur Kosten"], first["entries"], 1)
+    assert (second["points"], second["changes"]) == (["Nur Kosten"], 1)
+    assert ([entry["title"] for entry in second["entries"]], second["headlines"]) == (["Older"], first["headlines"])
 
 
 def test_the_listener_sees_everything_that_matters():

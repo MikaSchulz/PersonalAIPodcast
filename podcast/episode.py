@@ -103,9 +103,12 @@ def _research(
 
     def draft(results: dict) -> dict:
         print("\nPlanning ...")
-        return planning.draft(
-            for_planning(), claude, models["plan"], today, lambda url: sites.check_site(url).status == optout.ALLOWED
-        )
+        open_feeds = [address for addresses in settings["open_feeds"].values() for address in addresses]
+
+        def may_read(url: str) -> bool:
+            return sites.check_site(url).status == optout.ALLOWED
+
+        return planning.draft(for_planning(), open_feeds, claude, models["plan"], today, may_read)
 
     def approve(results: dict) -> dict:
         def change(plan: dict, wanted: str) -> dict:
@@ -230,7 +233,7 @@ def summary(order: Order, lowest: float, highest: float, limit: float) -> str:
 
 
 def _confirmed() -> bool:
-    return _ask("\nPlan this episode? Planning costs about $0.02, then you see the plan. [y/N] ").lower() in ACCEPTED
+    return _ask("\nPlan this episode? Planning costs about $0.03, then you see the plan. [y/N] ").lower() in ACCEPTED
 
 
 def _ask(question: str) -> str:

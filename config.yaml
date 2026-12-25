@@ -124,6 +124,41 @@ episode:
     - wired.com
     - wiwo.de
     - zeit.de
+  # Feeds that are offered to every episode in addition to the listener's own. Only sites whose rules
+  # for bots and terms of use, as far as found, do not stand against it: docs/sources.md
+  open_feeds:
+    news:
+      - https://taz.de/!p4608;rss/
+      - https://correctiv.org/feed/
+      - https://kurier.at/xml/rss
+      - https://uebermedien.de/feed/
+      - https://www.bundestag.de/static/appdata/includes/rss/aktuellethemen.rss
+    world:  # English
+      - https://www.pbs.org/newshour/feeds/rss/headlines
+      - https://www.propublica.org/feeds/propublica/main
+      - https://www.rferl.org/api/
+      - https://globalvoices.org/feed/
+      - https://www.opendemocracy.net/rss/
+      - https://www.bellingcat.com/feed/
+      - https://notesfrompoland.com/feed/
+    economy:
+      - https://www.destatis.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/Aktuell.xml
+      - https://www.ecb.europa.eu/rss/press.html
+      - https://www.bundesbank.de/service/rss/en/633292/feed.rss
+    science:
+      - https://www.scinexx.de/feed/
+      - https://www.nasa.gov/feed/
+      - https://www.carbonbrief.org/feed/
+    technology:
+      - https://www.computerbase.de/rss/news.xml
+      - https://www.ccc.de/de/rss/updates.rdf
+      - https://www.eff.org/rss/updates.xml
+    security:
+      - https://wid.cert-bund.de/content/public/buergercert/rss
+      - https://krebsonsecurity.com/feed/
+      - https://www.schneier.com/feed/
+      - https://therecord.media/feed/
+      - https://feeds.feedburner.com/TheHackersNews
   # Why which model does what: docs/decisions/0012, 0016 and 0018
   models:
     plan: "claude-sonnet-5-6"  # question, points and searches

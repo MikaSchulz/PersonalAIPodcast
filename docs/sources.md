@@ -1,19 +1,78 @@
-# Which news sites can be used
+# Which sources can be used
 
-Checked on 25 December 2026 from the owner's computer, by reading `robots.txt` and `/.well-known/tdmrep.json` of each site. Sites change their rules, so the program checks them again in every run. This is not legal advice.
+This is not legal advice. It covers private use by one listener. Before anyone else uses the app or hears episodes, all of it has to be checked again ([decision 0009](decisions/0009-guardrails-for-stored-data.md)).
+
+## Open feeds
+
+Every episode is offered the newest titles of these feeds, in addition to the listener's own. They are set in `config.yaml` under `open_feeds`.
+
+A site gets on the list if
+
+1. its rules for bots (`robots.txt`, `tdmrep.json`) do not exclude us and a sample article could be read,
+2. nothing we found in its terms stands against reading it automatically and noting claims in our own words, and
+3. its feed works.
+
+Checked on 25 December 2026 from the owner's computer: 110 sites by a script, and the terms of 21 of them by a search through their legal pages. **"Nothing found" is not a permission**, and a clause may have been missed. The rules for bots are checked again in every run, the terms are not.
+
+| Terms | Sites |
+| --- | --- |
+| **Free licence** | globalvoices.org ([CC BY 3.0](https://globalvoices.org/about/global-voices-attribution-policy/)), eff.org (CC BY 4.0), opendemocracy.net ([mostly Creative Commons](https://www.opendemocracy.net/en/syndication/), stated per article) |
+| **Licence without changes or commercial use** | propublica.org (CC BY-NC-ND 3.0), carbonbrief.org (CC BY-NC-ND 4.0). We take facts, not texts |
+| **Not commercial** | pbs.org ([terms](https://www.pbs.org/about/about-pbs/terms-of-use/)), taz.de (reserves commercial text and data mining) |
+| **Excerpts allowed with the source named** | notesfrompoland.com ([terms](https://notesfrompoland.com/terms-of-use/)) |
+| **Forbids training AI, which we do not do** | rferl.org |
+| **Legal pages searched, no clause found** | correctiv.org, kurier.at, uebermedien.de, scinexx.de, bellingcat.com, computerbase.de, krebsonsecurity.com, schneier.com, therecord.media, thehackernews.com |
+| **Public bodies and associations, keyword search only** | bundestag.de, destatis.de, bundesbank.de, ecb.europa.eu, nasa.gov, wid.cert-bund.de, ccc.de |
+
+**Not on the list, waiting for the owner's decision:** zdfheute.de ([terms](https://www.zdf.de/nutzungsbedingungen)), deutschlandfunk.de and deutschlandfunknova.de ([terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html)) and euronews.com ([terms](https://www.euronews.com/terms-and-conditions)). Their rules for bots let us in, and their terms allow private use and say nothing about AI. But they forbid copying, changing and storing without consent, and it is unclear whether claims in our own words count as that.
+
+## Left out because of their terms
+
+Their rules for bots would let us in.
+
+| Site | Reason |
+| --- | --- |
+| watson.ch | automatic access needs consent ([terms](https://www.watson.ch/o/agb), section 4) |
+| sciencedaily.com | nothing from its feeds may be stored, and no database built ([terms](https://www.sciencedaily.com/terms.htm)) |
+| news.un.org | personal use only, no compiling ([terms](https://www.un.org/en/about-us/terms-of-use)) |
+| quantamagazine.org, cbsnews.com | forbid automatic collection and data mining |
+| idw-online.de | copying many texts automatically needs consent |
+| eurekalert.org | personal use only without written permission |
+| voanews.com | its own texts are free, those of news agencies are not, and a program cannot tell them apart reliably |
+
+These sites are not searched for on purpose, but a web search can still return them. Then only the rules for bots decide.
+
+## Could be added later
+
+- **No feed found, home page open:** bundesregierung.de, umweltbundesamt.de, rki.de, bsi.bund.de, bpb.de, who.int, mpg.de, dlr.de, ifo.de, diw.de, verbraucherzentrale.de and others. The web search can still find them.
+- **News APIs.** Not needed as long as feeds and web search bring enough. They mostly list articles, and reading those still needs the permission of each site.
+
+| API | Free plan | Paid from | Source |
+| --- | --- | --- | --- |
+| NewsAPI.ai (Event Registry) | 2,000 searches once, last 30 days, with full texts. Says nothing about AI use | $90 per month | [plans](https://newsapi.ai/plans) |
+| Mediastack | 100 calls per month, delayed, not commercial | $24.99 per month | [pricing](https://mediastack.com/pricing) |
+| GNews | 100 requests per day, 12 hours late, for testing only | €49.99 per month | [its own comparison](https://gnews.io/blog/top-5-news-apis-in-2026-free-tiers-pricing-and-coverage-compared) |
+| NewsAPI.org | 100 requests per day, 24 hours late, not even for private regular use | $449 per month | [terms](https://newsapi.org/terms), prices from the GNews comparison |
+| The Guardian | Its terms could not be opened. A [user quotes](https://groups.google.com/g/guardian-api-talk/c/23KRpGToOBk) a ban on machine learning and text mining | | |
+
+The feeds of the old daily podcast further down in `config.yaml` are unchanged, because it is switched off.
+
+## Sites that exclude us
+
+Also checked on 25 December 2026, by reading `robots.txt` and `/.well-known/tdmrep.json` of each site. Sites change their rules, so the program checks them again in every run.
 
 **Why this was checked:** in the first real run, 9 of 11 pages had to be skipped and the run stopped. The check judged correctly by its rules: it skips a site if any of Anthropic's bots is excluded or the rules cannot be read ([decision 0009](decisions/0009-guardrails-for-stored-data.md)).
 
 | Result | Sites |
 | --- | --- |
-| **No exclusion found** | zdfheute.de, deutschlandfunk.de, taz.de, euronews.com, correctiv.org, news.un.org, bundesregierung.de, bsi.bund.de, computerbase.de, ccc.de, krebsonsecurity.com, schneier.com, thehackernews.com, fortune.com, de.wikipedia.org |
 | **Only ClaudeBot excluded** | orf.at, srf.ch, rnd.de, tagesspiegel.de, chip.de, darkreading.com, tagesschau.de*, sportschau.de*, mdr.de* |
 | **ClaudeBot and others excluded, but not Claude-User** | n-tv.de, t3n.de, techcrunch.com, aljazeera.com, handelsblatt.com, wiwo.de |
 | **Claude-User or every bot excluded too** | apnews.com, faz.net, france24.com, heise.de, nbcnews.com, npr.org, spiegel.de, theguardian.com, theverge.com, wired.com, zeit.de, theregister.com |
-| **Rules could not be read (status 403)** | netzpolitik.org, welt.de, capital.de, stern.de |
+| **At least one kind of bot excluded, details not noted** | ndr.de, wdr.de, br.de, swr.de, rbb24.de, hessenschau.de, swissinfo.ch (these seven with an exemption like the Tagesschau), nd-aktuell.de, fr.de, freitag.de, lto.de, klimareporter.de, thelocal.de, golem.de, kicker.de, sueddeutsche.de, derstandard.at, diepresse.com, nzz.ch, csmonitor.com, abcnews.go.com, politico.eu, rfi.fr, ansa.it, theconversation.com, restofworld.org, arstechnica.com, phys.org |
+| **Rules could not be read** | netzpolitik.org, welt.de, capital.de, stern.de, spektrum.de, fortune.com, euractiv.com, nature.com, journals.plos.org, oecd.org, worldbank.org, imf.org, esa.int, fraunhofer.de, helmholtz.de, consilium.europa.eu, europarl.europa.eu, ec.europa.eu |
 | **Excluded in words** | bbc.co.uk, dw.com |
 
-Not checked yet, but on the list in `config.yaml` that the program checks before each search: cnn.com, nytimes.com, reuters.com, sueddeutsche.de, washingtonpost.com.
+Not checked yet, but on the list in `config.yaml` that the program checks before each search: cnn.com, nytimes.com, reuters.com, washingtonpost.com.
 
 \* `tdmrep.json` also answered with an error, which counts as unclear.
 

@@ -158,7 +158,7 @@ def describe(dossier: dict) -> str:
     known = sum(claim["origin"] == MODEL for claim in dossier["claims"])
     rows = [
         f"Sources read: {len(dossier['sources'])} "
-        f"({origins['feed']} from own feeds, {origins['search']} from web search)",
+        f"({origins['feed']} from own feeds, {origins['open']} from open feeds, {origins['search']} from web search)",
         f"Claims noted: {len(dossier['claims']) - known} from sources, {known} from the AI's own knowledge, "
         f"contradictions: {len(dossier['contradictions'])}",
         f"Extra research rounds: {dossier['rounds']}",

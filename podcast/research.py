@@ -74,7 +74,7 @@ def search(
     homes = [f"https://www.{domain}/" for domain in check_first]
     excluded = [domain for domain, is_open in zip(check_first, _may_read_all(homes, check_site)) if not is_open]
     pages = {
-        entry["url"]: {**entry, "from": "feed", "age": entry["published"] or "", "note": ""} for entry in entries
+        entry["url"]: {**entry, "age": entry["published"] or "", "note": ""} for entry in entries
     }
     failed, closed, left_out = [], set(), Counter()
     for wanted in searches:
@@ -105,7 +105,7 @@ def choose(order: dict, hits: dict, claude: Claude, model: str, today: date, max
     if pages:
         listed = "\n".join(
             f"[{number}] {page['title']} | {urlsplit(page['url']).hostname} | {page['age'] or 'no date'} | "
-            f"{page['note'] or 'from the own feeds'}"
+            f"{page['note'] or 'from a feed'}"
             for number, page in enumerate(pages, 1)
         )
         prompt = (

@@ -13,7 +13,7 @@ def test_estimate_matches_the_documented_calculation():
     result = costs.estimate(MODELS, 15)
 
     assert {step: round(cost, 3) for step, cost in result.items()} == {
-        "plan": 0.021,
+        "plan": 0.029,
         "search": 0.057,
         "choose": 0.042,
         "read": 0.034,
@@ -31,7 +31,7 @@ def test_only_script_steps_grow_with_length():
     assert long["search"] == short["search"]
     assert long["read"] == short["read"]
     assert long["write"] == pytest.approx(2 * short["write"])
-    assert sum(long.values()) == pytest.approx(0.92, abs=0.005)
+    assert sum(long.values()) == pytest.approx(0.93, abs=0.005)
 
 
 def test_unknown_model_is_refused_instead_of_counted_as_free():
@@ -44,7 +44,7 @@ def test_missing_model_is_named():
         costs.estimate({step: model for step, model in MODELS.items() if step != "check_changes"}, 15)
 
 
-@pytest.mark.parametrize("basis, total", [("current", 0.57), ("mixed", 0.58), ("knowledge", 0.55)])
+@pytest.mark.parametrize("basis, total", [("current", 0.58), ("mixed", 0.59), ("knowledge", 0.56)])
 def test_estimate_depends_on_what_the_episode_is_based_on(basis, total):
     assert round(sum(costs.estimate(MODELS, 15, basis).values()), 2) == total
 

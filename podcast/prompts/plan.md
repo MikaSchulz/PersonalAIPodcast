@@ -14,9 +14,11 @@ The listener sees your plan and approves it before anything else happens. Write 
 
 **points**: three to {max_points} points that answer the question together, in an order that builds up. In a deep episode, at least one is critical: an objection, a downside or a dispute. In an overview, each point is one story or area. You do not know what happened recently. Take stories only from the feed entries, otherwise name areas and leave the stories open. Fit the points to the listener's prior knowledge: skip what they know, explain what they need. Fit the number to the length.
 
+**entries**: the numbers of the feed entries that fit the episode, most important first, at most {max_entries}. They are articles someone will read, so choose only those whose title clearly fits. Prefer entries from the listener's own feeds. For one story, a few entries from different publishers are enough. Leave it empty if nothing fits, which is normal for topics that are not in the news.
+
 **searches**: web searches that together cover the points, at most {current_searches} for `current`, {mixed_searches} for `mixed` and {knowledge_searches} for `knowledge`. For `knowledge`, use them to check what is most likely to be wrong or outdated.
 
-- Each search looks for something different. Leave out what the feed entries already cover well.
+- Each search looks for something different. Leave out what the chosen feed entries already cover well.
 - Write short search terms as for a search engine, in the language in which the best pages are likely to be written.
 - For anything that changes, include the month or year.
 - Search terms are sent to a search engine. They contain only the subject, never anything about the listener.
