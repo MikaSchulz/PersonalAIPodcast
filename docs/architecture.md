@@ -69,7 +69,7 @@ The same program in two places, only the parts around it differ. The Mac side ex
 | Files | folder `private/` | private bucket | [code](../podcast/storage.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
 | Sign-in to Claude | browser, with `ant` | Google identity | [why no key](decisions/0014-sign-in-without-a-stored-key.md) |
 | Who answers | the Claude API. For own tests also Claude Code on the owner's plan, with `--ai plan` | only the Claude API | [0028](decisions/0028-ai-access-behind-a-port.md) |
-| Writing guide, not used by a step yet | folder `private/stilwissen/` | copy in Firestore | [code](../podcast/guide.py) |
+| Writing guide, used when a brief is there too | folder `private/stilwissen/` | copy in Firestore | [code](../podcast/guide.py), [0037](decisions/0037-pieces-written-by-a-private-guide.md) |
 | Approving the plan | question in the terminal | `plan` ends with the plan, `continue --yes` accepts it | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
 | New version | `git pull` | automatic after a merge, back to the last one if its check fails | [deploy](../.github/workflows/deploy.yml) |
 | Settings | `config.yaml` | the same file | [settings](../config.yaml) |

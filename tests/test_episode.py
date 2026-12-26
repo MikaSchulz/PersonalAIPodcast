@@ -6,6 +6,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+import test_pieces as made_up
+import yaml
 from fakes import (
     FakeClaude,
     FakeGoogleStorage,
@@ -24,7 +26,7 @@ from fakes import (
 
 import main
 from podcast import costs, episode, optout, planning, storage
-from podcast.ai import AIError, AnswerError
+from podcast.ai import AIError, Answer, AnswerError
 from podcast.costs import LimitReached
 from podcast.google_cloud import Bucket
 from podcast.optout import OptOutCheck
@@ -838,3 +840,56 @@ def test_storage_that_cannot_be_used_is_explained(monkeypatch, capsys):
     monkeypatch.setenv("PODCAST_STORAGE", "wrong")
     assert run_command(monkeypatch, "continue", "x") == 1
     assert "gs://" in capsys.readouterr().out
+
+
+def own_guide(tmp_path, pieces_wanted=2):
+    """A made-up writing guide with its recipe, and the file that says for whom the pieces are written."""
+    root = tmp_path / "private/stilwissen"
+    scales = {
+        name: {"name": name, "typ": "auswahl"} | given
+        if "auswahl" in given
+        else {"name": name, "typ": "skala", "eins": "1", "zehn": "10"}
+        | {"stufen": [step | {"stand": "im Einsatz"} for step in given["stufen"]]}
+        for name, given in made_up.SCALES.items()
+    }
+    version = {"nummer": 4, "stand": "gilt"}
+    version |= {"bausteine": dict.fromkeys(made_up.PARTS, 1), "eigenschaften": dict.fromkeys(scales, 1)}
+    files = {f"bausteine/{name}/1.txt": text for name, text in made_up.PARTS.items()}
+    files |= {f"eigenschaften/{name}/1.yaml": yaml.safe_dump(scale) for name, scale in scales.items()}
+    for name, text in (files | {"fassungen/4.yaml": yaml.safe_dump(version)}).items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    brief = made_up.BRIEF | {"pieces": pieces_wanted}
+    (tmp_path / "private/brief.yaml").write_text(yaml.safe_dump(brief), encoding="utf-8")
+
+
+def test_with_a_writing_guide_and_a_brief_the_episode_is_made_of_pieces(start, claude, tmp_path, capsys):
+    own_guide(tmp_path)
+    claude.replies |= {
+        "pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}, {"title": "Zweites", "claims": ["c2"]}]},
+        "piece_plan": Answer("Plan", None),
+        "piece_check": Answer("Change: nothing", None),
+        "piece_write": Answer("a: Text", None),
+    }
+    assert start(answer="y") == 0
+    assert "storyboard" not in claude.steps() and claude.steps().count("piece_write") == 2
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    made = json.loads((folder / "pieces.json").read_text())
+    assert made["guide"] == 4 and [piece["title"] for piece in made["pieces"]] == ["Erstes", "Zweites"]
+    assert "## Zweites\n\na: Text" in (folder / "script.md").read_text()
+    assert "Pieces: 2, written with version 4" in capsys.readouterr().out
+
+
+def test_a_guide_without_recipe_stops_the_episode_before_a_piece_is_paid(start, claude, tmp_path, capsys):
+    own_guide(tmp_path)
+    (tmp_path / "private/stilwissen/bausteine/ablauf/1.txt").write_text("plan: x", encoding="utf-8")
+    assert start(answer="y") == 1
+    assert "recipe of the writing guide lacks" in capsys.readouterr().out
+    assert "pieces" not in claude.steps()
+
+
+def test_without_a_brief_the_episode_is_made_from_a_storyboard(start, claude, tmp_path):
+    own_guide(tmp_path)
+    (tmp_path / "private/brief.yaml").unlink()
+    assert start(answer="y") == 0
+    assert "storyboard" in claude.steps() and "pieces" not in claude.steps()

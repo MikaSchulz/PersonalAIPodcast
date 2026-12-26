@@ -10,6 +10,9 @@ episode:
   # episode. Without the folder every episode is told plainly.
   styles_dir: "private/styles"
   style: auto
+  # For whom the episode is written, as your own file (see the README). With this file and a writing guide
+  # (private/stilwissen/, in the cloud its copy in Firestore) the episode is made of short pieces instead.
+  brief_path: "private/brief.yaml"
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
   # Sites that forbid our use in words, in the comments of their robots.txt or in their terms (read on

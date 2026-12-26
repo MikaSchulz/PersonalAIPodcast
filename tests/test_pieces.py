@@ -1,0 +1,237 @@
+"""An episode made of pieces. Every text of the guide here is made up; the real ones are private."""
+
+from datetime import date
+
+import pytest
+import yaml
+from fakes import FakeClaude
+
+from podcast import guide, material, pieces
+from podcast.ai import Answer
+from podcast.guide import GuideError
+
+TODAY = date(2026, 12, 26)
+RECIPE = """
+brief: |
+  <who>
+  Title: [[field title]]
+  [[field listener]]
+  Tone: [[value calm]], [[value address]]
+  [[part via kind.build]]
+  [[field extra ?]]
+  Length: [[field length]]
+  </who>
+plan: |
+  [[part editor]]
+
+  [[field brief]]
+
+  <facts>
+  [[field material]]
+  </facts>
+check: |
+  [[part checker]]
+
+  <text>
+  [[field text]]
+  </text>
+
+  [[field material]]
+correct: |
+  [[part fixer]]
+
+  [[field text]]
+
+  <found>
+  [[field findings]]
+  </found>
+write: |
+  [[part writer]]
+
+  [[field brief]]
+
+  [[field plan]]
+
+  [[part via kind.sound ?]]
+
+  [[part via kind.shape]]
+plan_ends_at: Left out
+plan_check_drops: ["Why:"]
+nothing_to_change: "Change: nothing"
+today_mark: "{today}"
+"""
+PARTS = {
+    "editor": "Plan it. Today is {today}.",
+    "checker": "Check it.",
+    "fixer": "Fix it.",
+    "writer": "Write it.",
+    "build_news": "Build: news.",
+    "shape_two": "Two voices.",
+    "ablauf": RECIPE,
+}
+SCALES = {
+    "calm": {"stufen": [{"von": 1, "bis": 5, "text": "lively"}, {"von": 6, "bis": 10, "text": "calm"}]},
+    "address": {"auswahl": {"du": {"text": "says du"}}},
+    "kind": {"auswahl": {"news": {"text": "News", "build": "build_news", "shape": "shape_two"}}},
+}
+BRIEF = {"listener": "Reads the news.\n", "values": {"calm": 7, "address": "du", "kind": "news"}, "length": "short"}
+WHO = "<who>\nTitle: Strike\nReads the news.\nTone: calm, says du\nBuild: news.\nLength: short\n</who>"
+
+
+def the_guide(**parts):
+    return {"version": 4, "parts": PARTS | parts, "scales": SCALES}
+
+
+def asked(brief=BRIEF, **parts):
+    return pieces.orders(the_guide(**parts), {"extra": "", "pieces": 3} | brief, "Strike", "A fact (P)", TODAY)
+
+
+def test_the_plan_order_is_put_together_as_the_recipe_says():
+    wanted = f"Plan it. Today is Samstag, der 26. Dezember 2026.\n\n{WHO}\n\n<facts>\nA fact (P)\n</facts>\n"
+    assert asked().plan() == wanted
+
+
+def test_an_extra_line_of_the_brief_is_added_and_an_empty_one_leaves_no_gap():
+    assert "\nBuild: news.\nOnly once.\nLength: short\n" in asked(BRIEF | {"extra": "Only once."}).plan()
+    assert "\nBuild: news.\nLength: short\n" in asked().plan()
+
+
+def test_the_writing_order_takes_the_parts_the_kind_of_piece_names_and_skips_a_missing_optional_one():
+    assert asked().write("1. First") == f"Write it.\n\n{WHO}\n\n1. First\n\nTwo voices.\n"
+
+
+def test_the_check_of_a_plan_leaves_out_the_lines_the_recipe_names():
+    order = asked().check_plan("1. Step\nWhy: because\nFacts: one")
+    assert order == "Check it.\n\n<text>\n1. Step\nFacts: one\n</text>\n\nA fact (P)\n"
+
+
+def test_a_plan_loses_its_emphasis_and_what_was_left_out():
+    assert asked().plan_of("**Aim:** one\n\nLeft out: two") == "Aim: one"
+
+
+def test_the_correction_gets_the_text_and_the_findings():
+    assert asked().correct("Text", " Change: line 2 \n") == "Fix it.\n\nText\n\n<found>\nChange: line 2\n</found>\n"
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"parts": {"ablauf": "plan: x"}}, "lacks: check, correct, write, brief"),
+        ({"parts": {"ablauf": "- [broken"}}, "not valid YAML"),
+        ({"parts": {"ablauf": RECIPE.replace("[[part editor]]", "[[part nobody]]")}}, "no part 'nobody'"),
+        ({"values": {"calm": 11}}, "value 11 of the scale 'calm'"),
+        ({"values": {"address": "Sie"}}, "'Sie' is no choice of the scale 'address'"),
+        ({"values": {"kind": None}}, "'None' is no choice"),
+    ],
+)
+def test_a_recipe_or_a_brief_that_does_not_fit_the_guide_is_refused(change, message):
+    brief = BRIEF | {"values": BRIEF["values"] | change.get("values", {})}
+    with pytest.raises(GuideError, match=message):
+        asked(brief, **change.get("parts", {})).plan()
+
+
+def test_a_guide_without_recipe_is_refused():
+    with pytest.raises(GuideError, match="no part 'ablauf'"):
+        pieces.recipe({"version": 4, "parts": {}, "scales": {}})
+
+
+def test_the_brief_is_read_from_the_private_files_and_must_be_complete(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert pieces.load_brief("private/brief.yaml") is None
+    (tmp_path / "private").mkdir()
+    (tmp_path / "private/brief.yaml").write_text(yaml.safe_dump(BRIEF | {"pieces": 2}), encoding="utf-8")
+    assert pieces.load_brief("private/brief.yaml") == BRIEF | {"pieces": 2, "extra": ""}
+    (tmp_path / "private/brief.yaml").write_text("listener: someone", encoding="utf-8")
+    with pytest.raises(GuideError, match="lacks: values, length"):
+        pieces.load_brief("private/brief.yaml")
+
+
+def dossier():
+    claims = [
+        {"id": "c1", "text": "Eins", "origin": "source", "source": "s1", "published": "2026-12-24", "topic": "t"},
+        {"id": "c2", "text": "Zwei", "origin": material.MODEL, "source": None, "published": "", "sure": True},
+        {"id": "c3", "text": "Drei", "origin": "source", "source": "s1", "published": "", "topic": "t"},
+    ]
+    sources = [{"id": "s1", "publisher": "Blatt"}]
+    return {"question": "Was?", "claims": claims, "sources": sources, "contradictions": [], "irrelevant": []}
+
+
+def test_the_material_of_a_story_is_its_claims_with_where_they_come_from():
+    facts = pieces.material_of({"title": "T", "claims": ["c1", "c2"]}, dossier())
+    assert facts == "Eins (Blatt, 2026-12-24)\nZwei (Allgemeinwissen)"
+
+
+def test_stories_keep_only_known_claims_and_no_more_than_asked(monkeypatch):
+    monkeypatch.setattr(pieces.script, "usable_claims", lambda given: given["claims"])
+    stories = [
+        {"title": "A", "claims": ["c1", "c9"]},
+        {"title": "B", "claims": ["c8"]},
+        {"title": "C", "claims": ["c3"]},
+    ]
+    claude = FakeClaude(pieces={"stories": stories})
+    chosen = pieces.choose({"topic": "Thema"}, dossier(), 2, claude, "model")
+    assert chosen == [{"title": "A", "claims": ["c1"]}]
+    assert "[c1] " in claude.prompts("pieces")[0]
+
+
+def make(**replies):
+    given = {"piece_plan": "**Plan**\nLeft out: x", "piece_check": "Change: nothing", "piece_write": "a: Text"}
+    claude = FakeClaude(**{step: answer(reply) for step, reply in (given | replies).items()})
+    models = {"storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
+    story = {"title": "Strike", "claims": ["c1"]}
+    piece = pieces.make(story, dossier(), the_guide(), {"extra": "", "pieces": 3} | BRIEF, claude, models, TODAY)
+    return piece, claude
+
+
+def answer(reply):
+    if callable(reply):
+        return lambda prompt: Answer(reply(prompt), None)
+    return Answer(reply, None)
+
+
+def test_a_piece_that_passes_both_checks_is_planned_written_and_never_corrected():
+    piece, claude = make()
+    assert claude.steps() == ["piece_plan", "piece_check", "piece_write", "piece_check"]
+    assert [call[1] for call in claude.calls] == ["m1", "m2", "m4", "m2"]
+    assert piece["plan"] == "Plan" and piece["text"] == "a: Text" and not piece["corrected"]
+    assert "Plan" in claude.prompts("piece_write")[0] and "Left out" not in claude.prompts("piece_write")[0]
+
+
+def test_what_the_checks_find_is_corrected_in_the_plan_and_in_the_text():
+    piece, claude = make(
+        piece_check="Change: line 1",
+        piece_correct=lambda prompt: "a: Better" if "a: Text" in prompt else "Better plan",
+    )
+    assert claude.steps() == [
+        "piece_plan",
+        "piece_check",
+        "piece_correct",
+        "piece_write",
+        "piece_check",
+        "piece_correct",
+    ]
+    assert "Better plan" in claude.prompts("piece_write")[0]
+    assert piece["written"] == "a: Text" and piece["text"] == "a: Better" and piece["corrected"]
+    assert "<found>\nChange: line 1\n</found>" in claude.prompts("piece_correct")[1]
+
+
+def test_the_pieces_can_be_read_one_after_the_other():
+    piece, _ = make()
+    done = {"topic": "Thema", "guide": 4, "pieces": [piece]}
+    assert pieces.readable(done).startswith("# Thema\n\n")
+    assert "## Strike\n\na: Text\n\n" in pieces.readable(done)
+    assert "Pieces: 1, written with version 4" in pieces.describe(done)
+
+
+def test_the_real_guide_format_carries_a_recipe(tmp_path):
+    """The recipe travels like every other part, so the folder and the database need nothing new."""
+    root = tmp_path / guide.FOLDER
+    files = {
+        "fassungen/1.yaml": yaml.safe_dump(
+            {"nummer": 1, "stand": "gilt", "bausteine": {"ablauf": 1}, "eigenschaften": {}}
+        )
+    }
+    for name, text in (files | {"bausteine/ablauf/1.txt": RECIPE}).items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    assert pieces.recipe(guide._from_folder(root))["nothing_to_change"] == "Change: nothing"

@@ -117,6 +117,20 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 **If the money runs out before the end,** the repair is left out, every marked line is cut and the script says so. The repair only starts if the repair and its check both still fit, so that a repair is normally not paid for and then thrown away. This uses the estimate of the repair; a repair that writes far more than estimated can still leave too little for its check. At 15 minutes that leaves room for it as long as the research stayed without an extra round. Nothing unchecked is kept.
 
+## An episode made of pieces
+
+Estimated on 2026-12-26, nothing measured yet. Assumptions: orders of 6,000 to 10,000 characters (about 2,000 to 3,500 tokens), pieces of 110 to 150 words, Sonnet for every step at the prices above, and three times as many tokens written as are kept, for the thinking.
+
+| Step | Calls per piece | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Plan | 1 | 3,300 | 3,500 | $0.042 |
+| Check, of plan and text | 2 | 2,400 | 2,000 | $0.050 |
+| Correction, only if a check asks | 0 to 2 | 2,700 | 2,500 | $0 to $0.061 |
+| Writing | 1 | 3,500 | 2,000 | $0.027 |
+| **One piece** | 4 to 6 | | | **$0.12 to $0.18** |
+
+Picking the stories reads the claims once, about $0.03. An episode of three pieces is then about $0.40 to $0.57 without research. The estimate printed before a run does not know this way yet; the limit per episode stops both ways.
+
 ## Later: series
 
 Calculated with the earlier estimate of $0.60 per episode. It is redone with measured values when series are built in M3.

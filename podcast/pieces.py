@@ -1,0 +1,231 @@
+"""An episode made of short pieces, each planned, written and checked by the listener's own writing guide.
+
+The repository knows the steps and holds none of the texts. The guide (podcast.guide) brings every instruction
+and also the recipe: which of its parts make up the order for each step. A private file says for whom the
+pieces are written. Without guide or brief, the episode is made the other way, from a storyboard.
+"""
+
+import re
+from datetime import date
+
+import yaml
+
+from podcast import material, script, storage
+from podcast.ai import AI
+from podcast.guide import GuideError
+from podcast.prompting import TEXT, list_of, object_of, system_prompt
+
+RECIPE = "ablauf"  # the part of the guide that holds the recipe, as YAML
+ORDERS = ("plan", "check", "correct", "write")
+SETTINGS = ("brief", "plan_ends_at", "plan_check_drops", "nothing_to_change", "today_mark")
+SCHEMA = object_of(stories=list_of(object_of(title=TEXT, claims=list_of(TEXT))))
+# The orders of the guide are complete in themselves and were tried as one message. This only frames them.
+SYSTEM = "Carry out the order in the message exactly as it says, and answer with nothing but what it asks for."
+PLACEHOLDER = re.compile(r"\[\[(part|value|field) ([^\]?]+?)( \?)?\]\]")
+WEEKDAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+MONTHS = (
+    "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
+    "Dezember",
+)  # fmt: skip
+MAX_WRITTEN = {"choose": 4_000, "plan": 6_000, "check": 8_000, "correct": 6_000, "write": 6_000}
+
+
+def recipe(guide: dict) -> dict:
+    """How the orders are put together from the parts of the guide. It is one of its parts."""
+    if RECIPE not in guide["parts"]:
+        raise GuideError(f"Version {guide['version']} of the writing guide has no part '{RECIPE}' with the recipe.")
+    try:
+        given = yaml.safe_load(guide["parts"][RECIPE])
+    except yaml.YAMLError as exc:
+        raise GuideError(f"The recipe of the writing guide is not valid YAML: {exc}") from exc
+    missing = [key for key in ORDERS + SETTINGS if not isinstance(given, dict) or key not in given]
+    if missing:
+        raise GuideError(f"The recipe of the writing guide lacks: {', '.join(missing)}")
+    return given
+
+
+def load_brief(path: str) -> dict | None:
+    """For whom the pieces are written: lines about the listener, values on the scales of the guide, a length."""
+    text = storage.files().read(path)
+    if text is None:
+        return None
+    try:
+        brief = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise GuideError(f"{path} is not valid YAML: {exc}") from exc
+    missing = [key for key in ("listener", "values", "length") if not isinstance(brief, dict) or not brief.get(key)]
+    if missing:
+        raise GuideError(f"{path} lacks: {', '.join(missing)}")
+    return {"extra": "", "pieces": 3} | brief
+
+
+def day(today: date) -> str:
+    """The day as it is said in German, for example Samstag, der 26. Dezember 2026."""
+    return f"{WEEKDAYS[today.weekday()]}, der {today.day}. {MONTHS[today.month - 1]} {today.year}"
+
+
+def render(template: str, guide: dict, values: dict, fields: dict, today: str, today_mark: str) -> str:
+    """Fills a template of the recipe.
+
+    `[[part name]]` is a part of the guide, `[[part via scale.key]]` the part that the chosen value of a scale
+    names, `[[value scale]]` what a value means in words, `[[value scale.key]]` another entry of a chosen value,
+    `[[field name]]` something the program supplies. With ` ?` before the brackets it may be empty, and a line
+    that holds nothing else is then left out.
+    """
+
+    def part(name: str) -> str:
+        if name not in guide["parts"]:
+            raise GuideError(f"The writing guide has no part '{name}'.")
+        return guide["parts"][name].replace(today_mark, today)
+
+    def fill(found: re.Match) -> str:
+        kind, name, optional = found.group(1), found.group(2).strip(), bool(found.group(3))
+        if kind == "field":
+            text = fields.get(name) or ""
+        elif kind == "value":
+            scale, _, key = name.partition(".")
+            text = _meaning(guide, scale, values).get(key or "text") or ""
+        elif name.startswith("via "):
+            scale, _, key = name.removeprefix("via ").partition(".")
+            named = _meaning(guide, scale, values).get(key)
+            text = part(named) if named else ""
+        else:
+            text = part(name)
+        if not text and not optional:
+            raise GuideError(f"The recipe asks for '{kind} {name}', and there is nothing for it.")
+        return text or DROPPED
+
+    lines = [PLACEHOLDER.sub(fill, line) for line in template.strip().split("\n")]
+    kept = "\n".join(line for line in lines if line.strip() != DROPPED).replace(DROPPED, "")
+    return re.sub(r"\n{3,}", "\n\n", kept)
+
+
+DROPPED = "\x00"
+
+
+def _meaning(guide: dict, scale: str, values: dict) -> dict:
+    """What the listener's value on a scale brings into an order."""
+    if scale not in guide["scales"] or scale not in values:
+        raise GuideError(f"The brief or the writing guide lacks the scale '{scale}'.")
+    given, value = guide["scales"][scale], values[scale]
+    if "auswahl" in given:
+        if value not in given["auswahl"]:
+            raise GuideError(f"'{value}' is no choice of the scale '{scale}'.")
+        return given["auswahl"][value]
+    for step in given["stufen"]:
+        if isinstance(value, int | float) and step["von"] <= value <= step["bis"]:
+            return step
+    raise GuideError(f"The value {value} of the scale '{scale}' has no released wording yet.")
+
+
+def choose(order: dict, dossier: dict, count: int, claude: AI, model: str) -> list[dict]:
+    """Picks the stories of the episode and their order. Each gets a title and the claims that belong to it."""
+    publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
+    claims = script.usable_claims(dossier)
+    listing = "\n".join(f"[{claim['id']}] ({material.origin(claim, publishers)}) {claim['text']}" for claim in claims)
+    prompt = (
+        f"<topic>{order['topic']}</topic>\n<question>{dossier['question']}</question>\n\n<claims>\n{listing}\n</claims>"
+    )
+    system = system_prompt("pieces", count=count)
+    answer = claude.ask("pieces", model, system, prompt, MAX_WRITTEN["choose"], schema=SCHEMA)
+    known = {claim["id"] for claim in claims}
+    stories = [
+        {"title": story["title"], "claims": material.known(story["claims"], known)}
+        for story in answer.data["stories"][:count]
+    ]
+    return [story for story in stories if story["claims"]]
+
+
+def material_of(story: dict, dossier: dict) -> str:
+    """The claims of a story as the text every step of the guide compares with."""
+    publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
+    wanted = [claim for claim in dossier["claims"] if claim["id"] in story["claims"]]
+    return "\n".join(f"{claim['text']} ({_origin(claim, publishers)})" for claim in wanted)
+
+
+def _origin(claim: dict, publishers: dict[str, str]) -> str:
+    if claim["origin"] == material.MODEL:
+        return "Allgemeinwissen"
+    return f"{publishers[claim['source']]}{', ' + claim['published'] if claim['published'] else ''}"
+
+
+def orders(guide: dict, brief: dict, title: str, facts: str, today: date) -> "Orders":
+    return Orders(guide, brief, title, facts, today)
+
+
+class Orders:
+    """The orders for one piece, word for word as the recipe of the guide puts them together."""
+
+    def __init__(self, guide: dict, brief: dict, title: str, facts: str, today: date):
+        self.guide, self.values, self.recipe = guide, brief["values"], recipe(guide)
+        self.today = day(today)
+        self.fields = {"title": title, "listener": brief["listener"].strip(), "material": facts}
+        self.fields |= {"extra": brief["extra"], "length": brief["length"]}
+        self.fields["brief"] = self._fill(self.recipe["brief"]).strip()
+
+    def _fill(self, template: str, **more: str) -> str:
+        fields = self.fields | more
+        return render(template, self.guide, self.values, fields, self.today, self.recipe["today_mark"]) + "\n"
+
+    def plan(self) -> str:
+        return self._fill(self.recipe["plan"])
+
+    def plan_of(self, answer: str) -> str:
+        """The plan without emphasis marks and without the list of what was left out."""
+        return answer.replace("**", "").split(self.recipe["plan_ends_at"])[0].strip()
+
+    def check_plan(self, plan: str) -> str:
+        dropped = tuple(self.recipe["plan_check_drops"])
+        kept = "\n".join(line for line in plan.split("\n") if not line.strip().startswith(dropped))
+        return self._fill(self.recipe["check"], text=kept)
+
+    def check_text(self, text: str) -> str:
+        return self._fill(self.recipe["check"], text=text)
+
+    def correct(self, text: str, findings: str) -> str:
+        return self._fill(self.recipe["correct"], text=text, findings=findings.strip())
+
+    def write(self, plan: str) -> str:
+        return self._fill(self.recipe["write"], plan=plan)
+
+    def is_fine(self, findings: str) -> bool:
+        return self.recipe["nothing_to_change"] in findings
+
+
+def make(story: dict, dossier: dict, guide: dict, brief: dict, claude: AI, models: dict, today: date) -> dict:
+    """One piece: plan, check, correct, write, check, correct. Everything that was asked and answered is kept."""
+
+    def ask(step: str, model: str, order: str) -> str:
+        return claude.ask(f"piece_{step}", model, SYSTEM, order, MAX_WRITTEN[step]).text.strip()
+
+    asked = orders(guide, brief, story["title"], material_of(story, dossier), today)
+    plan = asked.plan_of(ask("plan", models["storyboard"], asked.plan()))
+    plan_findings = ask("check", models["final_edit"], asked.check_plan(plan))
+    if not asked.is_fine(plan_findings):
+        plan = asked.plan_of(ask("correct", models["revise"], asked.correct(plan, plan_findings)))
+    text = ask("write", models["write"], asked.write(plan))
+    first, findings = text, ask("check", models["final_edit"], asked.check_text(text))
+    if not asked.is_fine(findings):
+        text = ask("correct", models["revise"], asked.correct(text, findings))
+    return story | {
+        "plan": plan, "plan_findings": plan_findings, "written": first, "findings": findings, "text": text,
+        "corrected": text != first,
+    }  # fmt: skip
+
+
+def readable(pieces: dict) -> str:
+    """The pieces one after the other, for reading. Nothing joins them yet."""
+    parts = [f"# {pieces['topic']}", f"_Schreibanweisung Fassung {pieces['guide']}, {len(pieces['pieces'])} Stücke_"]
+    for piece in pieces["pieces"]:
+        note = "nach der Belegprüfung berichtigt" if piece["corrected"] else "unverändert nach der Belegprüfung"
+        parts += [f"## {piece['title']}", piece["text"], f"_{', '.join(piece['claims'])}: {note}_"]
+    return "\n\n".join(parts) + "\n"
+
+
+def describe(pieces: dict) -> str:
+    corrected = sum(piece["corrected"] for piece in pieces["pieces"])
+    words = sum(len(piece["text"].split()) for piece in pieces["pieces"])
+    return (
+        f"Pieces: {len(pieces['pieces'])}, written with version {pieces['guide']} of the writing guide, "
+        f"{words} words in all, {corrected} corrected after the check against the material"
+    )

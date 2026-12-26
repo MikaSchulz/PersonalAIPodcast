@@ -89,6 +89,19 @@ Every package has one exact version, so your computer and the checks use the sam
 
 The checks need neither network nor sign-in. Settings are in [config.yaml](config.yaml), among them `style` and `styles_dir`, see below. Rules for working with Claude in [CLAUDE.md](CLAUDE.md).
 
+**An episode made of pieces.** If you keep a writing guide (`private/stilwissen/`, in the cloud its copy in Firestore) and a brief, the program picks the stories of the episode and has each one planned, checked against the material, written and checked again, with the orders of your guide and nothing of its own. The guide holds every instruction and, as its part `ablauf`, the recipe that says which parts make up which order. The brief is `private/brief.yaml`:
+
+```yaml
+listener: |        # lines about the listener, as your guide expects them
+  ...
+values: {}         # the listener's value on each scale of your guide
+length: "..."      # how long one piece is, in the words of your guide
+pieces: 3          # how many stories, 3 if left out
+extra: ""          # optional: one more line for every piece
+```
+
+The pieces stand one after the other in `script.md`. Nothing greets, joins or closes them yet. Without guide or brief, an episode is made from a storyboard as before. Why: [ADR 0037](docs/decisions/0037-pieces-written-by-a-private-guide.md).
+
 **How an episode is told** is yours to say, and stays on your machine. A style is a Markdown file in `private/styles/`, a folder that Git ignores:
 
 ```markdown

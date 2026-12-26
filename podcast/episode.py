@@ -6,8 +6,10 @@ from datetime import date
 from podcast import (
     costs,
     final_edit,
+    guide,
     material,
     optout,
+    pieces,
     planning,
     research,
     script,
@@ -179,12 +181,15 @@ def _make(store: EpisodeStore, episode_id: str, config: dict, assume_yes: bool, 
         print(f"\n{exc}\n\nWhat was found is saved: {store.address(episode_id, 'notes.json')}")
         print(f"Spent: {_spent(meter)}. Try a broader topic or other feeds in a new order.")
         return 1
-    except (AIError, costs.LimitReached, OrderError) as exc:
+    except (AIError, costs.LimitReached, OrderError, guide.GuideError) as exc:
         print(f"\n{exc}\n\nSpent so far: {_spent(meter)}")
         print(f"Finished steps are saved. {go_on}")
         return 1
 
-    print(f"\n{script.describe(finished)}\n{final_edit.describe(finished)}")
+    if "pieces" in finished:
+        print(f"\n{pieces.describe(finished)}")
+    else:
+        print(f"\n{script.describe(finished)}\n{final_edit.describe(finished)}")
     print(f"\nSpent so far: {_spent(meter)}. Details: python3 main.py costs {episode_id}")
     print(f"To read: {store.address(episode_id, 'script.md')}")
     return 0
@@ -204,6 +209,10 @@ def _write(
     claude = _connect(store, episode_id, meter)
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
     target = round(order["length_minutes"] * chars_per_minute)
+
+    brief = pieces.load_brief(settings.get("brief_path", "private/brief.yaml"))
+    if brief and guide.exists() and store.load(episode_id, "storyboard") is None:
+        return _write_pieces(store, episode_id, order, usable, brief, claude, models, today)
 
     # The style is chosen once and kept with the storyboard, so that a changed setting does not split an episode.
     planned = store.load(episode_id, "storyboard") or {}
@@ -275,6 +284,38 @@ def _write(
     steps = {"storyboard": plan, "edited": edit, "revised": repair, "final": finish}  # the storyboard is only loaded
     final = run_steps(store, episode_id, steps)["final"]
     store.save_text(episode_id, "script", script.readable(final))
+    return final
+
+
+def _write_pieces(
+    store: EpisodeStore, episode_id: str, order: dict, usable: dict, brief: dict, claude: AI, models: dict, today: date
+) -> dict:
+    """The episode as short pieces, each made by the listener's own writing guide. Nothing joins them yet."""
+    written_by = guide.load()
+    pieces.recipe(written_by)  # a guide without its recipe is refused before anything is paid
+    print(f"\nWriting guide: version {written_by['version']}")
+
+    def choose(results: dict) -> dict:
+        material.require_enough(usable)
+        print("Choosing the stories ...")
+        return {"stories": pieces.choose(order, usable, brief["pieces"], claude, models["storyboard"])}
+
+    steps = {"stories": choose}
+    for number in range(1, brief["pieces"] + 1):
+
+        def piece(results: dict, number: int = number) -> dict:
+            stories = results["stories"]["stories"]
+            if number > len(stories):
+                return {}
+            print(f"Piece {number}: {stories[number - 1]['title']} ...")
+            return pieces.make(stories[number - 1], usable, written_by, brief, claude, models, today)
+
+        steps[f"piece_{number}"] = piece
+    results = run_steps(store, episode_id, steps)
+    made = [results[name] for name in steps if name != "stories" and results[name]]
+    final = {"topic": order["topic"], "guide": written_by["version"], "pieces": made}
+    store.save(episode_id, "pieces", final)
+    store.save_text(episode_id, "script", pieces.readable(final))
     return final
 
 
