@@ -3,6 +3,7 @@ import json
 import pytest
 
 from podcast import passages, styles
+from podcast.costs import LimitReached
 from podcast.prompting import system_prompt
 from tests.fakes import FakeClaude
 from tests.test_episode import run_command
@@ -53,7 +54,9 @@ def test_fewer_than_three_passages_are_refused():
 def test_what_the_human_reads_has_no_favourite_and_not_the_dropped_passage():
     made = passages.make("how_to", FakeClaude(passages=WRITTEN, sorting=SORTED), "model")
     text = passages.readable([made])
-    assert "### A\n\na: Eins." in text and "### B\n\na: Drei." in text
+    assert (
+        "### A\n\na: Eins." in text and "### B\n\na: Drei." in text and "In Talheim wird die Brücke gesperrt." in text
+    )
     assert "Zwei" not in text and "Sounds read out" not in text and "Hallo" not in text
 
 
@@ -61,7 +64,7 @@ def test_the_instructions_ask_for_invented_material_and_have_no_open_fields():
     for name in ("passages", "sorting"):
         assert "{" not in system_prompt(name)
     assert "Nothing about real people, real companies or real events" in system_prompt("passages")
-    assert "No humour unless the profile asks for it" in system_prompt("passages")
+    assert "No jokes of your own" in system_prompt("passages")
 
 
 def test_the_command_keeps_the_pairs_to_read_and_makes_no_episode(claude, tmp_path, monkeypatch, capsys):
@@ -74,6 +77,24 @@ def test_the_command_keeps_the_pairs_to_read_and_makes_no_episode(claude, tmp_pa
     assert "## Background to one current topic" in (trial / "a_or_b.md").read_text(encoding="utf-8")
     assert "two passages to choose from" in capsys.readouterr().out
     assert not (tmp_path / "private" / "episodes").exists()
+
+
+def test_the_passages_are_kept_even_if_the_sorting_fails(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["sorting"] = LimitReached("Stopped before step 'sorting'")
+    assert run_command(monkeypatch, "passages", "how_to") == 1
+    [trial] = (tmp_path / "private" / "profiles" / "trials").iterdir()
+    kept = json.loads((trial / "written_how_to.json").read_text(encoding="utf-8"))
+    assert kept["passages"] == WRITTEN["passages"] and "Stopped" in capsys.readouterr().out
+
+
+def test_lines_of_speech_stand_apart_for_reading():
+    made = passages.make(
+        "how_to",
+        FakeClaude(passages=WRITTEN | {"passages": ["a: Eins.\nb: Ja.", "a: Zwei.", "a: Drei."]}, sorting=SORTED),
+        "model",
+    )
+    assert "a: Eins.\n\nb: Ja." in passages.readable([made])
 
 
 def test_a_profile_there_is_none_of_is_refused_before_anything_is_paid(claude, tmp_path, monkeypatch, capsys):

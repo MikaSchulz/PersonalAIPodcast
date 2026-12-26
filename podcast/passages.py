@@ -15,7 +15,7 @@ WRITTEN = object_of(material=TEXT, passages=list_of(TEXT), first_draft=TEXT, why
 SORTED = object_of(weakest=one_of("1", "2", "3"), reason=TEXT)
 COUNT = 3
 MAX_WRITTEN = 6_000
-MAX_SORTED = 1_000
+MAX_SORTED = 3_000
 
 
 def describe(profile: dict) -> str:
@@ -51,9 +51,11 @@ def sort(profile: dict, written: dict, claude: AI, model: str) -> dict:
     return {"a": kept[0], "b": kept[1], "dropped": written["passages"][dropped], "why_dropped": found["reason"]}
 
 
-def make(name: str, claude: AI, model: str) -> dict:
+def make(name: str, claude: AI, model: str, keep=lambda written: None) -> dict:
+    """`keep` gets the three passages as soon as they are written, so they are not lost if the sorting fails."""
     profile = styles.load(name)
     written = write(profile, claude, model)
+    keep({"profile": name} | written)
     return (
         {"profile": name, "title": profile["title"], "fits": profile["fits"]}
         | written
@@ -66,7 +68,13 @@ def readable(results: list[dict]) -> str:
     parts = ["# A or B\n\nFor each way of telling: which passage sounds like it, A or B, or neither?"]
     for result in results:
         parts.append(
-            f"## {result['title']}\n\n{result['fits']}\n\nBoth passages tell the same invented material.\n\n"
-            f"### A\n\n{result['a']}\n\n### B\n\n{result['b']}"
+            f"## {result['title']}\n\n{result['fits']}\n\n"
+            f"Both passages tell the same invented material: {result['material']}\n\n"
+            f"### A\n\n{_lines(result['a'])}\n\n### B\n\n{_lines(result['b'])}"
         )
     return "\n\n".join(parts) + "\n"
+
+
+def _lines(passage: str) -> str:
+    """Each line of speech as a paragraph of its own, so it stays readable where single line breaks are joined."""
+    return "\n\n".join(line.strip() for line in passage.splitlines() if line.strip())

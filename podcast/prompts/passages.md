@@ -13,4 +13,4 @@ How a passage is written:
 - Spoken German as people really say it on the radio in this kind of programme. No stage directions, no headings, no lists
 - Follow what the profile says under how it sounds, who the hosts are and how it is built. A passage is a piece from the middle or the start of an episode, not a whole episode
 - Say every fact once. No line that only sounds good, no "spannend", no "Stell dir vor", no greeting, no summing up at the end
-- No humour unless the profile asks for it
+- As light or as sober as the profile says under how it sounds, and no more. No jokes of your own

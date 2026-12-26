@@ -442,7 +442,11 @@ def make_passages(names: list[str], config: dict, way: str = API) -> int:
     claude, results = _connect(store, trial, meter), []
     try:
         for name in names:
-            results.append(passages.make(name, claude, settings["model"]))
+            results.append(
+                passages.make(
+                    name, claude, settings["model"], keep=lambda w: store.save(trial, f"written_{w['profile']}", w)
+                )
+            )
             store.save(trial, "passages", {"passages": results})
             store.save_text(trial, "a_or_b", passages.readable(results))
             print(f"{results[-1]['title']}: two passages to choose from")

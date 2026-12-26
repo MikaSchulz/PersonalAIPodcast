@@ -314,7 +314,7 @@ Calculated with Sonnet 5.6 at $2 and $10 per million tokens. All are estimates u
 | Detailed way: one correction and a new sample | 5,000 | 1,900 | about 3 cents |
 | Playing a sample with the voice, about 800 characters | | | about 2 cents, or free within the monthly free characters |
 
-Once, for the library: three passages and the sorting for each of ten profiles, about 10 cents per profile, **about $1 in all**. The measurement with twenty wishes costs about 20 cents a run, the blind comparison of five wishes about 20 cents.
+Once, for the library: three passages and the sorting for each of ten profiles, estimated at first at about 10 cents per profile and about $1 in all, and after building at 3 to 5 cents per profile, about 40 cents for the nine on paper. The measurement with twenty wishes costs about 20 cents a run, the blind comparison of five wishes about 20 cents.
 
 The quick way fits under the limit of an episode. The detailed way is not part of an episode. Proposal: its own limit of $0.25 per profile, enforced by code. The owner decides.
 
