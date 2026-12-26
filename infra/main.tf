@@ -61,8 +61,10 @@ resource "google_firebaserules_ruleset" "closed" {
 
   depends_on = [google_firestore_database.main]
 
+  # Published rules can only be replaced by taking them away first, which would leave the database without any
+  # for a moment. So a changed file, even a comment, does nothing until this line is removed on purpose
   lifecycle {
-    create_before_destroy = true
+    ignore_changes = [source]
   }
 }
 
