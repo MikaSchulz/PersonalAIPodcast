@@ -19,9 +19,9 @@ We guess how a good podcast sounds and correct the guess in rounds. Real episode
 
 1. **Only episodes the owner picks by hand,** one at a time. They come from the public feed of the show. Nothing but the title is loaded from Spotify, whose audio is copy-protected. The audio is deleted after transcribing.
 2. **Transcripts stay on the owner's computer,** in `private/`. They never go to GitHub, to the cloud or into the knowledge of the app.
-3. **An AI may only read a transcript if nothing stands against it.** The program checks the show's website and feed as in 0009. If a show opts out, forbids it or its rules are unclear, only the measurements and the owner's own notes are used from it.
-4. **What goes into the repo** is a description of a style (structure, opening, handovers, sentence length, pace, keywords) and examples newly written on our own topics. Slightly reworded passages do not count as new, because they stay too close to the original. Neither the transcripts nor the list of shows go in.
-5. **"Training" means** that the AI gets the description and the examples as a model when it writes. No AI model is changed.
+3. **Whether an AI may read a transcript** is written into `about.yaml`. The program checks the show's website and feed as in 0009 and says no if a show opts out, forbids it or its rules are unclear. Then only the measurements and the owner's own notes are used. The owner can decide otherwise for a show, only for their own private learning.
+4. **Nothing learned from the episodes goes into the repo.** Transcripts, the list of shows, measurements per show, analyses, descriptions of a style, rules and examples derived from them all stay in `private/` on the owner's computer. The repo holds only the code that transcribes and measures.
+5. **"Training" means** that the owner and the AI learn from the episodes how good ones are made. No AI model is changed. How the writer gets what was learned from the private folder is a task of its own.
 
 6. **Who is who is worked out locally,** from the sound of the voices and from how long and where they are heard. What the voice model returns for a voice is only used for comparing within one episode and never saved.
 
@@ -34,4 +34,5 @@ This is an exception to points 1 and 2 of 0009, only for these examples. Everyth
 - The code is in its own folder, `references/`, and its packages in their own list. Episodes do not depend on it.
 - Shows that exist only on Spotify cannot be used.
 - The check reads the rules for bots, not the terms in words. Before a transcript is given to an AI, somebody has to look at the terms of the show.
+- What was learned cannot be reviewed in pull requests and is not saved by GitHub. The owner's computer needs its own backup.
 - German law allows single copies for private use ([Section 53 UrhG](https://www.gesetze-im-internet.de/urhg/__53.html)). Whether that covers this use is our reading, not legal advice. Before anyone else uses the app, it is looked at again.
