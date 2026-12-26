@@ -66,9 +66,9 @@ The first time, it also loads about 0.5 GB of speech models. Each episode gets a
 - `--speakers 5` sets the number of voices, station voice and interviewed people included. Only use it if you know the number exactly, because a number that is too small mixes different voices.
 - `--again` makes a second transcript of the same episode, for example without `--speakers`. The first one stays.
 - Shows that exist only on Spotify do not work, because their audio is copy-protected.
-- `about.yaml` says whether an AI may read the transcript. Transcripts and everything learned from them stay on your computer and out of this repo: [decision 0035](docs/decisions/0035-real-episodes-as-private-style-references.md).
+- `about.yaml` says whether an AI may read the transcript, in `ai_may_read_transcript`. You can change it there for your own private learning. Transcripts and everything learned from them stay on your computer and out of this repo: [decision 0035](docs/decisions/0035-real-episodes-as-private-style-references.md).
 
-**Tried so far** on a Mac with one real episode: link, feed and transcript worked. The number of speakers was off, because station voices and interviewed people count too and one voice can be split. Since then, split voices are joined automatically.
+**Tried so far** on a Mac with real episodes: link, feed and transcript work. Station voices and interviewed people count as speakers too, and one voice can be split, so split voices are joined automatically. Very short clips are sometimes given to the wrong speaker.
 
 ## Try it out on your Claude plan
 

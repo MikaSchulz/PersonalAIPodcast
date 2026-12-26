@@ -232,7 +232,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.store -> podcast.files "every step"
         listener -> podcast.references "link to an episode"
         podcast.references -> sites "title, feed, audio"
-        podcast.references -> podcast.files "transcript, measurements"
+        podcast.references -> podcast.files "transcript, measurements, only in the folder private/ on the Mac"
         podcast.program.finalEdit -> podcast.program.research "a missing fact" "" "Planned"
         podcast.program.episode -> podcast.program.speaker "" "" "Planned"
         podcast.program.speaker -> voice "script" "" "Planned"

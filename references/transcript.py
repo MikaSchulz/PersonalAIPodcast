@@ -10,7 +10,7 @@ from statistics import mean, median
 
 LONG_PAUSE = 2.0  # seconds without a word after which a new passage begins
 MOSTLY = 0.75  # a sentence goes to one speaker as a whole if this share of its words is theirs
-SAME_VOICE = 0.65  # measured on one real episode: the same voice 0.70 and more, different ones 0.58 and less
+SAME_VOICE = 0.65  # set on a real recording, other shows may need another value (scripts/voice_similarity.py)
 TOO_SHORT = 2.0  # seconds of speech below which a voice cannot be told apart reliably
 MAIN_SHARE = 0.2  # a host has at least this share of the talk time
 STATION_SHARE = 0.05  # a station voice has at most this one
