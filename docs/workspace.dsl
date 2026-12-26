@@ -50,6 +50,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                         "Why: decision 0016" "${CODE}/docs/decisions/0016-work-like-an-editorial-team.md"
                     }
                 }
+                setupCheck = component "setup_check" "Tests files, writing guide and sign-in, for free" {
+                    url "${CODE}/podcast/setup_check.py"
+                    properties {
+                        "Why: decision 0036" "${CODE}/docs/decisions/0036-google-cloud-set-up-with-terraform.md"
+                    }
+                }
                 group "Steps of an episode" {
                     order = component "order" "Reads and checks the wish" {
                         url "${CODE}/podcast/order.py"
@@ -167,6 +173,24 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                         }
                     }
                 }
+                storage = component "storage" "Folder or bucket? One variable decides" {
+                    url "${CODE}/podcast/storage.py"
+                    properties {
+                        "Why: decision 0022" "${CODE}/docs/decisions/0022-episodes-as-cloud-run-jobs.md"
+                    }
+                }
+                googleCloud = component "google_cloud" "Google's bucket and database" {
+                    url "${CODE}/podcast/google_cloud.py"
+                    properties {
+                        "Why: decision 0036" "${CODE}/docs/decisions/0036-google-cloud-set-up-with-terraform.md"
+                    }
+                }
+                guide = component "guide" "Reads the listener's own writing guide. No step uses it yet" {
+                    url "${CODE}/podcast/guide.py"
+                    properties {
+                        "Why: decision 0036" "${CODE}/docs/decisions/0036-google-cloud-set-up-with-terraform.md"
+                    }
+                }
                 prompting = component "prompting" "Instructions to the AI, one per step" {
                     url "${CODE}/podcast/prompting.py"
                     properties {
@@ -245,12 +269,24 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.claudeCode -> podcast.program.ai "fulfils"
         podcast.program.claudeCode -> podcast.program.costs "every call"
 
+        podcast.program.store -> podcast.program.storage
+        podcast.program.order -> podcast.program.storage
+        podcast.program.guide -> podcast.program.storage
+        podcast.program.guide -> podcast.program.googleCloud "in the cloud"
+        podcast.program.storage -> podcast.program.googleCloud "in the cloud"
+        podcast.program.googleCloud -> podcast.program.storage "fulfils"
+        podcast.program.setupCheck -> podcast.program.storage
+        podcast.program.setupCheck -> podcast.program.guide
+        podcast.program.setupCheck -> podcast.program.order
+        podcast.program.setupCheck -> podcast.program.ai
+        podcast.program.setupCheck -> podcast.program.claudeApi "sign-in only"
+
         # Relationships that leave the program
         podcast.program.claudeApi -> claude "steps of an episode"
         podcast.program.claudeCode -> claudePlan "steps without web access"
         podcast.program.web -> sites "feeds, opt-outs"
         claude -> sites "searches, reads articles"
-        podcast.program.store -> podcast.files "every step"
+        podcast.program.storage -> podcast.files "every step"
         podcast.program.finalEdit -> podcast.program.research "a missing fact" "" "Planned"
         podcast.program.episode -> podcast.program.speaker "" "" "Planned"
         podcast.program.speaker -> voice "script" "" "Planned"
@@ -313,7 +349,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             autoLayout tb 200 150
         }
 
-        deployment podcast "Planned, on Google Cloud" "PlannedCloud" "Decision 22. Except for the systems outside, nothing of it exists yet" {
+        deployment podcast "Planned, on Google Cloud" "PlannedCloud" "Decision 22. Except for the systems outside, nothing of it has run yet" {
             title "7 On Google Cloud, planned"
             include *
             autoLayout tb 200 150
@@ -339,12 +375,18 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Safeguards" "What keeps costs, sites and results safe. Not every user of a rule is drawn" {
             title "4 Inside the program: the safeguards"
-            include podcast.program.episode podcast.program.research podcast.program.steps podcast.program.costs podcast.program.optout podcast.program.claudeApi podcast.program.claudeCode podcast.program.web podcast.program.store claude claudePlan sites podcast.files
+            include podcast.program.episode podcast.program.research podcast.program.steps podcast.program.costs podcast.program.optout podcast.program.claudeApi podcast.program.claudeCode podcast.program.web podcast.program.store podcast.program.storage claude claudePlan sites podcast.files
             exclude "podcast.program.episode -> podcast.program.claudeApi"
             exclude "podcast.program.episode -> podcast.program.claudeCode"
             exclude "podcast.program.episode -> podcast.program.store"
             exclude "podcast.program.episode -> podcast.program.costs"
             exclude "podcast.program.episode -> podcast.program.optout"
+            autoLayout tb 200 100
+        }
+
+        component podcast.program "Storage" "The same program on the Mac and on Google Cloud. Only the place of the files differs" {
+            title "8 Inside the program: files and setup"
+            include podcast.program.episode podcast.program.order podcast.program.store podcast.program.storage podcast.program.googleCloud podcast.program.guide podcast.program.setupCheck podcast.program.claudeApi podcast.files
             autoLayout tb 200 100
         }
 

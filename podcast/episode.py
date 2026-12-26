@@ -1,6 +1,5 @@
 """Runs an episode on request: confirm the order, approve the plan, research in rounds, write, then check."""
 
-import os
 from collections.abc import Callable
 from datetime import date
 
@@ -18,9 +17,9 @@ from podcast import (
 from podcast.ai import AI, MAX_ADDRESS, AIError, AnswerError
 from podcast.claude_api import ClaudeAPI
 from podcast.claude_code import ClaudeCode
-from podcast.episode_store import EpisodeStore
+from podcast.episode_store import AlreadyRunning, EpisodeStore
 from podcast.optout import OptOutCheck
-from podcast.order import Order, OrderError, load_order, with_profile
+from podcast.order import Order, OrderError, has_profile, load_order, with_profile
 from podcast.steps import run_steps
 
 DECLINED = ("", "n", "no", "nein")
@@ -37,7 +36,12 @@ class PlanNotApproved(Exception):
     """The listener did not accept the plan, so nothing more is paid."""
 
 
-def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API) -> int:
+class PlanReady(Exception):
+    """The plan is saved and waits for the listener, who sees it before a later run goes on."""
+
+
+def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API, only_plan: bool = False) -> int:
+    """Starts an episode. `only_plan` ends the run with the plan, for places where nobody can be asked."""
     settings = config["episode"]
     try:
         order = load_order(order_path, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
@@ -55,7 +59,7 @@ def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API)
     if way == PLAN:
         print("\nThis is a test on your Claude plan. Only searching and reading pages cost API credit.")
         print("Usage credits must be off in Claude (Settings > Usage), or it goes on for money at the limit.")
-    if not os.path.exists(settings["profile_path"]):
+    if not has_profile(settings["profile_path"]):
         print(f"\nNo profile found at {settings['profile_path']}, so the episode is not tailored to one.")
     if highest > limit:
         print("\nThe estimate is above the limit. Choose a shorter length.")
@@ -68,12 +72,31 @@ def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API)
     episode_id = store.create(order.topic)
     store.save(episode_id, "order", order.to_dict())
     store.save(episode_id, "ai", {"way": way})
-    print(f"\nOrder saved: {store.path(episode_id)}")
-    return _produce(store, episode_id, config, assume_yes)
+    print(f"\nOrder saved: {store.address(episode_id)}")
+    return _produce(store, episode_id, config, assume_yes, only_plan)
 
 
-def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | None = None) -> int:
-    """Goes on with an episode after its last finished step, and with the same AI access unless `way` changes it."""
+def change_plan(episode_id: str, wanted: str, config: dict) -> int:
+    """Changes the plan of an episode as the listener wishes and ends, so that they can look at it again."""
+    store = EpisodeStore(config["episode"]["episodes_dir"])
+    draft = store.load(episode_id, "draft")
+    if draft is None or store.load(episode_id, "plan") is not None:
+        why = "has no plan yet" if draft is None else "is already being made with its plan"
+        print(f"The episode '{episode_id}' {why}, so there is nothing to change.")
+        return 2
+    if draft["changes"] >= planning.MAX_CHANGES:
+        print(f"A plan can be changed {planning.MAX_CHANGES} times at most. Start a new order.")
+        return 2
+    return _produce(store, episode_id, config, assume_yes=False, only_plan=True, wanted=wanted)
+
+
+def resume(
+    episode_id: str, config: dict, assume_yes: bool = False, way: str | None = None, take_over: bool = False
+) -> int:
+    """Goes on with an episode after its last finished step, and with the same AI access unless `way` changes it.
+
+    `take_over` is for an episode whose last run was killed and could not say that it ended.
+    """
     settings = config["episode"]
     store = EpisodeStore(settings["episodes_dir"])
     if store.load(episode_id, "order") is None:
@@ -100,7 +123,7 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | N
         return 2
     if way:
         store.save(episode_id, "ai", {"way": way})
-    return _produce(store, episode_id, config, assume_yes)
+    return _produce(store, episode_id, config, assume_yes, take_over=take_over)
 
 
 def _connect(store: EpisodeStore, episode_id: str, meter: costs.CostMeter) -> AI:
@@ -118,19 +141,42 @@ def _spent(meter: costs.CostMeter) -> str:
     return f"${meter.spent:.2f}{covered}"
 
 
-def _produce(store: EpisodeStore, episode_id: str, config: dict, assume_yes: bool) -> int:
+def _produce(
+    store: EpisodeStore,
+    episode_id: str,
+    config: dict,
+    assume_yes: bool,
+    only_plan: bool = False,
+    wanted: str = "",
+    take_over: bool = False,
+) -> int:
+    try:
+        with store.only_run(episode_id, take_over):
+            return _make(store, episode_id, config, assume_yes, only_plan, wanted)
+    except AlreadyRunning as exc:
+        print(f"{exc} Wait until it ends, or both would pay for the same steps.")
+        print(f"If it was killed, go on with: python3 main.py continue {episode_id} --take-over")
+        return 2
+
+
+def _make(store: EpisodeStore, episode_id: str, config: dict, assume_yes: bool, only_plan: bool, wanted: str) -> int:
     settings, order = config["episode"], store.load(episode_id, "order")
     meter = costs.CostMeter(store, episode_id, settings["limit_usd"])
     go_on = f"Go on with: python3 main.py continue {episode_id}"
     try:
-        dossier = _research(store, episode_id, order, settings, meter, assume_yes)
+        dossier = _research(store, episode_id, order, settings, meter, assume_yes, only_plan, wanted)
         print(f"\n{material.describe(dossier)}")
         finished = _write(store, episode_id, order, dossier, settings, meter, config["tts"]["chars_per_minute"])
+    except PlanReady:
+        print(f"\nThe plan is ready. Spent so far: {_spent(meter)}. Nothing else is paid until you accept it.")
+        print(f"Accept it:  python3 main.py continue {episode_id} --yes")
+        print(f'Change it:  python3 main.py change {episode_id} "what should be different"')
+        return 0
     except PlanNotApproved:
         print(f"\nStopped before the research. Spent so far: {_spent(meter)}. The plan is saved. {go_on}")
         return 1
     except material.TooFewSources as exc:
-        print(f"\n{exc}\n\nWhat was found is saved: {store.path(episode_id) / 'notes.json'}")
+        print(f"\n{exc}\n\nWhat was found is saved: {store.address(episode_id, 'notes.json')}")
         print(f"Spent: {_spent(meter)}. Try a broader topic or other feeds in a new order.")
         return 1
     except (AIError, costs.LimitReached, OrderError) as exc:
@@ -140,7 +186,7 @@ def _produce(store: EpisodeStore, episode_id: str, config: dict, assume_yes: boo
 
     print(f"\n{script.describe(finished)}\n{final_edit.describe(finished)}")
     print(f"\nSpent so far: {_spent(meter)}. Details: python3 main.py costs {episode_id}")
-    print(f"To read: {store.path(episode_id) / 'script.md'}")
+    print(f"To read: {store.address(episode_id, 'script.md')}")
     return 0
 
 
@@ -237,7 +283,14 @@ def _never_used(settings: dict) -> list[str]:
 
 
 def _research(
-    store: EpisodeStore, episode_id: str, order: dict, settings: dict, meter: costs.CostMeter, assume_yes: bool
+    store: EpisodeStore,
+    episode_id: str,
+    order: dict,
+    settings: dict,
+    meter: costs.CostMeter,
+    assume_yes: bool,
+    only_plan: bool,
+    wanted: str,
 ) -> dict:
     """Plans, searches and reads, then goes back for what is missing, within fixed ends. Returns the dossier."""
     models, limit, today = settings["models"], settings["limit_usd"], date.today()
@@ -268,7 +321,13 @@ def _research(
             left = costs.estimate(models, order["length_minutes"], plan["basis"])
             return meter.spent + sum(left.values()) - left["plan"]
 
-        return _approved(results["draft"], change, expected, assume_yes)
+        if not only_plan:
+            return _approved(results["draft"], change, expected, assume_yes)
+        plan = change(results["draft"], wanted) if wanted else results["draft"]
+        shown = _shown(plan, expected)
+        print(f"\n{shown}")
+        store.save_text(episode_id, "plan", shown)
+        raise PlanReady
 
     plan = run_steps(store, episode_id, {"draft": draft, "plan": approve})["plan"]
 
@@ -342,7 +401,7 @@ def _approved(
 ) -> dict:
     """Shows the plan until the listener accepts it, changing it as they wish."""
     while True:
-        print(f"\n{planning.describe(plan)}\n\nExpected cost of the whole episode: about ${expected(plan):.2f}")
+        print(f"\n{_shown(plan, expected)}")
         if assume_yes:
             return plan
         can_change = plan["changes"] < planning.MAX_CHANGES
@@ -352,6 +411,10 @@ def _approved(
         if answer.lower() in DECLINED or not can_change:
             raise PlanNotApproved
         plan = change(plan, answer)
+
+
+def _shown(plan: dict, expected: Callable[[dict], float]) -> str:
+    return f"{planning.describe(plan)}\n\nExpected cost of the whole episode: about ${expected(plan):.2f}"
 
 
 def show_costs(episode_id: str, config: dict) -> int:

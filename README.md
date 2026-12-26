@@ -41,7 +41,23 @@ After that it researches and saves a dossier: claims in our own words, each with
 
 Then it plans the script in a storyboard, as an editorial team would: the angle, the order, one idea and one scene per section, and what is left out. It writes the script from that and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. A final edit compares every statement with the dossier, marks what is not backed and gives up to three pieces of advice. The writer repairs the marked sections once, the repaired sections are compared again, and what is still unsupported is cut. `script.md` lists what was rewritten or cut with the reason, the advice, and what is still missing. The check is made by an AI too and can miss mistakes. Whether an episode [grips](docs/quality.md) is for you to say.
 
-If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
+If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer, unless you use Google Cloud as described below.
+
+`.venv/bin/python main.py check` tests for free whether files, profile and sign-in work.
+
+## On Google Cloud
+
+The same program can run as a job on Google Cloud, with the files in a private bucket. **The parts exist, but no episode has been made there yet.** [infra](infra/README.md) describes the setup. Nobody can answer questions there, so an episode takes two commands:
+
+```
+export PODCAST_PROJECT=<your project>
+scripts/cloud.sh plan private/order.yaml
+scripts/cloud.sh change <episode> "what should be different"     # only if needed
+scripts/cloud.sh continue <episode> --yes
+scripts/cloud.sh get <episode>
+```
+
+With [Docker](https://docs.docker.com/desktop/), the setup runs on your own computer too, with stand-ins for bucket and database: `docker compose run --build --rm podcast check`.
 
 ## Try it out on your Claude plan
 

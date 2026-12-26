@@ -34,6 +34,24 @@ Sources: [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), 
 
 **Why it costs this much:** Sonnet writes for five times the price it reads, and the script passes through it several times: writing, checking, revising, checking facts. Reading the 15 pages hardly matters.
 
+## Google Cloud, one episode a day
+
+Worked out on 26 December 2026 for the setup in [infra](../infra/README.md), nothing measured yet. Without AI and voice. Google's pages were stored copies from September and October.
+
+| Item | Assumed per month | Free per month | Cost |
+| --- | --- | --- | --- |
+| Computing time | 30 runs of 30 minutes with one processor: 54,000 seconds | [240,000 seconds](https://cloud.google.com/run/pricing) | $0 |
+| Memory | 27,000 GiB-seconds | 450,000 | $0 |
+| Program versions | about 0.25 GB | [0.5 GB](https://docs.cloud.google.com/free) | $0 |
+| Database | a few reads per run | 50,000 reads a day | $0 |
+| Files | below 1 GB, later about 1.3 GB of audio a year | free only in three US regions | [$0.02 per GB](https://cloud.google.com/storage/pricing) |
+| Operations on files | about 10,000 writes and 20,000 reads | free only in three US regions | about $0.06 |
+| **Total** | | | **below $0.10** |
+
+The free computing time is shared by all projects of a billing account.
+
+Measured on 26 December 2026: `check` takes 28 to 47 seconds as a job, and one program version is 73.4 MB. No episode has run there yet.
+
 ## Ways to save
 
 The first one is part of the plan for M1. The others are measured against that plan.

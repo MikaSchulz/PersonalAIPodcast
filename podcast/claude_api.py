@@ -11,6 +11,10 @@ from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
 import anthropic
+from anthropic import WorkloadIdentityCredentials
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport.requests import Request
+from google.oauth2 import id_token
 
 from podcast.ai import AIError, Answer, AnswerError, Found, SiteRefused, WebSearch, WebTool
 from podcast.costs import CostMeter, Usage
@@ -23,6 +27,10 @@ RETRY_STATUS = (408, 409, 429)
 
 # Claude refuses the whole request if a page to fetch is on a site that shuts it out. There is no code for it.
 SHUT_OUT = "not accessible to our user agent"
+
+# The sign-in on Google Cloud: docs/decisions/0014. The IDs come from the Claude Console and are not secret.
+RULE = "ANTHROPIC_FEDERATION_RULE_ID"
+AUDIENCE = "https://api.anthropic.com"
 
 # Counting tokens is only an estimate and does not accept tools that run at Anthropic.
 COUNT_MARGIN = 1.05
@@ -50,7 +58,7 @@ class ClaudeAPI:
         # The SDK's own retries are off: after a lost connection the first attempt may have
         # been charged, and only we can count it.
         try:
-            self._client = client or anthropic.Anthropic(max_retries=0)
+            self._client = client or _connect()
         except anthropic.AnthropicError as exc:
             raise AIError(f"{_sign_in_help()}\n{exc}") from exc
         self._meter = meter
@@ -140,6 +148,34 @@ def _server_tool(tool: WebTool) -> ServerTool:
     return ServerTool(definition, max_uses=1, max_tokens_per_use=tool.max_tokens)
 
 
+def signed_in(model: str) -> None:
+    """Raises an AIError if Claude does not accept the sign-in. Counting tokens is free."""
+    try:
+        _connect().messages.count_tokens(model=model, messages=[{"role": "user", "content": "Hello"}])
+    except (anthropic.AnthropicError, GoogleAuthError, TypeError) as exc:
+        raise AIError(f"{_sign_in_help()}\n{exc}") from exc
+
+
+def _connect() -> anthropic.Anthropic:
+    return anthropic.Anthropic(max_retries=0, credentials=_google_identity())
+
+
+def _google_identity() -> WorkloadIdentityCredentials | None:
+    """On Google Cloud, the job proves who it is with a token from Google. Nothing secret is stored: decision 0014.
+
+    None leaves it to the SDK to find the sign-in, as on the owner's computer.
+    """
+    if RULE not in os.environ:
+        return None
+    return WorkloadIdentityCredentials(
+        identity_token_provider=lambda: id_token.fetch_id_token(Request(), AUDIENCE),
+        federation_rule_id=os.environ[RULE],
+        organization_id=os.environ.get("ANTHROPIC_ORGANIZATION_ID", ""),
+        service_account_id=os.environ.get("ANTHROPIC_SERVICE_ACCOUNT_ID"),
+        workspace_id=os.environ.get("ANTHROPIC_WORKSPACE_ID"),
+    )
+
+
 def _sign_in_help() -> str:
     """The SDK finds a sign-in on its own, but a set key always wins, even an invalid one."""
     if "ANTHROPIC_API_KEY" in os.environ:
@@ -147,6 +183,8 @@ def _sign_in_help() -> str:
             "Claude does not accept the ANTHROPIC_API_KEY that is set. "
             "Remove it to use the sign-in from `ant auth login` instead."
         )
+    if RULE in os.environ:
+        return "Claude does not accept the identity of this Google Cloud job. Check the IDs from the Claude Console."
     return "No valid sign-in for Claude. On your own computer, `ant auth login` creates one."
 
 

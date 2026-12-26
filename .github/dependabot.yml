@@ -23,3 +23,15 @@ updates:
       actions-security:
         applies-to: security-updates
         patterns: ["*"]
+  - package-ecosystem: docker  # Dockerfile
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker-compose  # compose.yaml
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: terraform
+    directory: /infra
+    schedule:
+      interval: monthly

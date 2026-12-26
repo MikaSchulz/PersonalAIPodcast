@@ -24,3 +24,25 @@ jobs:
       - run: pytest -q
       - name: Architecture model is valid and becomes a web page
         run: python3 scripts/architecture_site.py
+
+  # The same image and the same setup as on Google Cloud, with stand-ins instead of Google
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+      - name: Terraform is valid and plans what it should
+        working-directory: infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+      - name: The image works with the stand-ins for bucket and database
+        run: |
+          docker compose run --build --rm -T podcast check | tee check.txt || true
+          grep -q "^Files: *ok" check.txt
+          grep -q "^Writing guide: not set up yet" check.txt
