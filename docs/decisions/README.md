@@ -35,6 +35,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0027](0027-no-state-controlled-media-or-summarisers.md) | Media controlled by a state and sites that only summarise others are left out | accepted |
 | [0028](0028-ai-access-behind-a-port.md) | Exchangeable access to the AI, with local tests on the Claude plan | accepted |
 | [0031](0031-voice-line-by-line-join-ourselves.md) | Voice dialogues line by line and join the episode ourselves | accepted |
+| [0036](0036-google-cloud-set-up-with-terraform.md) | Set up Google Cloud with Terraform from this repo, with a free check after every update | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

@@ -1,4 +1,5 @@
 import json
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ from urllib.parse import urlsplit
 import pytest
 from fakes import (
     FakeClaude,
+    FakeGoogleStorage,
     allow,
     checked,
     compared,
@@ -21,9 +23,10 @@ from fakes import (
 )
 
 import main
-from podcast import costs, episode, optout, planning
+from podcast import costs, episode, optout, planning, storage
 from podcast.ai import AIError, AnswerError
 from podcast.costs import LimitReached
+from podcast.google_cloud import Bucket
 from podcast.optout import OptOutCheck
 
 REPO = Path(__file__).resolve().parent.parent
@@ -145,7 +148,7 @@ def test_without_a_command_nothing_starts(monkeypatch, capsys):
 
     with pytest.raises(SystemExit):
         main.main()
-    assert "episode,continue,costs" in capsys.readouterr().err
+    assert "episode,continue,plan,change,check,costs" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("answer", ["", "n", None])
@@ -627,3 +630,77 @@ def test_an_unchecked_script_can_be_read_and_says_so(start, tmp_path, claude):
     assert start(answer="y") == 1
     [text] = tmp_path.glob("private/episodes/*/script.md")
     assert "Noch nicht geprüft" in text.read_text(encoding="utf-8")
+
+
+# Two runs, for places where nobody can be asked: docs/decisions/0022
+
+
+@pytest.fixture(params=["folder", "bucket"])
+def place(request, monkeypatch, tmp_path):
+    """The private files, on this computer or on Google Cloud."""
+    if request.param == "folder":
+        return storage.Folder(tmp_path)
+    bucket = Bucket("b", FakeGoogleStorage())
+    monkeypatch.setenv("PODCAST_STORAGE", "gs://b")
+    monkeypatch.setattr(storage, "_bucket", lambda name: bucket)
+    return bucket
+
+
+def test_plan_change_and_accept_without_ever_being_asked(place, monkeypatch, capsys, claude):
+    monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("nobody can answer"))
+    place.write("private/order.yaml", "topic: Heat pumps")
+    place.write("private/profile.yaml", "about: A carpenter")
+
+    assert run_command(monkeypatch, "plan", "private/order.yaml") == 0
+    output = capsys.readouterr().out
+    episode_id = output.split("continue ")[1].split(" --yes")[0]
+    folder = f"private/episodes/{episode_id}"
+    assert claude.steps() == ["plan"]
+    assert "Lohnt sich das?" in place.read(f"{folder}/plan.md")
+
+    claude.replies["plan"] = planned() | {"question": "Was kostet das?"}
+    assert run_command(monkeypatch, "change", episode_id, "Mehr Geld, bitte") == 0
+    assert "Mehr Geld, bitte" in claude.prompts("plan")[1]
+    assert "Was kostet das?" in place.read(f"{folder}/plan.md")
+
+    assert run_command(monkeypatch, "continue", episode_id, "--yes") == 0
+    assert claude.steps().count("plan") == 2
+    assert "A carpenter" in claude.prompts("write")[0]
+    assert {"final.json", "script.md"} <= set(place.names(folder)) and "running.txt" not in place.names(folder)
+
+    assert run_command(monkeypatch, "change", episode_id, "Doch anders") == 2
+
+
+def test_a_plan_can_only_be_changed_a_few_times(place, monkeypatch, capsys, claude):
+    place.write("private/order.yaml", "topic: Heat pumps")
+    run_command(monkeypatch, "plan", "private/order.yaml")
+    episode_id = capsys.readouterr().out.split("continue ")[1].split(" --yes")[0]
+    results = [run_command(monkeypatch, "change", episode_id, "x") for _ in range(planning.MAX_CHANGES + 1)]
+    assert results == [0] * planning.MAX_CHANGES + [2]
+    assert run_command(monkeypatch, "change", "missing", "x") == 2
+
+
+def test_a_second_run_pays_nothing(start, tmp_path, monkeypatch, capsys, claude):
+    start("topic: x", None, "--yes")
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    (folder / "running.txt").write_text("2026-12-25 12:00 UTC", encoding="utf-8")
+    (folder / "final.json").unlink()
+    before = len(claude.calls)
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "since 2026-12-25" in capsys.readouterr().out and len(claude.calls) == before
+    assert run_command(monkeypatch, "continue", folder.name, "--take-over") == 0
+
+
+def test_a_run_that_is_ended_from_outside_can_be_continued(start, tmp_path, monkeypatch, claude):
+    claude.replies["write"] = lambda prompt: signal.raise_signal(signal.SIGTERM)
+    with pytest.raises(SystemExit, match="from outside"):
+        start("topic: x", None, "--yes")
+    claude.replies["write"] = scripted()
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+
+
+def test_storage_that_cannot_be_used_is_explained(monkeypatch, capsys):
+    monkeypatch.setenv("PODCAST_STORAGE", "wrong")
+    assert run_command(monkeypatch, "continue", "x") == 1
+    assert "gs://" in capsys.readouterr().out

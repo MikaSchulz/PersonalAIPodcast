@@ -2,6 +2,8 @@
 
 from datetime import date
 
+from google.api_core.exceptions import NotFound, PreconditionFailed
+
 from podcast import final_edit, material, optout
 from podcast.ai import Answer, Found
 
@@ -114,3 +116,38 @@ def edited(*facts, corrections=(), missing=(), quote="xxx", key_points=True):
 
 def allow(url):
     return optout.Result(optout.ALLOWED, url)
+
+
+class FakeGoogleStorage:
+    """Stands in for Google's storage client, with the rules that our code relies on."""
+
+    def __init__(self):
+        self.stored = {}
+
+    def bucket(self, name):
+        return self
+
+    def blob(self, name):
+        return FakeBlob(self.stored, name)
+
+    def list_blobs(self, bucket, prefix):
+        return [self.blob(name) for name in self.stored if name.startswith(prefix)]
+
+
+class FakeBlob:
+    def __init__(self, stored, name):
+        self.stored, self.name = stored, name
+
+    def upload_from_string(self, data, content_type, if_generation_match=None, retry=None):
+        if if_generation_match == 0 and self.name in self.stored:
+            raise PreconditionFailed("exists")
+        self.stored[self.name] = data
+
+    def download_as_bytes(self):
+        if self.name not in self.stored:
+            raise NotFound("No such object")
+        return self.stored[self.name]
+
+    def delete(self, retry=None):
+        if self.stored.pop(self.name, None) is None:
+            raise NotFound("No such object")
