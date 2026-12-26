@@ -29,12 +29,6 @@ MISSED = "error_max_structured_output_retries"  # as Claude Code calls it
 UNUSABLE = ("max_tokens", "refusal")
 FINISHED = ("tool_use", "end_turn", *UNUSABLE)
 READ = ("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
-TEXT_SCHEMA = {
-    "type": "object",
-    "properties": {"text": {"type": "string"}},
-    "required": ["text"],
-    "additionalProperties": False,
-}
 
 
 class FormMissed(AnswerError):
@@ -67,21 +61,27 @@ class ClaudeCode:
             return self._web.ask(step, model, system, prompt, max_written, tools, schema)
         for attempt in range(1, ATTEMPTS + 1):
             try:
-                data = self._send(step, model, system, prompt, max_written, schema or TEXT_SCHEMA)
+                data = self._send(step, model, system, prompt, max_written, schema)
                 break
             except FormMissed:
                 if attempt == ATTEMPTS:
                     raise
         if schema:
             return Answer(json.dumps(data, ensure_ascii=False), data)
-        if not data["text"].strip():
+        if not data.strip():
             raise AnswerError("Claude's answer is empty.")
-        return Answer(data["text"].strip())
+        return Answer(data.strip())
 
-    def _send(self, step: str, model: str, system: str, prompt: str, max_written: int, schema: dict) -> dict:
-        """Makes exactly one request, records what it would have cost and returns the answer."""
+    def _send(
+        self, step: str, model: str, system: str, prompt: str, max_written: int, schema: dict | None
+    ) -> dict | str:
+        """Makes exactly one request, records what it would have cost and returns the answer.
+
+        Plain text is asked for as plain text. Asked for in a form, a model that was told to answer with
+        nothing but its text often leaves the form out, and the answer is lost.
+        """
         _check_sign_in()  # it can expire during a run
-        form = json.dumps(schema)
+        form = json.dumps(schema) if schema else ""
         read = (len(system) + len(prompt) + len(form)) // CHARS_PER_TOKEN + OWN_INSTRUCTIONS
         number = self._meter.reserve(step, model, Usage(read, max_written), plan=self._version)
         arguments = [
@@ -94,7 +94,7 @@ class ClaudeCode:
             *("--model", model),
             *("--effort", "medium"),  # the default of our models on the API
             *("--system-prompt", system),
-            *("--json-schema", form),
+            *(("--json-schema", form) if schema else ()),
             *("--output-format", "json"),
         ]
         limits = {
@@ -118,10 +118,10 @@ class ClaudeCode:
         elif result.get("stop_reason") in FINISHED:
             self._meter.settle(number, Usage(read, written))
         # Otherwise the answer broke off. Its usage is too low, so the highest cost stays.
-        return _data(result)
+        return _data(result, wants_text=not schema)
 
 
-def _data(result: dict) -> dict:
+def _data(result: dict, wants_text: bool = False) -> dict | str:
     stop_reason = result.get("stop_reason")
     if stop_reason in UNUSABLE:
         raise AnswerError(f"Claude's answer is incomplete (reason: {stop_reason}).")
@@ -130,6 +130,9 @@ def _data(result: dict) -> dict:
     if result.get("is_error"):  # for example the limit of the plan is reached
         detail = result.get("result") or "; ".join(result.get("errors") or ()) or "no reason given"
         raise AIError(f"Claude Code could not answer: {detail}")
+    if wants_text:
+        text = result.get("result")
+        return text if isinstance(text, str) else ""
     data = result.get("structured_output")
     if not isinstance(data, dict):
         raise FormMissed("Claude's answer is not in the wanted form.")

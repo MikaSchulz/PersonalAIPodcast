@@ -104,7 +104,8 @@ def ai(request, meter, program, monkeypatch):
             "refused": result(**failed, stop_reason="refusal"),
             "busy": result(**failed, read=0, written=0, stop_reason="stop_sequence", api_error_status=529),
         }
-        program(results[problem] if problem else result(data or {"text": text}))
+        plain = result(stop_reason="end_turn", result=text)
+        program(results[problem] if problem else result(data) if data else plain)
         return ClaudeCode(meter, no_web)
 
     return connect
@@ -157,6 +158,12 @@ def test_what_the_plan_covers_is_recorded(meter, program):
     ask(ClaudeCode(meter, no_web), SCHEMA)
     assert meter.on_plan == meter.spent == pytest.approx(0.007)
     assert meter._calls[0]["plan"] == "Claude Code 2.1.358"
+
+
+def test_plain_text_is_asked_for_without_a_form_so_that_no_answer_is_lost_for_missing_it(meter, program):
+    fake = program(result(stop_reason="end_turn", result="a: Text"))
+    assert ask(ClaudeCode(meter, no_web)).text == "a: Text"
+    assert "--json-schema" not in fake.calls[0][0]
 
 
 def test_nothing_from_this_computer_reaches_the_call(meter, program, monkeypatch):
