@@ -367,19 +367,21 @@ Seven misses, three causes:
 
 - **Five are practical questions** (how to ask for more pay, how to train with a sore knee, what a small firm has to do under a new law, and two of the owner's). The AI read each as the purpose "decide", and the rule from the first round then gave them two hosts taking sides. The fix of the first round made this worse: the instructions said "decide if a decision of theirs is behind it", and something to pick is behind almost every practical question. The deeper cause is that the library had no profile and the properties no purpose for this kind of wish, although a third of the wishes are of this kind.
 - **One: a degree was read as working in the field.** A listener who studied politics got the dense profile for the results of a conference.
-- **One: "what changes this year at X"** got the week in review. Nothing fitted "one ongoing matter, asked once, to keep up", and the week's review was the nearest by accident.
+- **One: a wish for where one ongoing matter stands** got the week in review. Nothing fitted "one ongoing matter, asked once, to keep up", and the week's review was the nearest by accident.
 
 What was changed, in general and not for these sentences:
 
 1. A new purpose `do` (get something done or fixed, asks how) and an eleventh profile, **Practical help** ([how_to.md](../podcast/styles/how_to.md)), on paper like the other eight. `decide` is kept for a choice between options that can be named.
 2. A field of study alone makes a listener "follows", and "works in it" only for what the subject itself teaches.
-3. The background to one topic also fits someone who wants to keep up with that one topic.
+3. The background to one topic also fits someone who wants to keep up with that one topic, whether they have followed it or lost track of it.
+
+A first version of these changes had side effects, found by the independent review by computing every combination of properties: Practical help won grave wishes that never asked how, and the wider background did not reach a listener who is new. Both are corrected and held by tests.
 
 **What is measured and what is only recomputed.** Measured are the two rows above and the first round. Everything else is arithmetic on the readings saved in those runs, without AI: with the changed library alone, the saved readings give 19 of 20 for the first round, 16 of 22 for the second and 3 of 5 for the owner's wishes, because the practical questions are still stored as "decide". If those five are re-read by hand as `do` and the degree as "follows", every one of them gets Practical help or the background. That cannot be counted as hits: the right profiles of these wishes were written when there were ten, so the new one is in none of the lists, and whether the AI now reads them as `do` is exactly what is not known. **Both files are used up for measuring,** since the changes were made looking at them.
 
 **The third round** is [examples/wishes_round3.yaml](../examples/wishes_round3.yaml): 24 new wishes, half typed, half dictated, written and labelled the same blind way, after the last change and with the eleven descriptions. 22 are counted, the bar is 19. It has not run.
 
-**Where steps 1 to 4 are:** the records and their store in [profiles.py](../podcast/profiles.py), the library in [podcast/styles](../podcast/styles) (two profiles ready, eight on paper) with the scales and the composing in [styles.py](../podcast/styles.py), the table and the choice in [choose.py](../podcast/choose.py) with [its instructions](../podcast/prompts/style.md), and the twenty wishes in [examples/wishes.yaml](../examples/wishes.yaml). `python3 main.py choose "..."` says which way of telling a wish gets and why, and `python3 main.py choose --wishes examples/wishes.yaml` counts how many of the twenty are chosen right.
+**Where steps 1 to 4 are:** the records and their store in [profiles.py](../podcast/profiles.py), the library in [podcast/styles](../podcast/styles) (two profiles ready, nine on paper) with the scales and the composing in [styles.py](../podcast/styles.py), the table and the choice in [choose.py](../podcast/choose.py) with [its instructions](../podcast/prompts/style.md), and the twenty wishes in [examples/wishes.yaml](../examples/wishes.yaml). `python3 main.py choose "..."` says which way of telling a wish gets and why, and `python3 main.py choose --wishes examples/wishes.yaml` counts how many of the twenty are chosen right.
 
 What the build showed and changed against the design above:
 

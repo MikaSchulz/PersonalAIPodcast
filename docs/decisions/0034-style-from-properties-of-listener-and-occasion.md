@@ -33,7 +33,7 @@ C, in steps, with the search behind an interface so that D can replace it. To be
 | Property | Where it comes from |
 | --- | --- |
 | Prior knowledge of this topic: new, follows it, works in it | the profile, per topic area, corrected by feedback |
-| Purpose: keep up, understand, decide something, be entertained | the order |
+| Purpose: keep up, understand, decide something, get something done, be entertained | the order |
 | Occasion: daily, weekly, once, part of a series | the order |
 | Time and attention: on the way, or sitting down for it | the order, the length |
 | Kind of material: events of the day, a development, a timeless subject | the plan of the episode |

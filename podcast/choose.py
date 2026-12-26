@@ -112,6 +112,8 @@ def distance(profile: dict, properties: dict, wanted: dict[str, float]) -> float
         for key, weight in MISFIT.items()
         if key in profile["fits_when"] and properties[key] not in profile["fits_when"][key]
     )
+    if profile["fits_when"].get("purpose") == ["do"] and properties["purpose"] != "do":
+        misfit += MISFIT["shape"]  # steps to follow are a shape of their own: never for a wish that does not ask how
     if properties["gravity"] == "grave":  # a profile that is light by its nature is the wrong start
         misfit += PER_STEP_OF_LIGHTNESS_WHEN_GRAVE * (profile["values"]["lightness"] - styles.LOWEST)
     return misfit + PER_STEP_ON_A_SCALE * sum(abs(wanted[scale] - profile["values"][scale]) for scale in wanted)

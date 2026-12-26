@@ -4,7 +4,7 @@ fits: Follows the news and wants what happened and what it means, without being 
 checked: the owner chose this way of telling from six versions of one section. No episode has been made with it yet
 fits_when:
   material: [events_of_day]
-  occasion: [daily, once]
+  occasion: [daily, once, series]
   knowledge: [follows]
   purpose: [keep_up]
   shape: [none]

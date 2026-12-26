@@ -203,3 +203,24 @@ def test_the_later_rounds_name_only_profiles_there_are(name):
     wishes = yaml.safe_load((REPO / "examples" / name).read_text(encoding="utf-8"))
     assert len(wishes) == 24 and sum(bool(wish["profiles"]) for wish in wishes) == 22
     assert {profile for wish in wishes for profile in wish["profiles"]} <= set(styles.library())
+
+
+@pytest.mark.parametrize("purpose", [p for p in choose.PURPOSE if p != "do"])
+@pytest.mark.parametrize("knowledge", choose.profiles.LEVELS)
+@pytest.mark.parametrize("material", choose.MATERIAL)
+@pytest.mark.parametrize("gravity", choose.GRAVITY)
+def test_nobody_gets_practical_help_without_asking_how(purpose, knowledge, material, gravity):
+    read = NEWS | {"material": material, "occasion": "once", "knowledge": knowledge, "purpose": purpose}
+    assert choose.decide(REST | read | {"gravity": gravity})["profile"] != "how_to"
+
+
+def test_someone_who_lost_track_of_one_ongoing_matter_gets_its_background_too():
+    read = NEWS | {"material": "development", "occasion": "once", "knowledge": "new"}
+    assert choose.decide(REST | read)["profile"] == "background"
+    assert choose.decide(REST | read | {"purpose": "understand"})["profile"] == "from_the_start"
+
+
+def test_the_news_of_the_day_stay_news_for_both_kinds_of_listener():
+    assert choose.decide(REST | NEWS)["profile"] == "news"
+    assert choose.decide(REST | NEWS | {"occasion": "series"})["profile"] == "news"
+    assert choose.decide(REST | NEWS | {"knowledge": "new"})["profile"] == "news_context"

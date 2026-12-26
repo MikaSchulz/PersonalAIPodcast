@@ -4,7 +4,7 @@ fits: Knows the headlines of a topic and wants causes, the sides and what comes 
 fits_when:
   material: [development, events_of_day]
   occasion: [once, series]
-  knowledge: [follows]
+  knowledge: [follows, new]
   purpose: [understand, keep_up]
   shape: [none]
 values: {density: 3, explanation: 2, sentences: 3, conversation: 3, assessment: 4, distance: 2, pace: 2, lightness: 1}
