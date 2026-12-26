@@ -14,7 +14,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0006](0006-episodes-in-a-private-bucket.md) | Store episodes in a private bucket and play them in our own app | accepted, Google Drive until then dropped by 0026, audio quality changed by 0031 |
 | [0007](0007-iphone-app-with-capacitor.md) | Package the web app as an iPhone app with Capacitor | accepted |
 | [0008](0008-structured-knowledge-rag-later.md) | Store research in a structured way, add RAG when it pays off | accepted |
-| [0009](0009-guardrails-for-stored-data.md) | Guardrails for stored content and personal data | accepted |
+| [0009](0009-guardrails-for-stored-data.md) | Guardrails for stored content and personal data | accepted, exception for style references by 0035 |
 | [0010](0010-knowledge-expires.md) | Stored knowledge expires, listening history avoids repetition | accepted, amended by 0016 and 0019 |
 | [0011](0011-free-wish-fixed-order.md) | Free wish, fixed order | accepted |
 | [0012](0012-stronger-model-where-it-counts.md) | Use the stronger model only where it counts | accepted, search changed by 0018 |
@@ -35,6 +35,7 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0027](0027-no-state-controlled-media-or-summarisers.md) | Media controlled by a state and sites that only summarise others are left out | accepted |
 | [0028](0028-ai-access-behind-a-port.md) | Exchangeable access to the AI, with local tests on the Claude plan | accepted |
 | [0031](0031-voice-line-by-line-join-ourselves.md) | Voice dialogues line by line and join the episode ourselves | accepted |
+| [0035](0035-real-episodes-as-private-style-references.md) | Real episodes as private style references | accepted |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 

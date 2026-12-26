@@ -69,3 +69,53 @@ def test_redirects_are_followed_but_not_forever():
     assert web.fetch_following("https://example.org/old", fetch).url == "https://example.org/new"
     with pytest.raises(WebError, match="too many"):
         web.fetch_following("https://example.org", lambda url: web.Response(url, 302, {"location": url}, b""))
+
+
+class Stream:
+    """An answer of a server, given out in pieces."""
+
+    def __init__(self, status=200, headers=None, pieces=()):
+        self.status_code, self.headers, self.pieces = status, headers or {}, pieces
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def iter_content(self, _):
+        yield from self.pieces
+
+
+def test_download_follows_redirects_and_checks_every_stop(monkeypatch, tmp_path):
+    answers = {
+        "https://example.org/a": Stream(302, {"Location": "https://cdn.example.org/a.mp3"}),
+        "https://cdn.example.org/a.mp3": Stream(headers={"Content-Length": "4"}, pieces=[b"ab", b"cd"]),
+    }
+    checked, seen = [], []
+    monkeypatch.setattr(web, "_require_public", checked.append)
+    monkeypatch.setattr(web.requests, "get", lambda url, **_: answers[url])
+    report = {"progress": lambda *numbers: seen.append(numbers)}
+    web.download("https://example.org/a", tmp_path / "a", max_bytes=10, max_seconds=5, **report)
+    assert seen == [(2, 4), (4, 4)]
+    assert (tmp_path / "a").read_bytes() == b"abcd"
+    assert checked == list(answers)
+
+
+@pytest.mark.parametrize("answer", [Stream(404), Stream(pieces=[b"far too", b" long"])])
+def test_download_leaves_no_half_file(monkeypatch, tmp_path, answer):
+    monkeypatch.setattr(web, "_require_public", lambda url: None)
+    monkeypatch.setattr(web.requests, "get", lambda url, **_: answer)
+    with pytest.raises(WebError):
+        web.download("https://example.org/a", tmp_path / "a", max_bytes=8, max_seconds=5)
+    assert not (tmp_path / "a").exists()
+
+
+def test_download_never_opens_a_refused_server(monkeypatch, tmp_path):
+    opened = []
+    monkeypatch.setattr(web, "_require_public", lambda url: None)
+    answer = Stream(302, {"Location": "https://no.example.org/a"})
+    monkeypatch.setattr(web.requests, "get", lambda url, **_: opened.append(url) or answer)
+    with pytest.raises(WebError, match="must not be used"):
+        web.download("https://example.org/a", tmp_path / "a", 8, 5, refuse=lambda url: "no." in url)
+    assert opened == ["https://example.org/a"]

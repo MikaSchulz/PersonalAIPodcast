@@ -250,3 +250,11 @@ tts:
   # For the length of a script. Measured with this voice at this rate: 3,000 characters took 162 seconds.
   # Measure again after changing either.
   chars_per_minute: 1100
+
+# Real episodes as style references: python3 main.py transcribe <Spotify link>. docs/decisions/0035
+references:
+  # Ignored by Git, because the repo is public.
+  examples_dir: "private/examples"
+  models_dir: "private/models"
+  # In which country's podcast directory the episode is looked up
+  country: DE

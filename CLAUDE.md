@@ -27,4 +27,5 @@ The repo is public. Credentials, profile, knowledge level, interests and generat
 
 - Python 3.12. `python3 main.py --help` shows the modes, settings are in `config.yaml`.
 - Checks: `pip install -r requirements.txt -r requirements-dev.txt`, then `ruff check .` and `pytest -q`. They run on every pull request and need no network or credentials.
+- `references/` transcribes real episodes on the owner's computer. Read [0035](docs/decisions/0035-real-episodes-as-private-style-references.md) before using a transcript.
 - AI, voice, sources and delivery stay replaceable: provider code lives in its own module.
