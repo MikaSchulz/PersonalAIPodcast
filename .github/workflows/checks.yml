@@ -24,3 +24,19 @@ jobs:
       - run: pytest -q
       - name: Architecture model is valid and becomes a web page
         run: python3 scripts/architecture_site.py
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner image brings Node.js; app/package.json states the version it needs.
+      - run: node --version
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
