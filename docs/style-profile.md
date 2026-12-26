@@ -143,6 +143,18 @@ Where what is built today does otherwise, to be changed with the build step that
 
 "Anders erzählen" shows the two or three next-nearest profiles, each in one line. That is the whole adjusting most users ever do.
 
+### How long, and one episode or a series: the app proposes
+
+Decided by the owner on 2026-12-26. Not built. A user cannot know how much a topic holds, so the length is not left to them alone. After the wish, the app estimates it and proposes, and the user accepts or changes it with a tap.
+
+- **What is proposed.** One of three: a short episode, a longer episode, or a series with an overview first ([0019](decisions/0019-series-grow-episode-by-episode.md)). With it a length in minutes and the cost, in the same one or two lines as the way of telling: "Einführung in drei Folgen, je etwa 10 Minuten. Die erste etwa 0,70 $." Below it the other choices, each one tap: "Lieber alles in einer Folge", "Kürzer", "Länger".
+- **Where it comes from.** The same call that reads the wish for the style choice also says how much the topic holds: a narrow question, one subject, or a field with several parts, and whether the parts build on each other. Two more fields in its answer, about 40 tokens more: **well under a tenth of a cent,** no second call. Code turns the reading into the proposal, so it can be tested without an AI, like the choice of the profile.
+- **The limit stays.** Code only proposes lengths the program accepts under the limit of $1 per episode, today 15 minutes at most. A topic that needs more is proposed as a series, never as one longer episode. Each episode of a series has its own limit.
+- **What the user said wins.** A length or "als Serie" in the wish, or a usual length in the profile, is taken and not overruled. The proposal only fills what was left open.
+- **It is an estimate.** For current topics, how much there is to tell only shows after the research. If the research finds clearly less than proposed, the episode becomes shorter and says so. It never becomes longer or more expensive than what the user confirmed ([0011](decisions/0011-free-wish-fixed-order.md)).
+
+Open: which lengths are offered (proposed 5, 8, 12 and 15 minutes), and whether the question "series?" is asked at all for a user who has never finished one.
+
 ### After listening
 
 One row of taps: fits, too simple, too hard, too long, too dry, too much talk. Optional: a few words. A tap moves the values of this user's profile a step, and words become a rule or a pair as in the detailed way. The next episode says in one line what changed, and it can be taken back.
