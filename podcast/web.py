@@ -6,7 +6,7 @@ Addresses come from strangers (feeds, search results), so only public web server
 import ipaddress
 import socket
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -56,8 +56,18 @@ def fetch(url: str, max_bytes: int = MAX_BYTES, max_seconds: float = MAX_SECONDS
         return Response(url, response.status_code, _headers(response), bytes(body[:max_bytes]), complete)
 
 
-def download(url: str, target: Path, max_bytes: int, max_seconds: float, max_redirects: int = 10) -> None:
-    """Saves a large file, completely or not at all. Follows redirects and checks every stop."""
+def download(
+    url: str,
+    target: Path,
+    max_bytes: int,
+    max_seconds: float,
+    max_redirects: int = 10,
+    progress: Callable[[int, int | None], object] = lambda done, total: None,
+) -> None:
+    """Saves a large file, completely or not at all. Follows redirects and checks every stop.
+
+    `progress` is told how many bytes are there and how many are expected, if the server says so.
+    """
     for _ in range(max_redirects + 1):
         with _open(url) as response:
             stop = Response(url, response.status_code, _headers(response), b"")
@@ -66,12 +76,15 @@ def download(url: str, target: Path, max_bytes: int, max_seconds: float, max_red
                 continue
             if stop.status != 200:
                 raise WebError(f"status {stop.status}")
+            length = stop.headers.get("content-length", "")
+            expected = int(length) if length.isdecimal() else None
             try:
                 with target.open("wb") as f:
                     for chunk in _chunks(response, max_seconds):
                         f.write(chunk)
                         if f.tell() > max_bytes:
                             raise WebError("file is too large")
+                        progress(f.tell(), expected)
             except BaseException:
                 target.unlink(missing_ok=True)
                 raise

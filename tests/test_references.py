@@ -1,6 +1,7 @@
 """Example episodes: from the link to the feed, from words to passages, and into a private folder."""
 
 import hashlib
+import io
 import json
 import subprocess
 from pathlib import Path
@@ -11,6 +12,7 @@ import yaml
 
 from podcast import optout, web
 from references import library, lookup, speech
+from references.progress import Progress
 from references.transcript import Passage, Turn, Word, measure, passages, readable
 
 ID = "0123456789abcdefABCDEF"
@@ -358,3 +360,28 @@ def test_git_ignores_examples_and_models():
     for name in ("examples_dir", "models_dir"):
         path = f"{settings[name]}/x/transcript.md"
         assert subprocess.run(["git", "check-ignore", "-q", path], cwd=root).returncode == 0, path
+
+
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+def test_progress_shows_the_share_and_the_time_left():
+    terminal, times = Terminal(), iter([0, 60, 120])
+    with Progress("Words", terminal, clock=lambda: next(times)) as progress:
+        assert [progress(done, 100) for done in (10, 40, 100)] == [0, 0, 0]
+    lines = terminal.getvalue().split("\r")
+    assert "10%" in lines[2] and "left" not in lines[2]
+    assert "40%, about 2 min left" in lines[3]
+    assert "100%" in lines[4] and "left" not in lines[4]
+    assert terminal.getvalue().endswith("\n")
+
+
+def test_progress_is_silent_without_a_terminal_and_without_a_total():
+    file = io.StringIO()
+    with Progress("Words", file) as progress:
+        progress(1, 2)
+    assert file.getvalue() == ""
+    with Progress("Loading", Terminal()) as progress:
+        assert progress(1, None) == 0

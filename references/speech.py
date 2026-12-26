@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from podcast import web
+from references.progress import Progress
 from references.transcript import Turn, Word
 
 logger = logging.getLogger(__name__)
@@ -75,12 +76,15 @@ def transcribe(audio: Path, models: Path, speakers: int | None = None) -> tuple[
     speech, changes, voices = (_model(model, models) for model in (SPEECH, CHANGES, VOICES))
     samples = _read(audio)
     seconds = len(samples) / RATE
-    logger.info("Recognising the words of %.0f minutes of audio.", seconds / 60)
-    words = _words(samples, speech)
+    logger.info("Step 1 of 2: recognising the words of %.0f minutes of audio.", seconds / 60)
+    with Progress("Words") as progress:
+        words = _words(samples, speech, progress)
     if not words:
         raise SpeechError("No speech was found in the audio.")
-    logger.info("Recognising who speaks when. This takes the longest.")
-    return words, _turns(samples, changes, voices, speakers), seconds
+    logger.info("Step 2 of 2: recognising who speaks when. This takes the longest, and its bar starts late.")
+    with Progress("Speakers") as progress:
+        turns = _turns(samples, changes, voices, speakers, progress)
+    return words, turns, seconds
 
 
 def _model(model: Model, folder: Path, download=web.download) -> Path:
@@ -93,7 +97,9 @@ def _model(model: Model, folder: Path, download=web.download) -> Path:
     with tempfile.TemporaryDirectory(dir=folder) as temporary:
         file = Path(temporary) / "download"
         try:
-            download(model.address, file, max_bytes=(model.size_mb + 10) * 1_000_000, max_seconds=3600)
+            limit = (model.size_mb + 10) * 1_000_000
+            with Progress("Loading") as progress:
+                download(model.address, file, max_bytes=limit, max_seconds=3600, progress=progress)
         except web.WebError as exc:
             raise SpeechError(f"The speech model could not be loaded ({exc}).") from exc
         with file.open("rb") as f:
@@ -136,7 +142,7 @@ def cuts(loudness: list[float], window: int, search: int) -> list[int]:
     return found
 
 
-def _words(samples, folder: Path) -> list[Word]:
+def _words(samples, folder: Path, progress: Progress) -> list[Word]:
     import numpy as np
     import sherpa_onnx
 
@@ -159,6 +165,7 @@ def _words(samples, folder: Path) -> list[Word]:
         recognizer.decode_stream(stream)
         result = stream.result
         words += join_tokens(result.tokens, result.timestamps, result.durations, start / RATE)
+        progress(end, len(samples))
     return words
 
 
@@ -174,7 +181,7 @@ def join_tokens(tokens: list[str], starts: list[float], lengths: list[float], of
     return [Word(text, offset + start, offset + end) for text, start, end in words if text]
 
 
-def _turns(samples, changes: Path, voices: Path, speakers: int | None) -> list[Turn]:
+def _turns(samples, changes: Path, voices: Path, speakers: int | None, progress: Progress) -> list[Turn]:
     import sherpa_onnx as so
 
     config = so.OfflineSpeakerDiarizationConfig(
@@ -185,7 +192,7 @@ def _turns(samples, changes: Path, voices: Path, speakers: int | None) -> list[T
         embedding=so.SpeakerEmbeddingExtractorConfig(model=str(voices), num_threads=_threads()),
         clustering=so.FastClusteringConfig(num_clusters=speakers or -1, threshold=SAME_VOICE),
     )
-    found = so.OfflineSpeakerDiarization(config).process(samples).sort_by_start_time()
+    found = so.OfflineSpeakerDiarization(config).process(samples, callback=progress).sort_by_start_time()
     return [Turn(turn.start, turn.end, turn.speaker) for turn in found]
 
 

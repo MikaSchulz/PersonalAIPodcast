@@ -90,12 +90,14 @@ class Stream:
 def test_download_follows_redirects_and_checks_every_stop(monkeypatch, tmp_path):
     answers = {
         "https://example.org/a": Stream(302, {"Location": "https://cdn.example.org/a.mp3"}),
-        "https://cdn.example.org/a.mp3": Stream(pieces=[b"ab", b"cd"]),
+        "https://cdn.example.org/a.mp3": Stream(headers={"Content-Length": "4"}, pieces=[b"ab", b"cd"]),
     }
-    checked = []
+    checked, seen = [], []
     monkeypatch.setattr(web, "_require_public", checked.append)
     monkeypatch.setattr(web.requests, "get", lambda url, **_: answers[url])
-    web.download("https://example.org/a", tmp_path / "a", max_bytes=10, max_seconds=5)
+    report = {"progress": lambda *numbers: seen.append(numbers)}
+    web.download("https://example.org/a", tmp_path / "a", max_bytes=10, max_seconds=5, **report)
+    assert seen == [(2, 4), (4, 4)]
     assert (tmp_path / "a").read_bytes() == b"abcd"
     assert checked == list(answers)
 

@@ -12,6 +12,7 @@ from podcast import web
 from podcast.episode_store import EpisodeStore
 from podcast.optout import ALLOWED, NOT_A_WEB_PAGE, OptOutCheck
 from references import lookup, speech
+from references.progress import Progress
 from references.transcript import measure, passages, readable
 
 logger = logging.getLogger(__name__)
@@ -59,7 +60,9 @@ def run(
             may_read, reason = _ai_may_read(episode, checker)
             with tempfile.TemporaryDirectory() as folder:  # the audio is gone afterwards, whatever happens
                 audio = Path(folder) / "audio"
-                download(episode.audio, audio, max_bytes=MAX_AUDIO_BYTES, max_seconds=MAX_AUDIO_SECONDS)
+                with Progress("Loading the episode") as progress:
+                    limits = {"max_bytes": MAX_AUDIO_BYTES, "max_seconds": MAX_AUDIO_SECONDS}
+                    download(episode.audio, audio, progress=progress, **limits)
                 words, turns, seconds = transcribe(audio, models, speakers)
         else:
             episode = lookup.Episode(show=show or "", title=file.stem)
