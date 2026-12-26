@@ -40,7 +40,8 @@ ITEM = (
 def feed(*titles, kind="audio/mpeg"):
     items = "".join(ITEM.format(title=title, file=f"{n}.mp3", kind=kind) for n, title in enumerate(titles))
     return (
-        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Die Lage</title>'
+        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>'
+        "<title>Der Probecast</title>"
         "<link>https://show.example.org/</link><language>de</language><itunes:author>Haus</itunes:author>"
         f"{items}</channel></rss>"
     ).encode()
@@ -49,7 +50,7 @@ def feed(*titles, kind="audio/mpeg"):
 def hit(**changes):
     return {
         "trackName": "Folge 1: Über Öl",
-        "collectionName": "Die Lage",
+        "collectionName": "Der Probecast",
         "collectionId": 7,
         "feedUrl": FEED,
         "genres": [{"name": "News"}, {"name": "Podcasts"}],
@@ -80,25 +81,25 @@ class Net:
 def test_finds_the_episode_in_the_public_feed():
     net = Net([hit(), hit(trackName="Something else", collectionId=8, feedUrl="https://other.example.org")])
     found = lookup.find(LINK, fetch=net)
-    assert (found.show, found.title, found.published) == ("Die Lage", "Folge 1: Über Öl", "2026-12-25")
+    assert (found.show, found.title, found.published) == ("Der Probecast", "Folge 1: Über Öl", "2026-12-25")
     assert (found.publisher, found.language, found.genres, found.keywords) == ("Haus", "de", ["News"], ["lage"])
     assert found.audio == "https://cdn.example.org/0.mp3"
 
 
 def test_titles_match_despite_small_differences():
-    assert lookup.find(LINK, fetch=Net([hit(trackName="FOLGE 1 – Über Öl ")])).show == "Die Lage"
+    assert lookup.find(LINK, fetch=Net([hit(trackName="FOLGE 1 – Über Öl ")])).show == "Der Probecast"
 
 
 def test_asks_for_the_show_if_several_fit():
     other = hit(collectionName="Andere", collectionId=8, feedUrl="https://other.example.org")
-    with pytest.raises(lookup.LookupFailed, match='"Andere", "Die Lage"'):
+    with pytest.raises(lookup.LookupFailed, match='"Andere", "Der Probecast"'):
         lookup.find(LINK, fetch=Net([hit(), other]))
 
 
 def test_the_name_of_the_show_leads_to_the_feed():
     show = hit()
     del show["trackName"]
-    assert lookup.find(LINK, show="die lage", fetch=Net(shows=[show])).title == "Folge 1: Über Öl"
+    assert lookup.find(LINK, show="der probecast", fetch=Net(shows=[show])).title == "Folge 1: Über Öl"
 
 
 def test_looks_up_the_feed_if_the_search_leaves_it_out():
@@ -295,13 +296,13 @@ def test_saves_everything_and_deletes_the_audio(config, tmp_path):
     assert code == 0
     assert not used[0].exists()
     (folder,) = (tmp_path / "ex").iterdir()
-    assert folder.name.startswith("2026-12-25-die-lage")
+    assert folder.name.startswith("2026-12-25-der-probecast")
     assert {file.name for file in folder.iterdir()} == {
         "about.yaml", "transcript.json", "transcript.md", "measures.json",
     }  # fmt: skip
     about = yaml.safe_load((folder / "about.yaml").read_text(encoding="utf-8"))
     assert about["what_i_like"] == ""
-    assert (about["show"], about["genres"], about["ai_may_read_transcript"]) == ("Die Lage", ["News"], True)
+    assert (about["show"], about["genres"], about["ai_may_read_transcript"]) == ("Der Probecast", ["News"], True)
     first = json.loads((folder / "transcript.json").read_text(encoding="utf-8"))["passages"][0]
     assert first == {"start": 0.0, "end": 1.2, "speaker": 1, "text": "Guten Abend zusammen."}
 
@@ -338,7 +339,7 @@ def test_an_opt_out_for_the_feed_counts_too(reserved, header, expected):
             return web.Response(url, 200, {"content-type": "text/html"}, b"<html><body>")
         return web.Response(url, 404, {}, b"")
 
-    episode = lookup.Episode("Die Lage", "x", website="https://show.example.org/", feed=FEED)
+    episode = lookup.Episode("Der Probecast", "x", website="https://show.example.org/", feed=FEED)
     assert library._ai_may_read(episode, optout.OptOutCheck(fetch))[0] is expected
 
 
@@ -346,7 +347,7 @@ def test_the_check_loads_nothing_from_spotify():
     def fetch(url):
         pytest.fail(url)
 
-    episode = lookup.Episode("Die Lage", "x", website="https://open.spotify.com/show/x", feed=FEED)
+    episode = lookup.Episode("Der Probecast", "x", website="https://open.spotify.com/show/x", feed=FEED)
     assert library._ai_may_read(episode, optout.OptOutCheck(fetch))[0] is False
 
 
@@ -469,7 +470,7 @@ def test_a_redirect_to_spotify_is_not_followed():
         return web.Response(url, 302, target, b"")
 
     guarded = lookup.outside_spotify(fetch)
-    episode = lookup.Episode("Die Lage", "x", website="https://anchor.fm/show", feed=FEED)
+    episode = lookup.Episode("Der Probecast", "x", website="https://anchor.fm/show", feed=FEED)
     assert library._ai_may_read(episode, optout.OptOutCheck(guarded))[0] is False
 
 
@@ -560,3 +561,37 @@ def test_a_split_voice_is_joined_without_the_owner(config, tmp_path):
 def test_a_number_given_by_the_owner_is_not_changed(config, tmp_path):
     run(config, speakers=2, voices=lambda *_: pytest.fail("compared"))
     assert len(list((tmp_path / "ex").iterdir())) == 1
+
+
+def test_only_who_is_heard_throughout_is_host_or_station_voice():
+    spoken = [Passage(0, 30, 1, "a"), Passage(30, 32, 2, "b"), Passage(32, 35, 2, "c"), Passage(35, 100, 3, "d")]
+    assert guess_names(spoken, {}) == {1: "Guest 1", 2: "Guest 2", 3: "Host A"}
+
+
+def test_a_moment_of_speech_does_not_make_a_guest():
+    spoken = [Passage(0, 50, 1, "a"), Passage(50, 50.7, 2, "b"), Passage(51, 100, 1, "c")]
+    assert guess_names(spoken, {1: 1}) == {1: "Host A", 2: "Unclear"}
+
+
+def test_the_opt_out_check_of_a_real_run_is_guarded(config, monkeypatch):
+    fetches = []
+
+    def check(fetch, never_use):
+        fetches.append(fetch)
+        return Rules()
+
+    monkeypatch.setattr(library, "OptOutCheck", check)
+    episode = {"download": lambda url, target, **_: target.write_bytes(b""), "voices": lambda *_: {}}
+    assert (
+        library.run(
+            LINK,
+            config,
+            find=lambda link, **_: lookup.find(link, fetch=Net([hit()])),
+            transcribe=lambda *_: (words("Guten Abend."), [], 1.0),
+            **episode,
+        )
+        == 0
+    )
+    for address in ("https://podcasters.spotify.com/x", "https://i.scdn.co/x"):
+        with pytest.raises(web.WebError, match="Spotify"):
+            fetches[0](address)

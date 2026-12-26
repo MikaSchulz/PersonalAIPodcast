@@ -11,6 +11,7 @@ from statistics import mean, median
 LONG_PAUSE = 2.0  # seconds without a word after which a new passage begins
 MOSTLY = 0.75  # a sentence goes to one speaker as a whole if this share of its words is theirs
 SAME_VOICE = 0.65  # measured on one real episode: the same voice 0.70 and more, different ones 0.58 and less
+TOO_SHORT = 2.0  # seconds of speech below which a voice cannot be told apart reliably
 MAIN_SHARE = 0.2  # a host has at least this share of the talk time
 STATION_SHARE = 0.05  # a station voice has at most this one
 THROUGHOUT = 0.5  # hosts and station voice are heard over at least this part of the episode
@@ -119,7 +120,7 @@ def guess_names(spoken: list[Passage], groups: dict[int, int]) -> dict[int, str]
     """Names for speakers by how long and where they are heard, not by what they say.
 
     Hosts talk a lot and throughout, a station voice little but throughout. Everybody else is a guest,
-    which can also be a clip.
+    which can also be a clip. A voice heard only for a moment stays unclear instead of becoming a guest.
     """
     if not spoken:
         return {}
@@ -128,12 +129,16 @@ def guess_names(spoken: list[Passage], groups: dict[int, int]) -> dict[int, str]
     names, used = {}, {"Host": 0, "Station voice": 0, "Guest": 0}
     for group in dict.fromkeys(groups.get(passage.speaker, passage.speaker) for passage in spoken):
         own = [passage for passage in spoken if groups.get(passage.speaker, passage.speaker) == group]
-        share = sum(passage.end - passage.start for passage in own) / talk if talk else 1
+        seconds = sum(passage.end - passage.start for passage in own)
+        share = seconds / talk if talk else 1
         throughout = own[-1].end - own[0].start >= THROUGHOUT * (end - start)
         if share >= MAIN_SHARE and throughout:
             role = "Host"
         elif share <= STATION_SHARE and throughout and len(own) > 1:
             role = "Station voice"
+        elif seconds < TOO_SHORT:
+            names |= {passage.speaker: "Unclear" for passage in own}
+            continue
         else:
             role = "Guest"
         number = used[role]

@@ -62,7 +62,7 @@ The first time, it also loads about 0.5 GB of speech models. Each episode gets a
 | `measures.json` | how long a speaker talks in one go, handovers, sentence length, pace. Up to four words in between, such as "Ja, genau.", count as an interjection, not as a handover |
 
 - If the title is not found or fits several shows, add `--show "Name of the show"`. An audio file works instead of a link.
-- **Who is who:** speakers that sound the same are joined, and all get a name by how long and where they are heard: hosts, station voice, guests. The text is not used for that. These are guesses, and a guest who talks a lot from the start counts as a host. You can correct the names at the end of `about.yaml`. Then `.venv/bin/python main.py speakers` updates transcript and measurements in a moment, without transcribing again.
+- **Who is who:** speakers that sound the same are joined, and all get a name by how long and where they are heard: hosts, station voice, guests. Who speaks for less than two seconds is called "Unclear". The text is not used for that. These are guesses, and a guest who talks a lot from the start counts as a host. You can correct the names at the end of `about.yaml`. Then `.venv/bin/python main.py speakers` updates transcript and measurements in a moment, without transcribing again.
 - `--speakers 5` sets the number of voices, station voice and interviewed people included. Only use it if you know the number exactly, because a number that is too small mixes different voices.
 - `--again` makes a second transcript of the same episode, for example without `--speakers`. The first one stays.
 - Shows that exist only on Spotify do not work, because their audio is copy-protected.

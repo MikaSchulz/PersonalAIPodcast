@@ -77,12 +77,12 @@ def transcribe(audio: Path, models: Path, speakers: int | None = None) -> tuple[
     speech, changes, voices = (_model(model, models) for model in (SPEECH, CHANGES, VOICES))
     samples = _read(audio)
     seconds = len(samples) / RATE
-    logger.info("Step 1 of 2: recognising the words of %.0f minutes of audio.", seconds / 60)
+    logger.info("Step 1 of 3: recognising the words of %.0f minutes of audio.", seconds / 60)
     with Progress("Words") as progress:
         words = _words(samples, speech, progress)
     if not words:
         raise SpeechError("No speech was found in the audio.")
-    logger.info("Step 2 of 2: recognising who speaks when. This takes the longest, and its bar starts late.")
+    logger.info("Step 2 of 3: recognising when the speaker changes. This takes the longest, and its bar starts late.")
     with Progress("Speakers") as progress:
         turns = _turns(samples, changes, voices, speakers, progress)
     return words, turns, seconds
@@ -95,17 +95,19 @@ def voices(audio: Path, models: Path, spoken: list[Passage]) -> dict[int, list[f
 
     config = sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(_model(VOICES, models)), num_threads=_threads())
     extractor = sherpa_onnx.SpeakerEmbeddingExtractor(config)
+    logger.info("Step 3 of 3: comparing the voices.")
     samples = _read(audio)
     found = {}
-    for passage in spoken:
-        length = passage.end - passage.start
-        if length < SHORTEST:
-            continue
-        stream = extractor.create_stream()
-        stream.accept_waveform(RATE, samples[int(passage.start * RATE) : int(passage.end * RATE)])
-        stream.input_finished()
-        voice = np.array(extractor.compute(stream))
-        found[passage.speaker] = found.get(passage.speaker, 0) + length * voice / np.linalg.norm(voice)
+    long_enough = [passage for passage in spoken if passage.end - passage.start >= SHORTEST]
+    with Progress("Voices") as progress:
+        for done, passage in enumerate(long_enough, 1):
+            stream = extractor.create_stream()
+            stream.accept_waveform(RATE, samples[int(passage.start * RATE) : int(passage.end * RATE)])
+            stream.input_finished()
+            voice = np.array(extractor.compute(stream))
+            weighted = (passage.end - passage.start) * voice / np.linalg.norm(voice)
+            found[passage.speaker] = found.get(passage.speaker, 0) + weighted
+            progress(done, len(long_enough))
     return {speaker: voice.tolist() for speaker, voice in found.items()}
 
 

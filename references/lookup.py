@@ -50,9 +50,13 @@ def is_link(source: str) -> bool:
     return bool(re.match(r"(https?://|spotify:)", source.strip(), re.IGNORECASE))
 
 
+# Its links, and the servers that hold its files.
+SPOTIFY_HOSTS = ("spotify.com", "spotify.link", "scdn.co", "spotifycdn.com")
+
+
 def is_spotify(url: str) -> bool:
     host = (urlsplit(url).hostname or "").rstrip(".")
-    return any(host == name or host.endswith(f".{name}") for name in ("spotify.com", "spotify.link"))
+    return any(host == name or host.endswith(f".{name}") for name in SPOTIFY_HOSTS)
 
 
 def outside_spotify(fetch):
