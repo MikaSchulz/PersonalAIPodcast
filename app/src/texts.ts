@@ -14,10 +14,12 @@ export const texts = {
     keyPoints: "Das bleibt hängen",
     sources: (count: number) => (count === 1 ? "1 Quelle" : `${count} Quellen`),
     missing: "Diese Folge gibt es nicht mehr.",
+    failed: "Die Folge konnte nicht geladen werden.",
   },
   series: { title: "Serien", empty: "Serien folgen in einem späteren Schritt." },
   marked: { title: "Gemerkt", empty: "Gemerkte Stellen folgen in einem späteren Schritt." },
   minutes: (count: number) => `${count} Min`,
   loading: "Lädt",
   failed: "Die Folgen konnten nicht geladen werden.",
+  notFound: "Diese Seite gibt es nicht.",
 } as const;

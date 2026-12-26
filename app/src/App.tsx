@@ -22,6 +22,7 @@ export function App({ source }: { source: EpisodeSource }) {
           path="/gemerkt"
           element={<Placeholder title={texts.marked.title} text={texts.marked.empty} />}
         />
+        <Route path="*" element={<Placeholder title={texts.tabs.listen} text={texts.notFound} />} />
       </Routes>
       <TabBar />
     </div>

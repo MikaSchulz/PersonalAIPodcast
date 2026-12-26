@@ -17,7 +17,8 @@ bar, the list of episodes and the page of one episode.
 - Series, marked moments, describing a wish and the profile follow in
   later steps. The click prototype shows where they are heading.
 - The Xcode project in `ios/` was generated with Capacitor 9.2.1 on Linux.
-  It has not been built with Xcode or run on a phone yet.
+  It has not been built with Xcode or run on a phone yet. It asks for
+  iOS 17.5 or newer, because the colours use `light-dark()`.
 
 ## Work on it
 

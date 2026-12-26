@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 
 import { Cover } from "../components/Cover";
 import type { EpisodeSource } from "../data/episodeSource";
@@ -9,14 +9,17 @@ import { texts } from "../texts";
 export function EpisodePage({ source }: { source: EpisodeSource }) {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Opened directly there is nothing to go back to, so back leads to the start screen.
+  const back = () => (location.key === "default" ? navigate("/") : navigate(-1));
   const episode = useLoad(() => source.get(id), id);
   return (
     <main className="screen">
-      <button className="back" aria-label={texts.episode.back} onClick={() => navigate(-1)}>
+      <button className="back" aria-label={texts.episode.back} onClick={back}>
         ‹
       </button>
       {episode.state === "loading" && <p className="mute">{texts.loading}</p>}
-      {episode.state === "failed" && <p role="alert">{texts.failed}</p>}
+      {episode.state === "failed" && <p role="alert">{texts.episode.failed}</p>}
       {episode.state === "ready" && !episode.value && (
         <p className="card empty mute">{texts.episode.missing}</p>
       )}
