@@ -24,6 +24,7 @@ ALLOWED = "allowed"
 OPTED_OUT = "opted_out"
 UNCLEAR = "check_failed"
 UNREADABLE = "unreadable"
+NOT_A_WEB_PAGE = "not a web page"  # the detail for a file that reserves nothing, but may do so inside
 
 
 @dataclass(frozen=True)
@@ -149,7 +150,7 @@ def _check_page(page: web.Response, reserved: bool | None) -> Result:
         return Result(OPTED_OUT, page.url, "text and data mining reserved")
     if not is_html:
         # PDFs can carry an opt-out inside, which is not checked.
-        return Result(UNREADABLE, page.url, "not a web page")
+        return Result(UNREADABLE, page.url, NOT_A_WEB_PAGE)
     return Result(ALLOWED, page.url)
 
 

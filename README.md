@@ -43,6 +43,33 @@ Then it writes the script and saves it as `script.md` for reading, with key poin
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
+## Keep real episodes as style references
+
+Give the program a Spotify link to an episode you like. It finds the same episode in the public feed of the show and transcribes it on your computer, without cost:
+
+```
+.venv/bin/pip install -r requirements-transcribe.txt     # once
+.venv/bin/python main.py transcribe "https://open.spotify.com/episode/..."
+```
+
+The first time, it also loads about 0.5 GB of speech models. Each episode gets a folder in `private/examples/`, which Git ignores:
+
+| File | What is in it |
+| --- | --- |
+| `about.yaml` | show, publisher, date, genres, keywords, links, and `what_i_like` for your own notes |
+| `transcript.md` | the transcript for reading, with times and speakers |
+| `transcript.json` | the same for programs |
+| `measures.json` | how long a speaker talks in one go, handovers, sentence length, pace. Up to four words in between, such as "Ja, genau.", count as an interjection, not as a handover |
+
+- If the title is not found or fits several shows, add `--show "Name of the show"`. An audio file works instead of a link.
+- **Who is who:** speakers that sound the same are joined, and all get a name by how long and where they are heard: hosts, station voice, guests. Who is heard only for a moment is called "Unclear 1", "Unclear 2". The text is not used for that. These are guesses, and a guest who talks a lot from the start counts as a host. You can correct the names at the end of `about.yaml`. Then `.venv/bin/python main.py speakers` updates transcript and measurements in a moment, without transcribing again.
+- `--speakers 5` sets the number of voices, station voice and interviewed people included. Only use it if you know the number exactly, because a number that is too small mixes different voices.
+- `--again` makes a second transcript of the same episode, for example without `--speakers`. The first one stays.
+- Shows that exist only on Spotify do not work, because their audio is copy-protected.
+- `about.yaml` says whether an AI may read the transcript. Why, and what may go into this repo: [decision 0035](docs/decisions/0035-real-episodes-as-private-style-references.md).
+
+**Tried so far** on a Mac with one real episode: link, feed and transcript worked. The number of speakers was off, because station voices and interviewed people count too and one voice can be split. Since then, split voices are joined automatically.
+
 ## Try it out on your Claude plan
 
 If you have a paid Claude plan, your own tests can use its limits instead of API credit ([decision 0028](docs/decisions/0028-ai-access-behind-a-port.md)). It needs [Claude Code](https://code.claude.com/docs/en/setup), up to date and signed in with your Claude account:
