@@ -1,5 +1,5 @@
 {
-  "appId": "app.personalaipodcast",
+  "appId": "me.eyetealer.personalaipodcast",
   "appName": "Podcast",
   "webDir": "dist",
   "ios": {
