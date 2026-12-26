@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Podcast-App Klick-Entwurf</title>
+<meta name="claude:search" content="Clickable mock-up of a German podcast app for the phone. You fill in a short optional profile, type a wish and how much you know, see one ready proposal with its estimated cost and start, optionally fine-tune it with a sample passage you correct in your own words and a style profile, play sample episodes with a running transcript, mark moments and turn them into new episodes, give quick feedback, and grow a series episode by episode. iPhone-style interface with illustrated covers. No sound, no real AI, sample content only.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light dark;
+--desk:light-dark(#cfd8ea,#05070c);--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--up:light-dark(#fff,#2c2c2e);
+--ink:light-dark(#111113,#f5f5f7);--mute:light-dark(#66666b,#a1a1a8);--line:light-dark(#3c3c4324,#ffffff24);--fill:light-dark(#7676801f,#7676804d);
+--blue:light-dark(#2a66f8,#3b74ff);--blueink:light-dark(#2457d6,#7ea6ff);--soft:light-dark(#e3ebff,#1b2a52);
+--mark:#ffd83d;--markink:#17130a;--marksoft:light-dark(#ffeb94,#5c4a00);--red:light-dark(#c90014,#ff6b62);
+--glass:light-dark(#ffffffc7,#2a2a2ecc);--knob:light-dark(#fff,#636368);--toast:light-dark(#1c1c1e,#3a3a3c);--toastink:#a9c4ff;--danger:light-dark(#c90014,#d5281f);
+--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-7:28px;
+--fs-note:13px;--fs-sub:15px;--fs-body:17px;--fs-lead:20px;--fs-title:22px;--fs-head:28px;--fs-big:34px;
+--r-xs:6px;--r-s:12px;--r-m:16px;--r-l:22px;--r-xl:28px;--r-full:99px;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+--ease:cubic-bezier(.2,.9,.25,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:var(--fs-body)/1.4 -apple-system,BlinkMacSystemFont,Inter,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:grid;place-items:center}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:start;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}
+#app{position:relative;width:100%;height:100%;background:var(--bg);overflow:clip;isolation:isolate}
+/* Am Computer: iPhone in echten Maßen, 402 x 874 Punkte, als Ganzes verkleinert */
+#dev{display:contents}#stat,#home{display:none}
+.framed body{overflow:auto}
+.framed #dev{display:block;width:calc(426px*var(--k));height:calc(898px*var(--k));margin:auto}
+.framed #app{width:402px;height:874px;border-radius:56px;transform-origin:0 0;transform:scale(var(--k)) translate(12px,12px);--st:58px;--sb:26px;box-shadow:0 0 0 3px #000,0 0 0 9px #1b1c20,0 0 0 11px #6d7079,0 0 0 12px #2a2b30,0 24px 60px #0005}
+.framed #stat{display:flex;position:absolute;inset:0 0 auto;height:54px;z-index:30;pointer-events:none;align-items:center;justify-content:space-between;padding:6px 30px 0 46px;font-weight:650;font-size:var(--fs-body)}
+.framed #stat::before{content:"";position:absolute;top:12px;left:50%;width:122px;height:36px;margin-left:-61px;border-radius:var(--r-full);background:#000}
+.framed #stat svg{height:13px;width:auto;display:block}
+.framed #home{display:block;position:absolute;bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:var(--r-full);background:var(--ink);z-index:30;pointer-events:none}
+.framed #app:has(#player.open) #stat{color:#fff}.framed #app:has(#player.open) #home{background:#fff}
+.framed #app::before{content:"";position:absolute;inset:0 0 auto;height:64px;background:linear-gradient(var(--bg) 82%,transparent);z-index:4;pointer-events:none}
+.framed *{scrollbar-width:none}
+#screen{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:max(18px,var(--st)) var(--sp-4) 240px;scroll-padding:70px 0 240px;background:var(--bg)}
+#screen:has(>.nav){padding-top:0}#screen.full{padding-bottom:170px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:48px;margin-bottom:var(--sp-4)}
+h1{font-size:var(--fs-big);line-height:1.1;letter-spacing:-.02em;font-weight:750;text-wrap:balance}
+h2{font-size:var(--fs-title);line-height:1.2;letter-spacing:-.01em;margin:var(--sp-7) 0 var(--sp-2)}
+h3{font-size:var(--fs-body);line-height:1.25;font-weight:650}
+.mute{color:var(--mute)}.s{font-size:var(--fs-sub)}.xs{font-size:var(--fs-note)}
+.round{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none}
+.ic{width:22px;height:22px;display:block;flex:none}
+button{transition:transform .12s ease-out,opacity .12s}button:active{transform:scale(.97);opacity:.85}
+.nav{display:flex;align-items:center;gap:var(--sp-3);margin:0 -16px var(--sp-1);padding:max(8px,var(--st)) var(--sp-4) var(--sp-2);position:sticky;top:0;z-index:2;background:var(--bg)}.nav::after{content:"";position:absolute;inset:100% 0 auto;height:14px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.nav .round{background:var(--glass);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 1px 6px #0002}
+.nav .dots{margin-inline:auto;padding-inline-end:56px;font-size:var(--fs-sub);font-weight:600;color:var(--mute)}
+.card{background:var(--card);border-radius:var(--r-l);padding:var(--sp-4)}
+.rows{background:var(--card);border-radius:var(--r-l);overflow:hidden}
+.row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:56px;padding:var(--sp-2) var(--sp-4);position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.row .t{flex:1}.row .v{color:var(--mute);text-align:end;max-width:56%;overflow-wrap:anywhere}
+.row .chev{width:9px;height:15px;color:var(--mute);opacity:.7;flex:none}
+.cov{display:block;border-radius:var(--r-s);overflow:hidden;flex:none;width:64px;height:64px}
+.cov svg{display:block;width:100%;height:100%}
+.hero{border-radius:var(--r-xl);overflow:hidden;color:#fff;display:block;width:100%;position:relative}
+.hero .art{aspect-ratio:1.18;display:block}.hero .art svg{display:block;width:100%;height:100%}
+.hero .txt{padding:var(--sp-4) var(--sp-4) var(--sp-4);display:grid;grid-template-columns:1fr auto;gap:var(--sp-1) var(--sp-4);align-items:center}
+.hero h3{font-size:var(--fs-title);letter-spacing:-.01em}
+.play{width:54px;height:54px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;grid-row:span 2}
+.bar{height:5px;border-radius:var(--r-full);background:#fff4;grid-column:1/-1;margin-top:var(--sp-2);overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:var(--r-full)}
+.cta{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:52px;border-radius:var(--r-m);background:var(--blue);color:#fff;font-weight:650;padding:var(--sp-2) var(--sp-4);text-align:center}
+.cta[disabled]{opacity:.4;cursor:default}
+.sec{background:var(--soft);color:var(--blueink)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-full);background:var(--soft);color:var(--blueink);font-weight:600;font-size:var(--fs-sub);white-space:nowrap}
+.pill[aria-pressed=true]{background:var(--blue);color:#fff}
+.link{color:var(--blueink);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.danger{color:var(--red)}
+.tag{display:inline-block;font-size:var(--fs-note);font-weight:600;padding:2px var(--sp-2);border-radius:var(--r-full);background:var(--fill);white-space:nowrap}
+.new{background:var(--blue);color:#fff}
+.tips li{list-style:none}.tips button{display:flex;gap:var(--sp-3);align-items:center;width:100%;min-height:46px}
+.tick{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;flex:none}
+.done .tick{background:var(--blue);border-color:var(--blue);color:#fff}.done .tx{color:var(--mute)}
+.tick .ic{width:14px;height:14px;opacity:0}.done .tick .ic{opacity:1}
+#dock{position:absolute;inset:auto 0 0;padding:0 var(--sp-4) max(14px,var(--sb));z-index:5;display:grid;gap:var(--sp-2);pointer-events:none}
+#dock>*{pointer-events:auto}
+#dock::before{content:"";position:absolute;inset:-30px 0 0;background:linear-gradient(transparent,var(--bg) 75%);pointer-events:none;z-index:-1}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 6px 24px #0002,inset 0 0 0 .5px var(--line)}
+.tabs{display:flex;gap:var(--sp-2)}.tabs .glass{flex:1;display:flex;border-radius:var(--r-full);padding:var(--sp-1)}
+.tabs .tab{flex:1;min-height:54px;border-radius:var(--r-full);display:grid;place-items:center;align-content:center;gap:2px;font-size:var(--fs-note);font-weight:600;line-height:1.1}
+.tab[aria-current=page]{color:var(--blueink);background:var(--fill)}
+.plus{width:62px;height:62px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 20px #2a66f855}
+.mini{display:flex;align-items:center;gap:var(--sp-2);border-radius:var(--r-l);padding:var(--sp-2)}
+.mini .open{flex:1;display:flex;align-items:center;gap:var(--sp-2)}.mini .cov{width:44px;height:44px;border-radius:var(--r-s)}
+.mini h3{font-size:var(--fs-sub);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.foot{border-radius:var(--r-xl);padding:var(--sp-4);display:grid;gap:var(--sp-2)}
+.cost{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);width:100%}.cost b{font-size:var(--fs-title);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+textarea,.inp{width:100%;border:0;border-radius:var(--r-m);background:var(--card);padding:var(--sp-4) var(--sp-4);resize:none;line-height:1.4;min-height:50px}
+textarea::placeholder,input::placeholder{color:var(--mute);opacity:1}
+#sheet textarea,#sheet .inp{background:var(--fill)}
+.seg{display:flex;background:var(--fill);border-radius:var(--r-m);padding:3px}.seg button{flex:1;min-height:44px;border-radius:var(--r-s);text-align:center;font-weight:600;font-size:var(--fs-sub)}
+.seg [aria-pressed=true]{background:var(--knob);box-shadow:0 1px 4px #0002}
+.wish{display:grid;gap:var(--sp-2)}.wish button{background:var(--card);border-radius:var(--r-m);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-body)}
+.quote{font-size:var(--fs-body);line-height:1.5}
+.quote span,.hl{background:var(--marksoft);box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:var(--r-xs);padding:2px var(--sp-1)}
+.steps{display:grid;gap:0}.steps li{list-style:none;display:flex;gap:var(--sp-3);align-items:center;min-height:34px;font-size:var(--fs-sub);color:var(--mute)}
+.steps .on{color:var(--ink);font-weight:600}.steps .on .tick{border-color:var(--blue);border-top-color:transparent;animation:spin 1s linear infinite}
+@keyframes spin{to{rotate:1turn}}
+.prog{height:6px;border-radius:var(--r-full);background:var(--fill);overflow:hidden}.prog i{display:block;height:100%;background:var(--blue);border-radius:var(--r-full);transition:width .4s}
+.n{width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-weight:650;font-size:var(--fs-sub);flex:none}
+.stack{display:grid;gap:var(--sp-3)}
+/* Probe */
+.probe{border-radius:var(--r-l);color:#fff;padding:var(--sp-4) var(--sp-4);display:grid;gap:var(--sp-3);font-size:var(--fs-body);line-height:1.5}
+.probe small{display:block;font-size:var(--fs-note);font-weight:650;opacity:.85}
+.probe mark{background:#ffffff30;color:inherit;border-radius:var(--r-xs);padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.probe .seg{background:#ffffff24}.probe .seg button{min-height:44px}.probe .seg [aria-pressed=true]{background:#fff;color:#111}
+.src{display:block;font-size:var(--fs-note);color:var(--mute)}
+.sw{width:52px;height:32px;border-radius:var(--r-full);background:var(--fill);position:relative;flex:none;transition:background .2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s var(--ease)}
+[aria-checked=true] .sw{background:var(--blue)}[aria-checked=true] .sw::after{transform:translateX(20px)}
+.pair{padding:var(--sp-3) var(--sp-4);display:grid;gap:var(--sp-1);font-size:var(--fs-sub)}.pair p:nth-child(2){color:var(--mute)}
+.pre{white-space:pre-wrap;font-size:var(--fs-sub)}
+/* Konzepte */
+.con{background:var(--card);border-radius:var(--r-l);padding:var(--sp-4) var(--sp-4);display:grid;gap:6px;width:100%}
+.con.sel{box-shadow:inset 0 0 0 3px var(--blue)}.con h3{font-size:var(--fs-lead)}
+.con em{font-style:normal;display:block;border-radius:var(--r-s);background:var(--fill);padding:var(--sp-2) var(--sp-3);margin-top:var(--sp-1);font-size:var(--fs-sub)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.pill[aria-pressed=mixed]{box-shadow:inset 0 0 0 2px var(--blue)}.pill svg{width:16px;height:16px;flex:none}.emo{font-size:1.15em;line-height:1;font-weight:400}.pill.ip{min-height:40px;padding:0 11px;gap:5px}.chips:has(.ip){gap:6px}.neu{background:var(--soft);color:inherit;border-radius:5px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.row .emo{margin-inline-end:var(--sp-2)}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp-1)}.meter i{height:6px;border-radius:var(--r-full);background:var(--fill)}.meter i.on{background:var(--blue)}
+.fbs{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}.fbs button{min-height:54px;border-radius:var(--r-m);background:var(--card);text-align:center;font-weight:600;padding:6px}.fbs [aria-pressed=true]{background:var(--blue);color:#fff}
+/* Player */
+#player{position:absolute;inset:0;z-index:10;color:#fff;display:flex;flex-direction:column;padding:max(8px,var(--st)) var(--sp-6) max(18px,var(--sb));transform:translateY(105%);visibility:hidden}
+#player.open{transform:none;visibility:visible}
+.grab{align-self:stretch;margin:0 -22px;padding:6px var(--sp-6) var(--sp-1);touch-action:none;cursor:grab}
+.grab::before{content:"";display:block;width:38px;height:5px;border-radius:var(--r-full);background:currentColor;opacity:.4;margin:0 auto 6px}
+.ptop{display:flex;justify-content:space-between;align-items:center}
+.ptop .round,.ctl .round{background:#ffffff24;color:#fff}
+.pmid{display:flex;gap:var(--sp-4);align-items:center;margin:var(--sp-2) 0 var(--sp-3)}.pmid .cov{width:92px;height:92px;border-radius:var(--r-l);box-shadow:0 8px 24px #0004}
+.pmid h2{margin:0;font-size:var(--fs-title)}
+#lines{flex:1;overflow-y:auto;margin:0 -8px;padding:var(--sp-3) var(--sp-2) 40px;-webkit-mask:linear-gradient(transparent,#000 18px,#000 calc(100% - 40px),transparent);mask:linear-gradient(transparent,#000 18px,#000 calc(100% - 40px),transparent)}
+#lines button{display:block;width:100%;padding:7px 6px;font-size:var(--fs-lead);line-height:1.35;font-weight:600;letter-spacing:-.01em;opacity:.62;transition:opacity .25s;border-radius:var(--r-s)}
+#lines .now{opacity:1}#lines small{display:block;font-size:var(--fs-note);font-weight:600;letter-spacing:0;opacity:.85}
+#lines .mk span{background:var(--mark);color:var(--markink);border-radius:var(--r-xs);padding:1px var(--sp-1);box-decoration-break:clone;-webkit-box-decoration-break:clone}#lines .mk{opacity:.85}#lines .mk.now{opacity:1}
+.scrub{position:relative;height:44px}
+.scrub input{position:absolute;inset:0;width:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;touch-action:none}
+.scrub input::-webkit-slider-runnable-track{height:7px;border-radius:var(--r-full);background:linear-gradient(90deg,#fff var(--p),#ffffff40 var(--p))}
+.scrub input::-moz-range-track{height:7px;border-radius:var(--r-full);background:linear-gradient(90deg,#fff var(--p),#ffffff40 var(--p))}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;margin-top:-6.5px;border:0}
+.scrub input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0}
+.pin{position:absolute;top:2px;width:10px;height:14px;background:var(--mark);border-radius:3px 3px 5px 5px;translate:-50% 0;pointer-events:none}
+.times{display:flex;justify-content:space-between;font-size:var(--fs-note);font-variant-numeric:tabular-nums;margin-top:-6px}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:var(--sp-2) 0 var(--sp-4)}.ctl .big{width:72px;height:72px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center}
+.ctl .round{width:52px;height:52px;font-size:var(--fs-sub);font-weight:700;text-align:center}
+.markbtn{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:60px;border-radius:var(--r-l);background:var(--mark);color:var(--markink);font-weight:700;font-size:var(--fs-body);width:100%}
+.marked{display:flex;align-items:center;min-height:60px;border-radius:var(--r-l);background:#ffffff24;padding:0 var(--sp-2) 0 var(--sp-4);gap:var(--sp-1)}.marked b{flex:1}.marked button{min-height:44px;padding:0 var(--sp-3);font-weight:650;color:var(--mark)}
+/* Sheet */
+#scrim{position:absolute;inset:0;background:#0007;z-index:19;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#scrim.open{opacity:1;visibility:visible}
+#sheet{position:absolute;inset:auto 0 0;z-index:20;background:var(--bg);border-radius:var(--r-xl) var(--r-xl) 0 0;max-height:88%;display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden}
+#sheet.open{transform:none;visibility:visible}
+#sheet .grab{margin:0;padding:var(--sp-2) var(--sp-4) 6px}
+.shead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:650}
+.sbody{overflow-y:auto;padding:var(--sp-2) var(--sp-4) max(22px,var(--sb));display:grid;gap:var(--sp-3)}
+#sheet .rows,#sheet .round,#sheet .card{background:var(--card)}
+#toast{position:absolute;left:16px;right:16px;bottom:172px;z-index:9;background:var(--toast);color:#fff;border-radius:var(--r-m);padding:6px var(--sp-2) 6px var(--sp-4);display:flex;align-items:center;gap:var(--sp-2);min-height:56px;transform:translateY(24px);opacity:0;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility .35s;font-size:var(--fs-sub)}
+#toast.open{transform:none;opacity:1;visibility:visible}#toast span{flex:1}#toast button{min-height:44px;padding:0 var(--sp-3);font-weight:650;color:var(--toastink)}
+@media(max-height:700px){.pmid .cov{width:60px;height:60px;border-radius:var(--r-s)}.pmid{margin:0 0 6px}.ctl{margin:2px 0 var(--sp-2)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce){.glass,.nav .round{background:var(--up);backdrop-filter:none;-webkit-backdrop-filter:none}}
+</style>
+</head>
+<body>
+<div id="dev"><div id="app">
+<div id="stat" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 78 13" fill="currentColor"><rect x="0" y="8" width="3.4" height="5" rx="1"/><rect x="5" y="5.5" width="3.4" height="7.5" rx="1"/><rect x="10" y="3" width="3.4" height="10" rx="1"/><rect x="15" y="0" width="3.4" height="13" rx="1"/><path d="M33 2.6c2.6 0 5 1 6.800 2.700l1.300-1.400A11.700 11.700 0 0 0 33 .6c-3.100 0-6 1.200-8.100 3.300l1.300 1.400A9.700 9.700 0 0 1 33 2.600Zm0 4.300c1.400 0 2.700.5 3.700 1.500l1.400-1.400A7.300 7.300 0 0 0 33 4.900c-2 0-3.800.8-5.100 2.100l1.400 1.400c1-1 2.300-1.500 3.700-1.500Zm0 6.100 2.300-2.500a3.200 3.200 0 0 0-4.600 0L33 13Z"/><rect x="48.500" y=".5" width="24" height="12" rx="3.600" fill="none" stroke="currentColor" opacity=".45"/><rect x="50" y="2" width="21" height="9" rx="2.300"/><path d="M74 4.500v4c.9-.3 1.500-1.100 1.500-2s-.6-1.700-1.500-2Z" opacity=".5"/></svg></div>
+<div id="home" aria-hidden="true"></div>
+<main id="screen"></main>
+<div id="dock"></div>
+<section id="player" aria-label="Player"></section>
+<div id="scrim"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle"></section>
+<div id="toast" role="status"></div>
+</div></div>
+<script>
+{
+/* ---------- Helfer ---------- */
+const $=s=>document.querySelector(s), esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const usd=n=>n.toFixed(2).replace('.',',')+' $', mmss=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const P={play:'<path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M15 5l-7 7 7 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',down:'<path d="M5 9l7 7 7-7"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>',
+hear:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="5" height="7" rx="2"/><rect x="16" y="13" width="5" height="7" rx="2"/>',stack:'<rect x="4" y="10" width="16" height="10" rx="3"/><path d="M6.5 6.5h11M9 3h6"/>',
+pen:'<path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 22h16"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',note:'<path d="M5 5h14v10l-5 5H5z"/><path d="M8.500 9.500h7M8.500 13h4"/>',deep:'<path d="M12 4v13M6 11l6 6 6-6M5 21h14"/>'};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const chev='<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M1.500 1.500l6 6-6 6"/></svg>';
+
+/* ---------- Titelbilder ---------- */
+const ART={
+ohr:['#ff7a59','#7a1f2b',`<g fill="none" stroke="#ffd9c9" stroke-width="7"><circle cx="70" cy="104" r="52"/><circle cx="70" cy="104" r="82" opacity=".6"/><circle cx="70" cy="104" r="114" opacity=".35"/></g><path d="M66 62c26-6 46 12 45 38-1 22-17 25-20 43-2 14-14 22-27 16-10-5-12-15-9-22" fill="#7a1f2b"/><path d="M68 80c16-5 28 5 27 20-1 13-14 14-16 28" fill="none" stroke="#ff7a59" stroke-width="8" stroke-linecap="round"/><path d="M148 58v52M148 58l28-9v50" fill="none" stroke="#7a1f2b" stroke-width="8"/><ellipse cx="138" cy="112" rx="13" ry="10" fill="#7a1f2b"/><ellipse cx="166" cy="101" rx="13" ry="10" fill="#7a1f2b"/>`],
+brot:['#f3b64b','#6b2e12',`<circle cx="152" cy="50" r="58" fill="#ffd27a"/><path d="M-5 164h210v40H-5z" fill="#6b2e12"/><path d="M24 164c-10-54 26-88 76-88s86 34 76 88z" fill="#a24a1c"/><path d="M24 164c-10-54 26-88 76-88-34 14-52 44-48 88z" fill="#c8662a"/><path d="M72 92c14 8 22 22 22 40M104 86c14 9 22 24 22 42M136 94c9 9 14 20 15 34" fill="none" stroke="#ffe3ae" stroke-width="8" stroke-linecap="round"/><path d="M78 60c-8-12 8-18 0-32M108 56c-8-12 8-18 0-32" fill="none" stroke="#fff3d6" stroke-width="5" stroke-linecap="round"/>`],
+box:['#8fd3e6','#0d3f57',`<circle cx="42" cy="44" r="19" fill="#fff4c9"/><path d="M0 146h200v54H0z" fill="#0d3f57"/><path d="M14 126h176l-20 40H36z" fill="#e4472e"/><path d="M14 126h176l-5 10H19z" fill="#b5301d"/><g><path d="M40 102h38v24H40z" fill="#f6c244"/><path d="M80 102h38v24H80z" fill="#fff"/><path d="M120 102h38v24h-38z" fill="#1c6e91"/><path d="M40 76h38v24H40z" fill="#1c6e91"/><path d="M80 76h38v24H80z" fill="#e4472e"/><path d="M80 50h38v24H80z" fill="#f6c244"/></g><path d="M162 62h20v64h-20z" fill="#fff"/><path d="M166 70h12v8h-12z" fill="#0d3f57"/><path d="M0 172q16-9 33 0t33 0 33 0 33 0 33 0 35 0v28H0z" fill="#15597a"/>`],
+strom:['#2b4bc4','#152566',`<path d="M0 150q60-30 110-10t90-14v74H0z" fill="#152566"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M64 164L84 40l20 124M70 128l28-26M72 102l24-24M52 62h64M44 88h80"/><path d="M152 148l10-66 10 66M146 94h32M142 108h40" stroke-width="3.500" opacity=".85"/></g><g fill="none" stroke="#ffd83d" stroke-width="3"><path d="M-4 74q30 24 56-12M116 62q24 44 30 32M-4 104q26 18 48-16M124 88q12 30 18 20M178 94q12 14 26 8M182 108q10 12 22 8"/></g><path d="M30 14l-16 28h13l-6 22 22-30H29z" fill="#ffd83d"/>`],
+see:['#0b5a78','#04202e',`<path d="M0 0h200v60Q150 80 100 62T0 70z" fill="#1787a6"/><path d="M0 172q40-20 90-6t110-10v44H0z" fill="#04202e"/><circle cx="54" cy="82" r="34" fill="#ffe58a" opacity=".22"/><circle cx="54" cy="82" r="11" fill="#ffe58a"/><path d="M58 76c10-30 42-36 56-12" fill="none" stroke="#04202e" stroke-width="6"/><path d="M66 122c14-46 78-56 104-14l24-20v58l-24-18c-22 40-86 38-104-6z" fill="#04202e"/><path d="M66 122l14-6 4 12 10-9 5 12 11-8 3 11" fill="none" stroke="#e9f7fb" stroke-width="4" stroke-linejoin="round"/><circle cx="112" cy="98" r="9" fill="#e9f7fb"/><circle cx="109" cy="98" r="4" fill="#04202e"/>`],
+kopf:['#ffb3cf','#6a1240',`<path d="M42 118v-14a58 58 0 01116 0v14" fill="none" stroke="#6a1240" stroke-width="15"/><rect x="26" y="104" width="38" height="62" rx="18" fill="#6a1240"/><rect x="136" y="104" width="38" height="62" rx="18" fill="#6a1240"/><rect x="54" y="110" width="14" height="50" rx="7" fill="#e6417f"/><rect x="132" y="110" width="14" height="50" rx="7" fill="#e6417f"/><path d="M76 136q6-20 12 0t12 0 12 0 12 0" fill="none" stroke="#e6417f" stroke-width="5"/><path d="M76 136q6 20 12 0t12 0 12 0 12 0" fill="none" stroke="#fff" stroke-width="5"/>`],
+raum:['#1f2347','#12142b',`<g fill="#fff"><circle cx="30" cy="38" r="2.500"/><circle cx="66" cy="20" r="2"/><circle cx="170" cy="30" r="3"/><circle cx="22" cy="104" r="2"/><circle cx="180" cy="86" r="2"/></g><circle cx="104" cy="104" r="52" fill="#ff8a4c"/><path d="M56 84a52 52 0 0044 72 52 52 0 0052-34c-34 14-76 4-96-38z" fill="#d95a2b"/><path d="M40 128c-26 22 24 18 72-6s74-60 44-52" fill="none" stroke="#ffe0c2" stroke-width="7" stroke-linecap="round"/>`]};
+const GEN=[['#3fb5a3','#0d4a48','#eafff4'],['#f27b9b','#6b1739','#ffe6ee'],['#6fa8f5','#173a78','#fff'],['#f2a03d','#6a300b','#fff1d6']];
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const dark=a=>ART[a]?ART[a][1]:GEN[hash(a)%4][1];
+const art=a=>{let bg,inner;if(ART[a])[bg,,inner]=ART[a];else{const g=GEN[hash(a)%4];bg=g[0];let h=hash(a);inner=`<circle cx="100" cy="100" r="84" fill="${g[1]}"/>`+[...Array(9)].map((_,i)=>{h=(h*1103515245+12345)>>>0;const n=22+(h>>>16)%84;return`<rect x="${35+i*15}" y="${100-n/2}" width="9" height="${n}" rx="4.500" fill="${g[2]}"/>`}).join('')}
+return`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-60-60h320v320H-60z" fill="${bg}"/>${inner}</svg>`};
+const cov=a=>`<span class="cov">${art(a)}</span>`;
+
+/* ---------- Beispielfolgen ---------- */
+const T={
+ohr:`Stell dir vor, du stehst unter der Dusche, und da ist es wieder: dieses eine Lied. Seit drei Tagen.
+Und zwar nie das ganze Lied. Immer nur dieselben paar Sekunden.
+Genau das ist die Frage für heute: Warum spult unser Kopf ausgerechnet diese Stelle ab, und wie hält man ihn an?
+Ich hätte gesagt: weil ich das Lied mag.
+Das hilft, ist aber nicht alles. Wichtig ist auch, wie oft und wie frisch du es gehört hast.
+Also ist der Supermarkt schuld.
+Oft schon. Dazu kommt die Bauart: eher schnell, eine einfache Melodie, und irgendwo ein kleiner Sprung, der überrascht.
+Einfach genug zum Mitsingen, aber nicht so einfach, dass es langweilt.
+Und dann braucht es noch einen Kopf, der gerade nichts zu tun hat. Abwaschen, duschen, zur Bahn laufen.
+Moment. Heißt das, ein Ohrwurm ist eigentlich Langeweile?
+Eher Leerlauf. Dein Gedächtnis summt vor sich hin, so wie du mit dem Fuß wippst.
+Und warum dann nur der Refrain?
+Eine Erklärung: Du kennst den Rest nicht gut genug. Der Kopf läuft bis zur Lücke und springt zurück.
+Wie ein Satz, den man nicht zu Ende bekommt.
+Deshalb ist der erste Trick überraschend: Hör das Lied einmal ganz bis zum Schluss.
+Und wenn ich gerade im Büro sitze?
+Dann Kaugummi. In Versuchen an der Universität Reading dachten die Leute beim Kauen seltener an das Lied.
+Kaugummi gegen Musik. Warum das denn?
+Vermutlich, weil sich das Kauen und das innere Mitsingen in die Quere kommen.
+Was nicht hilft: sich fest vorzunehmen, nicht daran zu denken.
+Besser etwas, das den Kopf füllt: ein Rätsel, ein Gespräch, ein gutes Buch.
+Zum Mitnehmen also: frisch gehört, einfach gebaut, Kopf im Leerlauf.
+Und jetzt du: Welcher Trick hilft, wenn du nur den Refrain im Kopf hast? Denk kurz nach.
+Das Lied bis zum Ende hören. Dann ist die Lücke zu.`,
+strom1:`Du drückst auf den Lichtschalter, und in derselben Sekunde muss irgendwo ein Kraftwerk ein kleines bisschen mehr liefern.
+Für meine eine Lampe?
+Für deine eine Lampe. Denn im Netz selbst lässt sich Strom nicht lagern. Was rein geht, muss im selben Moment raus.
+Also eine Badewanne, bei der Zulauf und Ablauf immer gleich stark sein müssen.
+Schönes Bild. Und der Wasserstand hat einen Namen: die Frequenz. In Europa liegt sie bei 50 Hertz.
+Und wenn abends alle gleichzeitig kochen?
+Dann sinkt sie ein wenig. Die Generatoren werden abgebremst, so wie dein Fahrrad am Berg langsamer wird.
+Wer tritt dann fester in die Pedale?
+Kraftwerke und Speicher, die genau dafür bereitstehen. Die ersten reagieren innerhalb von Sekunden.
+Und das merkt zu Hause niemand.
+Im besten Fall nie. Spannend wird es, wenn mehr Wind und Sonne im Netz sind. Darum geht es in den nächsten Folgen.
+Zum Schluss für dich: Woran sieht man, dass gerade zu wenig Strom im Netz ist?
+An der Frequenz. Sie rutscht unter 50 Hertz.`,
+strom2:`Ein Abend im November 2006. In Teilen von Frankreich, Italien und Deutschland geht das Licht aus.
+Ein Sturm? Ein Kraftwerk?
+Ein Kreuzfahrtschiff. Es sollte über die Ems zum Meer, und dafür wurde eine Hochspannungsleitung abgeschaltet.
+Eine Leitung in Norddeutschland, und in Paris wird es dunkel?
+Der Strom sucht sich andere Wege. Die waren schon gut ausgelastet, und dann schaltete sich eine Leitung nach der anderen ab.
+Wie eine Umleitung, die selbst zum Stau wird.
+Genau. Am Ende zerfiel das europäische Netz für kurze Zeit in drei Teile.
+Und wie bringt man so etwas wieder zusammen?
+Behutsam. Alle Teile müssen erst wieder im selben Takt schwingen, bevor man sie verbindet.
+Kritische Frage: Könnte das heute wieder passieren?
+Ausschließen kann das niemand. Aber die Netzbetreiber stimmen sich seitdem enger ab.
+Überleg mal: Warum fiel der Strom so weit weg vom Schiff aus?
+Weil sich die Last auf andere Leitungen verteilt hat, bis auch die überlastet waren.`,
+brot:`Warum riecht frisches Brot so gut, und warum ist der Duft am nächsten Tag weg?
+Ich dachte immer, das ist einfach die Hefe.
+Die spielt mit. Aber das meiste passiert in der Kruste, wenn der Ofen richtig heiß ist.
+Und innen?
+Innen steckt viel Wasser, deshalb bleibt es dort unter 100 Grad. Außen wird es trocken und viel heißer.
+Und erst da wird es braun.
+Ja. Zucker und Eiweißbausteine reagieren miteinander. Das ist dieselbe Reaktion wie beim Steak oder beim Kaffee.
+Deshalb riecht Toast also besser als die Scheibe davor.
+Genau. Du machst im Kleinen noch einmal Kruste.
+Und beim Sauerteig kommt noch etwas dazu?
+Milchsäurebakterien. Sie leben mit wilden Hefen zusammen und machen den Teig sauer und würzig.
+Und jetzt du: Warum wird Brot innen nicht braun?
+Weil dort Wasser ist. Es hält die Temperatur unter 100 Grad.`,
+box:`Eine Kiste aus Stahl hat die Welt stärker verändert als manche Erfindung mit Motor.
+Der Container? Das ist doch nur eine Kiste.
+Eben. Vorher trugen Hafenarbeiter jeden Sack und jedes Fass einzeln an Bord. Das dauerte oft Tage.
+Wie ein Umzug ohne Kartons.
+Sehr guter Vergleich. 1956 fuhr dann ein umgebauter Tanker von Newark nach Houston. An Deck: 58 Container.
+Und das hat gereicht?
+Das Verladen wurde auf einen Schlag viel billiger. Statt mehrerer Dollar pro Tonne kostete es nur noch Cents.
+Und die Hafenarbeiter?
+Viele verloren ihre Arbeit. Und alte Häfen mitten in der Stadt verloren ihre Schiffe.
+Deshalb stehen da heute Restaurants.
+Oft genau deshalb. Der eigentliche Trick war aber die Norm: gleiche Maße für Schiff, Zug und Lkw.
+Zum Schluss: Was war wichtiger, die Kiste oder die gemeinsame Größe?
+Die Größe. Erst sie macht aus vielen Kisten ein System.`};
+const EP=[
+{id:'ohr',a:'ohr',t:'Warum Lieder im Ohr hängen bleiben',q:'Warum spult der Kopf immer dieselbe Stelle ab, und wie hält man ihn an?',k:['Ohrwürmer sind einfach gebaut und haben eine kleine Überraschung.','Sie kommen, wenn der Kopf im Leerlauf ist.','Das Lied einmal ganz zu hören, kann die Schleife beenden.'],src:3},
+{id:'strom1',a:'strom',t:'Warum im Netz nichts übrig bleiben darf',q:'Wer merkt es, wenn du das Licht einschaltest?',ser:'strom',k:['Strom muss im selben Moment erzeugt und verbraucht werden.','Die Frequenz zeigt, ob das gerade klappt.','Reserven springen innerhalb von Sekunden ein.'],src:4,heard:1},
+{id:'strom2',a:'strom',t:'Der Abend, an dem Europa zerfiel',q:'Was hat ein Schiff auf der Ems mit dem Licht in Paris zu tun?',ser:'strom',k:['Fällt eine Leitung aus, übernehmen die anderen ihre Last.','So kann aus einer Störung eine Kette werden.','Getrennte Netze müssen im selben Takt sein, bevor man sie verbindet.'],src:3,neu:1},
+{id:'brot',a:'brot',t:'Was in der Kruste passiert',q:'Warum duftet frisches Brot, und warum ist das morgen vorbei?',k:['Der Duft entsteht vor allem in der Kruste.','Wasser hält das Innere unter 100 Grad.','Beim Sauerteig kommen Milchsäurebakterien dazu.'],src:3},
+{id:'box',a:'box',t:'Die Kiste, die den Handel veränderte',q:'Wie konnte etwas so Einfaches ganze Häfen umwerfen?',k:['Vor dem Container wurde jedes Stück einzeln verladen.','Das Verladen wurde auf einen Schlag viel billiger.','Entscheidend war die gemeinsame Größe.'],src:4,heard:1}];
+const FM={
+bg:['Hintergrundgespräch','Zwei, die sich auskennen, ordnen ein.',['Alle reden über den Streit. Kaum jemand darüber, wer davon profitiert.','Und genau da wird es unbequem.'],['Hintergrundgespräch zwischen einer Korrespondentin und einem skeptischen Praktiker.','Hintergrundgespräch zwischen einer Forscherin und einem Journalisten, der nachhakt.']],
+frag:['Frag nach','Eine Stimme fragt, die andere erklärt.',['Moment, das ging mir zu schnell.','Dann nehmen wir ein Beispiel aus deiner Küche.'],['Eine Neugierige fragt, ein Kenner erklärt Schritt für Schritt.','Zwei Freunde tasten sich gemeinsam an das Thema heran.']],
+news:['Nachrichtenüberblick','Das Wichtigste, kurz eingeordnet.',['Drei Meldungen heute, und eine davon ändert wirklich etwas.','Fangen wir mit der an.'],['Zwei Stimmen gehen die wichtigsten Meldungen durch und sagen, was sie bedeuten.','Eine Redakteurin berichtet, ein Kollege ordnet ein.']],
+streit:['Streitgespräch','Zwei Positionen, fair gegeneinander.',['Das klingt gut, funktioniert aber nicht.','Doch, und ich zeige dir, wo.'],['Eine Befürworterin und ein Kritiker streiten fair und mit Belegen.','Zwei Fachleute sind sich uneins und prüfen gegenseitig ihre Argumente.']],
+story:['Erzählte Geschichte','Eine Stimme, Szenen, ein Spannungsbogen.',['Es ist kurz nach vier, als das Telefon klingelt.','Niemand im Raum will abheben.'],['Eine Erzählerin führt dich in Szenen durch das Thema.','Ein Erzähler beginnt am Ende und rollt alles von hinten auf.']]};
+const KNOW={neu:'Erklärt alles Nötige von vorn.',etwas:'Setzt die Grundlagen voraus und erklärt nur Fachbegriffe.',gut:'Setzt voraus, dass du tief im Thema bist, und lässt Bekanntes weg.'};
+const SC={
+dicht:['Dichte',['Wenige Fakten, viel Luft','Eher ruhig','Ausgewogen','Viele Fakten','So dicht wie Kurznachrichten']],
+erkl:['Erklären',['Nichts, die Begriffe sind bekannt','Nur Ungewöhnliches','Fachbegriffe kurz','Auch Grundbegriffe, mit Vergleichen','Alles von vorn']],
+satz:['Satzbau',['Nur kurze Hauptsätze','Kurze Sätze, ein Gedanke pro Satz','Gemischt','Längere Sätze','Lange, verschachtelte Sätze']],
+gespr:['Gespräch',['Eine Stimme erzählt','Längere Blöcke im Wechsel','Blöcke, dazu einzelne Rückfragen','Richtiges Gespräch','Schnelles Hin und Her']],
+einord:['Einordnung',['Nur berichten','Kurz sagen, warum es zählt','Hintergründe und Sichtweisen','Mit Schlussfolgerungen','Die Sprecher beziehen Position']],
+naehe:['Nähe',['Förmlich','Sachlich','Freundlich','Persönlich, spricht dich an','Wie unter Freunden']],
+tempo:['Verweilen',['Schnell weiter','Kurz bei jedem Thema','Mittel','Länger bei einem Thema','Ganz in Ruhe']],
+leicht:['Leichtigkeit',['Ernst','Nüchtern','Ab und zu ein Augenzwinkern','Gern mit Humor','So lustig wie möglich']]};
+const DT={einstieg:['Einstieg',[['direkt','Das Wichtigste zuerst'],['szene','Mit einer Szene']]],tage:['Zeitangaben',[['datum','Mit Datum'],['tag','Wie gesprochen: „seit Montag“']]],quelle:['Quellen nennen',[['immer','In jedem Satz'],['einmal','Einmal pro Gedanke']]],humor:['Art des Humors',[['kein','Kein Humor'],['leicht','Leicht und freundlich'],['trocken','Trocken'],['sark','Sarkastisch'],['schwarz','Schwarzer Humor']]]};
+const sLabel=(k,v)=>SC[k]?SC[k][1][v-1]:DT[k][1].find(o=>o[0]===(v??DT[k][1][0][0]))[1], sName=k=>(SC[k]||DT[k])[0];
+/* Startwerte aus der Sammlung: sie sollen ohne Zutun passen */
+const KIND={news:['Nachrichten',{dicht:4,erkl:1,satz:2,gespr:3,einord:3,naehe:2,tempo:2,leicht:1,einstieg:'direkt',tage:'tag',quelle:'einmal'}],
+thema:['Themen und Hintergründe',{dicht:3,erkl:2,satz:2,gespr:3,einord:3,naehe:3,tempo:4,leicht:2,einstieg:'direkt',tage:'datum',quelle:'einmal'}],
+story:['Erzählte Folgen',{dicht:2,erkl:2,satz:2,gespr:1,einord:2,naehe:4,tempo:4,leicht:2,einstieg:'szene',tage:'datum',quelle:'einmal'}]};
+const mkStyle=k=>({k,v:{...KIND[k][1]},src:{},rules:[],pairs:[],hist:[]}), clone=o=>JSON.parse(JSON.stringify(o));
+const passage=v=>{const o=[],p=(w,...x)=>{x=x.filter(Boolean);if(!x.length)return;const l=o.at(-1),n=v.gespr===1?'Anna':w;l&&l.w===n?l.s.push(...x):o.push({w:n,s:x})},tag=v.tage==='tag',im=v.quelle==='immer',L=im?'Laut Stadt ':'';
+ p('Anna',v.einstieg==='szene'&&'Kurz nach sechs, die ersten Autos stehen schon. Vor ihnen ein Gitter, dahinter die leere Brücke.',v.naehe>=4&&'Stell dir vor, du willst zur Arbeit, und die Brücke ist einfach zu.');
+ if(v.satz>=4)p('Anna',`Am ${tag?'Montag':'21. Dezember'} hat die Stadt Altenau, ${im?'wie ein Sprecher mitteilte, ':''}die Rheinbrücke, über die täglich rund 30.000 Fahrzeuge fahren, gesperrt, weil sich bei einer Prüfung gezeigt hatte, dass sich einer der Hauptträger gesenkt hat.`);
+ else if(v.satz===3)p('Anna',`Die Rheinbrücke bei Altenau ist seit ${tag?'Montag':'dem 21. Dezember'} gesperrt, weil sich einer der Hauptträger gesenkt hat.`,v.dicht>=3&&`${im?'Laut Stadt müssen rund':'Rund'} 30.000 Fahrzeuge am Tag${im?'':' müssen'} ausweichen.`);
+ else p('Anna',`Die Rheinbrücke bei Altenau ist seit ${tag?'Montag':'dem 21. Dezember'} gesperrt.`,'Einer der Hauptträger hat sich gesenkt.',v.dicht>=3&&`${im?'Laut Stadt müssen rund':'Rund'} 30.000 Fahrzeuge am Tag${im?'':' müssen'} ausweichen.`);
+ p('Anna',v.erkl>=3&&'Ein Hauptträger ist einer der langen Balken, auf denen die Fahrbahn liegt.',v.erkl>=4&&'Er hält das Gewicht so, wie ein Regalbrett die Bücher hält.',v.erkl>=5&&'Eine Brücke steht übrigens nie ganz still. Bei Wärme und unter Last bewegt sie sich ein wenig.');
+ p('Anna',im?'Laut Stadt sind es 4 Millimeter.':'Es sind 4 Millimeter.');
+ if(v.gespr>=4){p('Ben','Vier Millimeter. Das klingt nach wenig.');p('Anna','Für diesen Träger ist es viel.')}
+ if(v.gespr>=5){p('Ben','Also stürzt sie ein?');p('Anna','Das weiß im Moment niemand.')}
+ p('Anna',v.tempo>=4&&'Gemessen wird jetzt jede Nacht, wenn niemand über die Brücke fährt.',im?'Laut Stadt bleibt sie mindestens bis März zu.':'Sie bleibt mindestens bis März zu.',v.dicht>=4&&'Der Umweg durch die Innenstadt dauert bis zu 40 Minuten.');
+ if(v.satz>=4)p('Ben','Anwohner, die seit Jahren vor Schäden warnen, werfen der Stadt vor, zu spät hingeschaut zu haben, was diese zurückweist.');else p('Ben','Anwohner werfen der Stadt vor, zu spät hingeschaut zu haben.','Die Stadt weist das zurück.');
+ p('Ben',v.leicht>=4&&'Nur die Schwäne unter der Brücke haben jetzt ihre Ruhe.',v.einord>=2&&'Das betrifft nicht nur Altenau.',v.einord>=3&&'Viele Brücken aus den Sechzigerjahren waren nie für so viel Verkehr gedacht.',v.einord>=4&&'Überraschend kommt die Sperrung also nicht.',v.einord>=5&&'Die Stadt hätte früher handeln müssen.');
+ if(v.gespr>=3){p('Anna','Reicht der Prüfplan für eine Brücke dieses Alters?');p('Ben','Der Rechnungshof bezweifelt das.')}
+ p('Ben','Offen ist, ob die Brücke repariert wird oder ersetzt werden muss.',v.naehe>=4&&'Und wie alt ist eigentlich die Brücke in deiner Stadt?');return o};
+const flat=v=>passage(v).flatMap(l=>l.s);
+/* Eigene Worte -> Werte. In der fertigen App macht das die KI. */
+const hear=(t,v)=>{const w=t.toLowerCase(),c={},has=x=>x.test(w),less=x=>new RegExp('(weniger|nicht so viel|nicht so|kein|keine|ohne|nicht)[^.,;]{0,24}('+x+')').test(w),dn=(k,n=2)=>c[k]=Math.max(1,v[k]-n),up=(k,n=2)=>c[k]=Math.min(5,v[k]+n);
+ if(less('erklär|grundlagen|grundbegriff')||has(/dumm|wie ein(em)? kind|für kinder|kenne (ich|die)|weiß ich schon|zu einfach/))c.erkl=1;else if(has(/mehr erklär|erklär|verstehe? (ich )?nicht|zu schwer|einfacher/))up('erkl');
+ if(has(/schachtel|kürzere sätze|kurze(n)? sätze|sätze[^.]*(kürzer|zu lang)|lange[n]? sätze/))c.satz=2;else if(has(/längere sätze/))c.satz=4;
+ if(has(/wochentag|statt (des )?datum|kein(e)? datum|ohne datum|am (montag|mittwoch|dienstag)|seit montag/))c.tage='tag';else if(has(/mit datum|genaues datum/))c.tage='datum';
+ if(has(/laut stadt|laut|quelle|absender|wer.*gesagt/)&&!has(/ohne quellen|keine quellen/))c.quelle=has(/jede[mrn]? satz|immer/)&&!has(/nicht|nur/)?'immer':'einmal';
+ if(has(/eine stimme|nur ein(e)? sprecher|monolog/))c.gespr=1;else if(less('hin und her|dialog|wechsel|gespräch|unterbrech|rückfrag')||has(/ping ?pong|längere blöcke|am stück/))c.gespr=has(/rückfrag/)?2:3;else if(has(/mehr (dialog|gespräch|wechsel|hin und her)|lebendiger/))up('gespr',1);
+ if(less('fakten|zahlen')||has(/zu dicht|zu voll|zu viele (zahlen|fakten)|langsamer/))dn('dicht');else if(has(/mehr (fakten|zahlen|details)|dichter|kompakter|knapper/))c.dicht=5;
+ if(less('meinung|wertung|einordnung')||has(/nur (die )?fakten|neutral/))c.einord=1;else if(has(/einordn|hintergr|sichtweise|zusammenhang|warum es wichtig/))up('einord',1);
+ if(has(/seriös|sachlich|ernst|nüchtern/)||less('witz|spr(u|ü)ch|humor')){c.naehe=2;c.leicht=1}else if(has(/locker|witzig|lustig|humor/)){c.leicht=4;up('naehe')}else if(has(/persönlich|sprich mich an|sprecht mich an/))c.naehe=4;
+ if(has(/wichtigste zuerst|nachricht zuerst|direkt anfangen|gleich zur sache/))c.einstieg='direkt';else if(has(/szene|wie eine geschichte|spannender/))c.einstieg='szene';
+ if(has(/länger bei|mehr zeit|in ruhe/))c.tempo=5;else if(has(/schneller weiter|kürzer bei/))c.tempo=1;
+ for(const k in c)if(c[k]===v[k])delete c[k];return c};
+const BLOCKED=/(ohne|keine?|nicht)[^.]{0,20}(faktencheck|faktenprüf|quellen|geprüft|prüfen)|erfinde|egal ob (es )?stimmt|kostengrenze|ohne limit/i;
+const setStyle=(st,c,src,said)=>{const old=clone({v:st.v,src:st.src,rules:st.rules,pairs:st.pairs}),a=flat(st.v);Object.assign(st.v,c);const b=flat(st.v),ks=Object.keys(c);ks.forEach(k=>st.src[k]=src);
+ if(said&&ks.length){const no=a.find(x=>!b.includes(x)),yes=b.find(x=>!a.includes(x));if(no||yes)st.pairs.unshift({no:no||'',yes:yes||'',why:said})}
+ st.hist.unshift({...old,said:said||src,ks,n:++S.n});st.hist.length=Math.min(st.hist.length,12)};
+const undoStyle=(st,i=0)=>{const h=st.hist[i];if(!h)return;Object.assign(st,{v:h.v,src:h.src,rules:h.rules,pairs:h.pairs});st.hist.splice(0,i+1)};
+const promptOf=st=>`Art: ${KIND[st.k][0]}\n`+Object.keys(st.v).map(k=>`${sName(k)}: ${sLabel(k,st.v[k])}`).join('\n')+(st.rules.length?'\n\nEigene Vorgaben:\n'+st.rules.map(x=>'– '+x).join('\n'):'')+(st.pairs.length?'\n\nBeispiele:\n'+st.pairs.map(p=>`So nicht: ${p.no||'–'}\nWeil: ${p.why}\nSondern: ${p.yes||'weglassen'}`).join('\n\n'):'')+'\n\nGilt immer: nur geprüfte Fakten, ernst bei Toten und Verletzten, Hinweis auf KI, Kostengrenze.';
+const seedStyle=()=>{const t=mkStyle('thema');t.v.gespr=4;t.v.satz=2;t.src={satz:'von dir korrigiert'};t.pairs=[{no:'Die Rheinbrücke bei Altenau ist seit dem 21. Dezember gesperrt, weil sich einer der Hauptträger gesenkt hat.',yes:'Die Rheinbrücke bei Altenau ist seit dem 21. Dezember gesperrt.',why:'Kürzere Sätze'}];return t};
+const seedNotes=()=>[{t:'Hört meistens morgens',s:'aus deinen Hörzeiten'},{t:'Mag kurze Sätze',s:'aus einer Korrektur am Stil'},{t:'Hört Folgen über Technik fast immer zu Ende',s:'aus gehörten Folgen'}];
+const seed=()=>({styles:[seedStyle()],know:[{t:'Technik im Alltag',w:'etwas'}],v:7,tab:'hoeren',stack:[],eps:EP.map(e=>({...e,f:'frag'})),
+marks:[{id:1,ep:'strom1',i:3,n:2,note:''},{id:2,ep:'box',i:10,n:1,note:'Wer hat die Norm eigentlich festgelegt?'}],
+ser:[{id:'strom',a:'strom',t:'Strom: vom Kraftwerk zur Steckdose',cost:1.12,con:FM.frag[3][0]+' '+KNOW.etwas,eps:['strom1','strom2'],plan:[{t:'Wenn kein Wind weht',q:'Woher kommt der Strom an einem dunklen, stillen Wintertag?'},{t:'Der Preis an der Börse',q:'Warum ist Strom manchmal billiger als geschenkt?'},{t:'Akku, Stausee, Wasserstoff',q:'Wie bewahrt man Strom für später auf?'}]}],
+orders:[],job:null,now:{id:'ohr',pos:71,sp:1},draft:null,tips:{},tipsOff:false,
+me:{on:0,kn:[],ints:{},field:'',bio:'',job:'',edu:'',age:'',lang:'',fav:'',no:'',learn:true,text:'Du hörst meistens morgens. Du magst kurze Sätze. Folgen über Technik hörst du fast immer zu Ende.',fresh:[],gen:{},int:'Alltag, Technik, Geschichte',voice:'Anna und Ben',feeds:[],spent:2.4},n:10});
+const KEY='podcast-klickentwurf-1';let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(S?.v===1){S.v=2;S.draft=null;S.stack=S.stack.filter(x=>x.p!=='neu');S.eps.forEach(e=>e.f??=e.mono?'story':'frag');S.ser.forEach(s=>s.con??=FM.frag[3][0]+' '+KNOW.etwas)}
+if(S?.v===2){S.v=3;S.draft=null;S.stack=S.stack.filter(x=>x.p!=='neu')}
+if(S?.v===3){S.v=4;S.draft=null;S.stack=S.stack.filter(x=>x.p!=='neu');S.styles=[seedStyle()];S.know=[]}
+if(S?.v===4){S.v=5;S.draft=null;S.stack=S.stack.filter(x=>x.p!=='neu'&&x.id!=='draft');Object.assign(S.me,{on:0,kn:[],job:'',edu:S.me.edu||'',age:'',learn:true,notes:seedNotes()})}
+if(S?.v===5){S.v=6;Object.assign(S.me,{ints:Object.fromEntries((S.me.kn||[]).map(k=>[({technik:'computer',geld:'wirtschaft',politik:'politik',gesch:'geschichte',natur:'klima',koerper:'medizin'})[k],2]).filter(x=>x[0])),field:'',bio:''})}
+if(S?.v===6){S.v=7;S.draft=null;S.stack=S.stack.filter(x=>x.p!=='neu');Object.assign(S.me,{text:(S.me.notes||[]).map(n=>n.t+'.').join(' '),fresh:[],gen:{},age:'',lang:'',fav:'',no:''})}
+if(!S||S.v!==7)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const ep=id=>S.eps.find(e=>e.id===id), ser=id=>S.ser.find(s=>s.id===id);
+const cache={};
+const lines=e=>cache[e.id]??=(()=>{
+ const own=!T[e.id],raw=own?[`Hier beginnt deine Folge: ${e.t}.`,e.q,'Das ist nur ein Platzhalter. In der fertigen App steht hier das Skript zu deinem Wunsch.','Anna und Ben würden jetzt mit einer Szene aus dem Alltag anfangen.','Danach erklären sie Schritt für Schritt, was dahintersteckt.','Ben stellt die kritische Frage, die du vermutlich auch hättest.','Anna antwortet mit einem Beispiel, das zu deinem Vorwissen passt.','Am Ende kommt eine Frage an dich, eine kurze Pause und dann die Antwort.']:T[e.id].split('\n');
+ let t=0;const out=raw.map((x,i)=>{const d=own?e.min*60/raw.length:x.length/15+.6,o={s:t,x,w:e.mono?'Anna':i%2?'Ben':'Anna'};t+=d;return o});out.len=Math.round(t);return out})();
+const len=e=>e.min?e.min*60:lines(e).len, mins=e=>Math.max(1,Math.round(len(e)/60))+' Min';
+const at=(L,p)=>{let i=0;while(i+1<L.length&&L[i+1].s<=p+.01)i++;return i};
+const quote=m=>{const L=lines(ep(m.ep));return L.slice(m.i,m.i+m.n).map(l=>l.x).join(' ')};
+
+/* ---------- Auftrag ---------- */
+const F={
+zweck:['Wofür',[['laufen','Auf dem Laufenden bleiben','Das Neue, schnell erfasst.'],['verstehen','Etwas verstehen','Zusammenhänge statt Meldungen.'],['entscheiden','Etwas entscheiden','Optionen, Folgen, was dafür und dagegen spricht.'],['spass','Unterhalten werden','Erzählt, mit Leichtigkeit.']]],
+ort:['Wann hörst du',[['neben','Nebenbei','Im Bad, unterwegs, beim Kochen.'],['ruhe','In Ruhe','Mit voller Aufmerksamkeit.']]],
+typ:['Art',[['single','Einzelfolge','Ein Thema, in sich abgeschlossen.'],['series','Serie','Erst ein Überblick, dann Folge für Folge nach deinem Ja.']]],
+wissen:['Vorwissen',[['neu','Neu für mich','Alles Nötige wird von vorn erklärt.'],['etwas','Verfolge ich','Die Grundlagen lässt die Folge weg.'],['gut','Arbeite damit','Es geht gleich in die Tiefe.']]],
+min:['Länge',[[5,'5 Minuten',''],[8,'8 Minuten',''],[10,'10 Minuten',''],[15,'15 Minuten',''],[20,'20 Minuten',''],[30,'30 Minuten','Das ist die längste mögliche Folge.']]],
+takt:['Rhythmus',[['1','Einmalig','Nur diese eine Folge.'],['w','Wöchentlich','Immer am selben Tag.'],['t','Täglich','Jeden Morgen eine neue Folge.'],['3','Dreimal am Tag','Kurze Folgen für morgens, mittags und abends.']]]};
+const fname=e=>FM[e.f]?.[0]||e.f;
+/* n Name, t zwei Sätze, a so könnte es anfangen, m eine Stimme */
+const IDEA={
+news:[{n:'Drei Themen, dann Einordnung',t:'Zwei Stimmen berichten in längeren Blöcken, was passiert ist. Danach geht es bei einem Thema um Hintergründe und verschiedene Sichtweisen.',a:['Das Wichtigste zuerst.','Danach schauen wir, was es bedeutet.']},
+{n:'Ein Thema tief, der Rest kurz',t:'Die wichtigste Entwicklung des Tages bekommt die Hälfte der Zeit. Alles andere kommt als Kurznachricht.',a:['Heute bleiben wir bei einer Sache länger.','Vorher in einer Minute der Rest.']},
+{n:'Was sich seit gestern geändert hat',t:'Jede Meldung beginnt mit dem Neuen gegenüber dem Vortag. Was gleich geblieben ist, fällt weg.',a:['Drei Dinge sind heute anders.','Eines davon hat gestern niemand erwartet.']}],
+chips:[{n:'Am Nadelöhr',t:'Eine Taiwan-Korrespondentin und ein skeptischer Chipingenieur gehen die Lieferkette Station für Station durch. Sie suchen die eine Stelle, an der alles hängt.',a:['Eine Handvoll Fabriken, und die halbe Welt wartet darauf.','Die halbe Welt? Das musst du mir vorrechnen.']},
+{n:'Planspiel: ein Jahr ohne Chips',t:'Zwei Strategen spielen durch, was passiert, wenn keine neuen Chips mehr ankommen. Jede Runde trifft eine andere Branche.',a:['Runde eins. Die Lager reichen noch ein paar Wochen.','Dann fange ich mit den Autos an.']},
+{n:'Der Weg eines Chips',t:'Eine Erzählerin folgt einem einzigen Chip vom Sand bis in dein Handy. An jeder Grenze kommt der politische Streit dazu.',a:['Am Anfang ist er nur Sand.','Am Ende streiten sich Regierungen um ihn.'],m:1},
+{n:'Zwei Hauptstädte, ein Streit',t:'Eine Kennerin aus Washington und ein Kenner aus Peking erklären denselben Konflikt aus zwei Blickwinkeln. Das Urteil bleibt dir überlassen.',a:['Von hier aus sieht das nach Vorsicht aus.','Von hier aus sieht es nach Belagerung aus.']}],
+kopf:[{n:'Auf dem Nebensitz',t:'Eine Vielfliegerin fragt, die Akustikerin neben ihr erklärt. Alles beginnt mit dem Brummen der Triebwerke.',a:['Ich setze sie auf, und das Flugzeug ist weg.','Weg ist es nicht. Es kommt nur etwas dazu.']},
+{n:'Wellen im Spülbecken',t:'Zwei Freunde stellen den Schall mit Wasser in der Küche nach. Jeder Schritt lässt sich beim Hören vorstellen.',a:['Tipp mal links und rechts gleichzeitig ins Wasser.','In der Mitte passiert ja gar nichts!']},
+{n:'Stille mit Lücken',t:'Ein Entwickler verteidigt seine Kopfhörer gegen eine Hörforscherin. Es geht vor allem darum, was die Technik nicht schafft.',a:['Unsere Kopfhörer machen die Welt leise.','Warum höre ich dann das Baby in Reihe zwölf?']}],
+see:[{n:'Der Tauchgang',t:'Eine Erzählerin nimmt dich in einem Tauchboot mit nach unten. Mit jedem Kilometer ändert sich, wer dort lebt.',a:['Bei zweihundert Metern verschwindet die Farbe Rot zuerst.','Danach alle anderen.'],m:1},
+{n:'Nachtschicht auf dem Forschungsschiff',t:'Eine Biologin und ein müder Kameramann sitzen vor den Bildern eines Tauchroboters. Was sie sehen, erklären sie sich gegenseitig.',a:['Halt mal an. Da hat etwas geleuchtet.','Um vier Uhr früh leuchtet bei mir alles.']},
+{n:'Wem gehört die Tiefe?',t:'Eine Meeresschützerin und ein Rohstoffexperte streiten darüber, was man dort unten holen darf. Beide müssen ihre Belege offenlegen.',a:['Wir kennen den Boden kaum und wollen ihn schon umgraben.','Und woher kommt das Metall für deinen Akku?']}],
+raum:[{n:'Schichtübergabe im Kontrollraum',t:'Zwei Stimmen gehen durch, was über Nacht passiert ist, knapp wie bei einer Übergabe. Zu jeder Meldung gibt es einen Satz Einordnung.',a:['Drei Dinge von heute Nacht.','Fang mit dem an, das wir morgen noch wissen müssen.']},
+{n:'Eine Meldung, richtig erklärt',t:'Eine Redakteurin sucht die wichtigste Nachricht des Tages heraus, ein Ingenieur prüft sie. Der Rest kommt in einem Satz.',a:['Heute klingt eine Meldung größer, als sie ist.','Dann nehmen wir genau die.']},
+{n:'Der Startkalender',t:'Eine Stimme führt sachlich durch das, was gestartet ist und was als Nächstes ansteht. Verschiebungen werden kurz begründet.',a:['Gestern stand ein Start im Kalender.','Er steht dort heute wieder.'],m:1}],
+politik:[{n:'Hinter den Meldungen',t:'Eine Korrespondentin aus der Region und ein skeptischer Sicherheitsexperte ordnen die Lage ein. Sie trennen, was belegt ist und was nur vermutet wird.',a:['Die Schlagzeile stimmt. Sie erklärt nur nichts.','Dann fang mit dem an, was fehlt.']},
+{n:'Am Verhandlungstisch',t:'Zwei frühere Unterhändler gehen durch, was jede Seite will und was sie nie zugeben würde. Du hörst die Lage aus allen Richtungen.',a:['Was sie fordern, steht im Papier.','Was sie brauchen, steht nirgends.']},
+{n:'Wie es so weit kam',t:'Eine Erzählerin geht vom heutigen Tag Schritt für Schritt zurück. An jeder Station fällt eine Entscheidung, die man hätte anders treffen können.',a:['Fangen wir mit dem Ende an.','Das Ende ist heute früh.'],m:1}],
+geld:[{n:'Der Kassenbon',t:'Eine Ökonomin und ein misstrauischer Verbraucher gehen vom eigenen Einkauf aus. Von dort führt jede Zeile zum großen Zusammenhang.',a:['Leg mal deinen letzten Kassenbon auf den Tisch.','Der ist mir peinlich.']},
+{n:'Wer verdient daran?',t:'Zwei Wirtschaftsjournalisten folgen dem Geld von Station zu Station. An jeder fragen sie, wer gewinnt und wer zahlt.',a:['Am Ende hat jemand mehr als vorher.','Und wir finden heraus, wer.']},
+{n:'Optimist gegen Skeptikerin',t:'Ein Optimist und eine Skeptikerin streiten mit denselben Zahlen. Am Ende sagen beide, was ihre Meinung ändern würde.',a:['Die Zahlen sind doch eindeutig.','Ja. Sie sagen nur nicht, was du sagst.']}],
+technik:[{n:'Aufgeschraubt',t:'Eine Ingenieurin nimmt das Thema Teil für Teil auseinander, ein neugieriger Bastler fragt dazwischen. Erst am Ende setzen sie alles wieder zusammen.',a:['Was passiert, wenn ich dieses Teil weglasse?','Dann geht erstaunlich viel noch. Aber nicht lange.']},
+{n:'Das Versprechen im Test',t:'Eine Entwicklerin verteidigt die Technik, ein Prüfer nimmt sich jedes Versprechen einzeln vor. Übrig bleibt, was wirklich funktioniert.',a:['Das löst das Problem.','Welches genau?']},
+{n:'Der Tag, an dem es ausfiel',t:'Eine Erzählerin beginnt mit einer Panne und rollt von dort auf, wie alles zusammenhängt. So siehst du, was sonst unbemerkt läuft.',a:['Um neun Uhr merkt es noch niemand.','Um zehn steht alles.'],m:1}],
+gesch:[{n:'Ein einziger Tag',t:'Eine Erzählerin bleibt bei einem Tag, an dem sich alles entschied. Von dort blickt sie vor und zurück.',a:['Am Morgen glaubt noch niemand daran.','Am Abend will es jeder gewusst haben.'],m:1},
+{n:'Im Archiv',t:'Eine Historikerin und ein Reporter gehen Fundstück für Fundstück durch. Bei jedem fragen sie, wem man glauben kann.',a:['Dieser Brief klingt überzeugend.','Er wurde ja auch zum Überzeugen geschrieben.']},
+{n:'Was wäre, wenn?',t:'Zwei Historiker streiten, ob es auch ganz anders hätte kommen können. Jede Alternative muss sich an den Quellen messen.',a:['Ein Regentag, und alles wäre anders.','Das glaube ich dir nicht.']}],
+koerper:[{n:'Sprechstunde',t:'Eine Ärztin nimmt sich Zeit für die Fragen, die im Termin nie Platz haben. Ein Patient hakt nach, bis es verständlich ist.',a:['Darf ich etwas fragen, das dumm klingt?','Das sind meistens die guten Fragen.']},
+{n:'24 Stunden im Körper',t:'Eine Erzählerin begleitet einen Körper vom Aufwachen bis zum Einschlafen. Zu jeder Uhrzeit passiert etwas, das zum Thema gehört.',a:['Es ist kurz vor sechs, du schläfst noch.','Dein Körper hat schon angefangen.'],m:1},
+{n:'Mythos oder Befund',t:'Eine Forscherin und ein überzeugter Selbstversucher prüfen bekannte Ratschläge. Was nicht belegt ist, sagen sie auch so.',a:['Bei mir hat es funktioniert.','Das glaube ich dir. Es beweist nur nichts.']}],
+natur:[{n:'Mit dem Fernglas',t:'Eine Biologin und ein Stadtmensch sind einen Morgen lang draußen unterwegs. Was sie entdecken, führt ins Thema.',a:['Leise. Hörst du das?','Ich höre eine Autobahn.']},
+{n:'Aus Sicht der anderen',t:'Eine Erzählerin wechselt die Perspektive vom Menschen zum Tier, zur Pflanze oder zum Fluss. So wird sichtbar, was voneinander abhängt.',a:['Für uns ist es ein Baum.','Für andere ist es eine Stadt.'],m:1},
+{n:'Eingreifen oder lassen?',t:'Eine Naturschützerin und ein Förster streiten, was hier wirklich hilft. Beide bringen ein Beispiel mit, das ihnen selbst widerspricht.',a:['Wir müssen etwas tun.','Oder endlich aufhören, etwas zu tun.']}],
+alltag:[{n:'Am Küchentisch',t:'Eine Kennerin erklärt es einer guten Freundin, die alles hinterfragt. Jedes Beispiel kommt aus dem Alltag.',a:['Das ist doch ganz einfach.','Dann erklär es, ohne auf dein Handy zu schauen.']},
+{n:'Dem Rätsel nach',t:'Zwei Reporter behandeln das Thema wie einen Fall und gehen Spur für Spur vor. Die Auflösung kommt erst kurz vor Schluss.',a:['Irgendetwas passt hier nicht zusammen.','Dann fangen wir bei dem an, was alle glauben.']},
+{n:'Fan gegen Zweiflerin',t:'Ein begeisterter Kenner trifft auf jemanden, der das Thema für überschätzt hält. Beide müssen einmal nachgeben.',a:['Ich könnte stundenlang darüber reden.','Du hast eine Viertelstunde. Überzeug mich.']},
+{n:'Eine Geschichte von Anfang an',t:'Eine Erzählerin beginnt mit einem kleinen Moment und zieht den Kreis immer weiter. Am Ende kehrt sie zum Anfang zurück.',a:['Es beginnt mit etwas, das kaum jemand bemerkt.','Dabei war es die ganze Zeit da.'],m:1}]};
+const TOPIC=[['politik',/krieg|wahl|politik|regierung|\beu\b|nato|konflikt|russland|ukrain|china|\busa\b|nahost/],['geld',/geld|aktie|zins|inflation|wirtschaft|preis|miete|börse|rente|steuer/],['technik',/\bki\b|technik|computer|software|\bautos?\b|akku|internet|roboter|sicherheit|energie|strom|handy|hacker/],['gesch',/geschichte|mittelalter|antike|römer|jahrhundert|mauer|kaiser|ddr/],['koerper',/schlaf|gesund|körper|gehirn|sport|ernähr|krank|psych|hormon|medizin/],['natur',/tier|wald|klima|meer|berg|wetter|pflanz|vogel|vögel|insekt|fluss/]];
+const pool=d=>{const w=(d.wish+' '+d.topic).toLowerCase(),k=d.from?null:/^Warum Computerchips/.test(d.topic)?'chips':['kopf','see','raum','news'].includes(d.art)?d.art:null;
+ const c=k||(TOPIC.find(t=>t[1].test(w))||['alltag'])[0],p=[...IDEA[c],...(c==='alltag'?[]:IDEA.alltag)];
+ if(d.from?.con&&d.from.fb!=='langweilig')p.unshift({...d.from.con,was:1});return p};
+const ideas=d=>{const p=pool(d);return[0,1,2].map(i=>p[(d.off+i)%p.length])};
+const short=(t,n)=>t.length>n?t.slice(0,n).replace(/\s\S*$/,'')+' …':t;
+const own=t=>({n:'Nach deiner Beschreibung',t:short(t.replace(/\s+/g,' '),220).replace(/([^.!?…])$/,'$1.'),own:1});
+const concept=d=>d.con.t+(d.extra?' Dein Zusatz: '+d.extra:'');
+const FB={passt:['Passt so','So bleibt es.'],einfach:['Zu einfach','Zu diesem Thema geht es das nächste Mal tiefer.'],schwer:['Zu schwer','Zu diesem Thema wird das nächste Mal mehr erklärt.'],trocken:['Zu trocken','Der Ton wird etwas lockerer.'],gerede:['Zu viel Gerede','Die beiden wechseln sich seltener ab.'],lang:['Zu lang','Neue Folgen schlage ich mit 10 Minuten vor.'],kurz:['Zu kurz','Neue Folgen schlage ich mit 20 Minuten vor.'],langweilig:['Hat mich verloren','Die nächste Folge geht zügiger voran und wird anders erzählt.']};
+const LV=['neu','etwas','gut'],level=e=>LV[Math.min(2,Math.max(0,LV.indexOf(e.w||'etwas')+(e.fb==='einfach'?1:e.fb==='schwer'?-1:0)))];
+const serLevel=s=>{const e=s.eps.map(ep).filter(e=>e&&(e.fb==='einfach'||e.fb==='schwer')).sort((a,b)=>b.fbn-a.fbn)[0];return e?level(e):s.w||'etwas'};
+const serCon=s=>Object.values(KNOW).reduce((t,k)=>t.replace(k,'§'),s.con).replace('§',KNOW[serLevel(s)]);
+const wantMin=()=>{const e=S.eps.filter(e=>e.fb==='lang'||e.fb==='kurz').sort((a,b)=>b.fbn-a.fbn)[0];return e?(e.fb==='lang'?10:20):15};
+const nextCost=()=>.12+.353*wantMin()/15;
+const opt=(f,v)=>F[f][1].find(o=>o[0]===v)[1];
+const one=d=>.246+.353*d.min/15+(d.typ==='series'?.05:0), per={1:0,w:4.33,t:30,3:90};
+const WISH=['Jeden Morgen 8 Minuten Nachrichten. Ich verfolge die Lage und will Hintergründe, keine Grundlagen.','Warum Computerchips so umkämpft sind. Die Grundlagen kenne ich.','Erklär mir in 10 Minuten, wie Kopfhörer Lärm auslöschen. Ich weiß fast nichts darüber.','Eine Serie über die Tiefsee, spannend erzählt.','Jeden Morgen 5 Minuten Neues aus der Raumfahrt, sachlich.'];
+const blank=()=>({step:1,wish:'',typ:'single',wissen:'etwas',con:null,off:0,own:'',ready:false,pick:false,zweck:'',ort:'',ask:[],st:null,keep:true,fix:'',cmp:false,msg:'',extra:'',set:{},min:wantMin(),takt:'1',topic:'',free:'',feed:'',from:null,got:[],hint:'',plan:null,art:''});
+const clamp=d=>{if(d.typ==='series'&&d.min>20){d.min=20;d.hint='Eine Überblicksfolge mit 30 Minuten läge über der Kostengrenze von 1,00 $. Ich schlage 20 Minuten vor.'}};
+const derive=(d,w)=>{d.why={};const src=(f,x)=>d.why[f]=x;
+ d.zweck=/hintergr|versteh|erklär|warum|wieso/.test(w)&&!/nachrichten/.test(w)?'verstehen':/nachrichten|neues|aktuell|auf dem laufenden/.test(w)?'laufen':/spannend|witzig|unterhalt|geschichte/.test(w)?'spass':'';if(d.zweck)src('zweck','aus deinem Wunsch');else if(d.from){d.zweck='verstehen';src('zweck','weil du etwas vertiefst')}
+ const kn=S.know.find(k=>k.t===d.topic),said=/fast nichts|keine ahnung|anfänger|ganz neu|von vorn|tief drin|kenne mich|profi|in die tiefe|fortgeschritten|grundlagen|verfolge/.test(w);
+ src('wissen',said&&!d.from?'aus deinem Wunsch':d.from?'aus der Folge davor':kn||knows(d.topic+' '+w)?'aus deinem Profil':'');
+ d.ort=/morgen|unterwegs|nebenbei|kochen|joggen|auto/.test(w)?'neben':'';if(d.ort)src('ort','aus deinem Wunsch');
+ d.ask=d.wish.trim().length>90&&!d.from?[...(d.why.wissen?[]:['wissen']),...(d.zweck?[]:['zweck'])]:[];
+ const k=/nachricht|neues|aktuell/.test(w)||d.takt!=='1'?'news':d.zweck==='spass'?'story':'thema';useKind(d,k);const hm=/sarkas/.test(w)?'sark':/schwarze\w* humor/.test(w)?'schwarz':/trocken\w* humor/.test(w)?'trocken':/witzig|lustig|mit humor|humorvoll/.test(w)?'leicht':'';if(hm){d.st.v.humor=hm;d.st.v.leicht=Math.max(d.st.v.leicht,4);d.st.src.humor=d.st.src.leicht='aus deinem Wunsch'}};
+const useKind=(d,k)=>{const sv=S.styles.find(s=>s.k===k);d.known=!!sv;d.st=sv?clone(sv):mkStyle(k);d.st.hist=[];d.cmp=false;d.msg='';d.fix='';if(!sv)tune(d)};
+/* Antworten verschieben die Startwerte, solange es noch kein gemerktes Profil gibt */
+const tune=d=>{const v=d.st.v,b=KIND[d.st.k][1];Object.assign(v,b);if(d.wissen==='neu')v.erkl=4;if(d.wissen==='gut')v.erkl=1;if(d.zweck==='spass'){v.leicht=3;v.naehe=4}if(d.zweck==='verstehen')v.einord=4;if(d.zweck==='entscheiden')v.einord=5;if(d.ort==='neben'&&d.st.k!=='news')v.dicht=2;if(d.con?.m)v.gespr=1};
+const SER=/\bserie\b|mehrere folgen/,BIG=/geschichte (der|des|von)|römische|weltkrieg|universum|klimawandel|evolution|philosophie|quantenphysik|alles über|tiefsee|mittelalter/;
+const sizeMin=d=>d.typ==='series'?15:d.wish.trim().length>140?15:10;
+const sizeWhy=d=>{const w=d.wish.toLowerCase(),big=BIG.test(w)&&!d.from;return d.typ==='series'?(SER.test(w)?'Du wünschst dir eine Serie. Den Überblick würde ich etwa 15 Minuten lang machen.':'Das Thema ist groß. Daraus würde ich eine Serie machen.'):d.got.includes('min')?`Die ${d.min} Minuten habe ich aus deinem Wunsch übernommen.`:big?'Das Thema ist groß. In einer einzelnen Folge wird es ein Überblick.':`Das Thema reicht für etwa ${sizeMin(d)} Minuten.`};
+const sizeCard=d=>`<div class="card stack" style="margin-top:var(--sp-3)"><p class="s" id="sizewhy">${sizeWhy(d)}</p><div class="seg" role="group" aria-label="Art">${[['single','Eine Folge'],['series','Serie']].map(o=>`<button data-a="ptyp" data-v="${o[0]}" aria-pressed="${d.typ===o[0]}">${o[1]}</button>`).join('')}</div><div class="chips">${[...new Set([5,10,15,d.min])].sort((a,b)=>a-b).map(v=>`<button class="pill ip" data-a="len" data-v="${v}" aria-pressed="${d.min===v}">${v} Min</button>`).join('')}</div></div>`;
+const guess=d=>{const w=d.wish.toLowerCase();
+ if(!d.set.typ)d.typ=SER.test(w)||(BIG.test(w)&&!d.from&&!/\d+\s*min/.test(w))?'series':'single';
+ if(!d.set.wissen)d.wissen=/fast nichts|keine ahnung|anfänger|ganz neu|von vorn/.test(w)?'neu':/tief drin|kenne mich|profi|in die tiefe|fortgeschritten/.test(w)?'gut':/grundlagen|verfolge|kenne die lage/.test(w)?'etwas':d.from?.w||S.know.find(k=>k.t===d.topic)?.w||(knows(d.topic+' '+w)?'gut':'etwas')};
+const read=d=>{const w=d.wish.toLowerCase(),g=[],set=(f,v)=>{d[f]=v;g.push(f)};d.hint='';guess(d);
+ const h=w.match(/(\d+)\s*(min|stunde)/)||(/eine stunde/.test(w)?[0,1,'stunde']:0);if(h){const m=h[2]==='min'?+h[1]:h[1]*60;set('min',[5,8,10,15,20,30].reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a));if(m>30)d.hint=`${m} Minuten sind zu lang für eine Folge. Ich schlage 30 Minuten vor, oder du machst eine Serie daraus.`}
+ if(/dreimal|drei mal|3 ?mal|3x/.test(w))set('takt','3');else if(/täglich|jeden (tag|morgen|abend)/.test(w))set('takt','t');else if(/wöchentlich|jede woche/.test(w))set('takt','w');
+ if(d.typ==='series')d.takt='1';d.got=g;if(!g.includes('min')&&!d.set.min)d.min=sizeMin(d);clamp(d);
+ const known=/kopfhörer/.test(w)?['Wie Kopfhörer Lärm auslöschen','kopf']:/tiefsee/.test(w)?['Die Tiefsee','see']:/raumfahrt/.test(w)?['Neues aus der Raumfahrt','raum']:/nachrichten|tagesgeschehen/.test(w)?['Nachrichten des Tages','news']:null;
+ if(known&&!d.from)[d.topic,d.art]=known;else{const ue=d.wish.match(/über (.+?)(,|[.!?](\s|$)|$)/i);let t=d.from?d.from.topic:ue?ue[1]:d.wish.trim().split(/[.!?\n]/)[0].replace(/^(bitte\s+)?(ich (möchte|will|hätte gern)|erklär(e)? mir|mach(e)? mir)\s+/i,'').replace(/^,?\s*/,'');d.topic=(t.charAt(0).toUpperCase()+t.slice(1)).slice(0,90);d.art=d.from?.a||d.topic};d.off=0;d.own=d.wish.length>180&&!d.from?d.wish.trim():'';d.extra='';d.con=d.own?own(d.own):ideas(d)[0];guess(d);derive(d,w)};
+const plan=d=>{
+ const known={kopf:['Wie kann man Lärm mit noch mehr Schall leise machen?',['Zwei Wellen, die sich gegenseitig aufheben','Was das Mikrofon außen am Kopfhörer tut','Warum das Brummen im Flugzeug verschwindet, Stimmen aber bleiben','Abruffrage: Welche Geräusche schafft die Technik schlecht?']],see:['Wie lebt man an einem Ort ohne Licht?',['Ein Tauchgang durch die Schichten des Meeres','Druck, Kälte und Dunkelheit im Alltag vorgestellt','Tiere, die ihr eigenes Licht machen','Was dort unten noch niemand gesehen hat']],news:['Was ist heute passiert, und was folgt daraus?',['Die wichtigste Nachricht zuerst','Zwei weitere Themen, kurz und dicht','Hintergründe und Sichtweisen zum Hauptthema','Was offen ist und morgen ansteht']],raum:['Was ist seit gestern passiert, und warum ist es wichtig?',['Die wichtigste Meldung mit Einordnung','Zwei kurze Nachrichten','Was in den nächsten Tagen ansteht']]}[d.art];
+ const p=(!d.from&&known)||[/^Warum Computerchips/.test(d.topic)?'Wer braucht wen, und wer sitzt am längeren Hebel?':d.from?'Was steckt genau hinter dieser Stelle, und warum ist das so?':`Was steckt hinter dem Thema „${d.topic}“, und was heißt das für dich?`,['Einstieg mit einer Szene aus dem Alltag','So funktioniert es, Schritt für Schritt','Was oft falsch verstanden wird','Abruffrage am Ende']];
+ return{q:p[0],p:[...p[1]],next:d.typ!=='series'?null:d.art==='see'?[{t:'Licht aus dem Körper',q:'Wie und warum leuchten Tiere?'},{t:'Unter Druck',q:'Was hält ein Körper in 10 000 Metern Tiefe aus?'},{t:'Heiße Quellen',q:'Wie gibt es Leben ganz ohne Sonne?'},{t:'Wem gehört der Meeresboden?',q:'Wer darf dort unten graben?'}]:[{t:'Die Grundlagen',q:'Was muss man wissen, um mitreden zu können?'},{t:'Der Streitpunkt',q:'Worüber sind sich Fachleute nicht einig?'},{t:'Was als Nächstes kommt',q:'Welche Entwicklung sollte man im Blick behalten?'}]}};
+
+/* ---------- Bildschirme ---------- */
+const row=(l,v,a,extra='')=>`<button class="row" ${a}><span class="t">${l}${extra}</span><span class="v">${v}</span>${chev}</button>`;
+const epRow=e=>`<button class="row" data-a="ep" data-id="${e.id}">${cov(e.a)}<span class="t"><h3>${esc(e.t)}</h3><span class="mute s">${e.neu?'<span class="tag new">Neu</span> ':''}${mins(e)}${e.heard?' · gehört':''}</span></span>${chev}</button>`;
+const nav=(t='')=>`<div class="nav"><button class="round" data-a="back" aria-label="Zurück">${ic('back')}</button><span class="dots">${t}</span></div>`;
+const JOB=['Recherche','Fakten prüfen','Skript schreiben','Schlussredaktion','Vertonen'];
+const jobCard=()=>{const j=S.job;return`<h2>In Arbeit</h2><div class="card stack"><div style="display:flex;gap:var(--sp-3);align-items:center">${cov(j.e.a)}<div><h3>${esc(j.e.t)}</h3><p class="mute s">Im Entwurf läuft das im Zeitraffer.</p></div></div><div class="prog"><i id="jp" style="width:${j.p*20}%"></i></div><ul class="steps" id="js">${jobSteps()}</ul></div>`};
+const jobSteps=()=>JOB.map((s,i)=>`<li class="${i<S.job.p?'done':i===S.job.p?'on':''}"><span class="tick">${ic('check')}</span>${s}</li>`).join('');
+const TIP=[['make','Mit einem Satz einen Podcast anlegen','new'],['listen','Folge hören und eine Stelle merken','player'],['deep','Aus der Stelle eine neue Folge machen','marks'],['fb','Mit einem Tipp die nächste Folge verbessern','fb'],['fix','Wenn du Zeit hast: den Klang fein einstellen','news'],['series','In einer Serie die nächste Folge freigeben','series']];
+const KN=[['technik','Technik'],['geld','Wirtschaft'],['politik','Politik'],['gesch','Geschichte'],['natur','Natur'],['koerper','Medizin']],AGE=['18 bis 29','30 bis 49','50 bis 69','70 und älter'];
+const topicOf=t=>(TOPIC.find(x=>x[1].test(t.toLowerCase()))||[])[0], knows=t=>S.me.kn.includes(topicOf(t));
+/* Gelerntes: kurz, mit Herkunft, nichts Heikles */
+const learn=(t,src,about='')=>{const m=S.me;if(!m.learn||['koerper','politik'].includes(topicOf(about+' '+t))||m.text.includes(t))return;m.text=(m.text.trim()+' '+t).trim();m.fresh=[t,...m.fresh].slice(0,3)};
+const syncText=()=>{const m=S.me,ks=Object.keys(m.ints),list=a=>a.length>1?a.slice(0,-1).join(', ')+' und '+a.at(-1):a[0],i1=ks.filter(k=>m.ints[k]===1).map(ilab),i2=ks.filter(k=>m.ints[k]===2).map(ilab),job=[m.job.trim()||m.field,m.edu.trim()].filter(Boolean),
+ g={bio:m.bio.trim(),no:m.no.trim()?`Nicht hören willst du: ${m.no.trim()}.`:'',fav:m.fav.trim()?`Gern hörst du: ${m.fav.trim()}.`:'',lang:{einfach:'Du magst es einfach erklärt.',fach:'Fachbegriffe sind für dich in Ordnung.'}[m.lang]||'',age:/^\d{1,3}$/.test(String(m.age).trim())?`Du bist ${String(m.age).trim()} Jahre alt.`:'',job:job.length?`Beruflich: ${job.join(', ')}.`:'',kn:i2.length?`Gut kennst du dich aus mit ${list(i2)}.`:'',int:i1.length?`Du interessierst dich für ${list(i1)}.`:''};m.gen??={};
+ for(const k in g){const o=m.gen[k]||'';if(o===g[k])continue;if(o&&m.text.includes(o))m.text=m.text.replace(o,g[k]);else if(g[k])m.text=g[k]+' '+m.text;m.gen[k]=g[k]}m.text=m.text.replace(/\s+/g,' ').trim()};
+const meText=()=>{const m=S.me;let h=esc(m.text);for(const f of m.fresh)h=h.replace(esc(f),`<span class="neu">${esc(f)}</span>`);return h||'<span class="mute">Noch nichts. Mit jeder Folge und Rückmeldung kommt etwas dazu.</span>'};
+const INT=[['Nachrichten',[['politik','Politik','politik','🏛️'],['welt','Weltgeschehen','politik','🌍'],['europa','Europa','politik','🇪🇺'],['usa','USA','politik','🗽'],['lokal','Lokales','','🏘️'],['recht','Recht','','⚖️'],['medien','Medien','','🗞️'],['bildung','Bildung','','🎓'],['gesellschaft','Gesellschaft','','👥'],['verkehr','Verkehr','','🚦'],['bahn','Bahn und Nahverkehr','','🚆'],['wohnen','Wohnen','geld','🏠'],['arbeit','Arbeitswelt','geld','💼'],['sicherheit','Sicherheit','politik','🛡️'],['krimi','Kriminalfälle','','🔎'],['umweltpol','Umweltpolitik','natur','♻️']],'📰'],
+['Geld und Wirtschaft',[['wirtschaft','Wirtschaft','geld','📈'],['finanzen','Geldanlage','geld','💶'],['aktien','Aktien','geld','💹'],['immo','Immobilien','geld','🏢'],['krypto','Krypto','geld','🪙'],['startups','Start-ups','geld','🚀'],['karriere','Karriere','geld','🧗'],['steuern','Steuern','geld','🧾'],['rente','Rente','geld','🪑'],['handel','Handel','geld','🛒'],['industrie','Industrie','geld','🏭'],['sparen','Sparen im Alltag','geld','🐷']],'💶'],
+['Wissenschaft',[['weltraum','Weltraum','','🪐'],['klima','Klima','natur','🌡️'],['medizin','Medizin','koerper','🩺'],['psychologie','Psychologie','koerper','🧠'],['physik','Physik','','⚛️'],['biologie','Biologie','natur','🧬'],['mathe','Mathematik','','➗'],['chemie','Chemie','','🧪'],['geologie','Geologie','natur','🌋'],['archaeo','Archäologie','gesch','🏺'],['sprachen','Sprachen','','🗣️'],['hirn','Hirnforschung','koerper','💡'],['evolution','Evolution','natur','🦕'],['ozeane','Ozeane','natur','🌊'],['astronomie','Sternenhimmel','','🔭'],['soziologie','Soziologie','','🧑‍🤝‍🧑']],'🔬'],
+['Technik',[['ki','KI','technik','🤖'],['computer','Computer','technik','💻'],['internet','Internet','technik','🌐'],['handys','Smartphones','technik','📱'],['autos','Autos','technik','🚗'],['eautos','E-Autos','technik','🔋'],['energie','Energie','technik','⚡'],['itsicher','IT-Sicherheit','technik','🔒'],['code','Programmieren','technik','⌨️'],['robotik','Robotik','technik','🦾'],['raumfahrt','Raumfahrt','','🚀'],['luftfahrt','Luftfahrt','technik','🛫'],['smarthome','Smart Home','technik','🏡'],['gaminghw','Gaming-Technik','technik','🕹️'],['drucker','3D-Druck','technik','🖨️'],['chips','Computerchips','technik','🧩']],'💻'],
+['Sport',[['fussball','Fußball','','⚽'],['laufen','Laufen','','🏃'],['rad','Radfahren','','🚴'],['kraft','Kraftsport','','🏋️'],['tennis','Tennis','','🎾'],['f1','Formel 1','','🏎️'],['basketball','Basketball','','🏀'],['handball','Handball','','🤾'],['schwimmen','Schwimmen','','🏊'],['klettern','Klettern','','🧗'],['winter','Wintersport','','⛷️'],['yoga','Yoga','','🧘'],['football','Football','','🏈'],['kampf','Kampfsport','','🥊'],['golf','Golf','','⛳'],['eishockey','Eishockey','','🏒'],['darts','Darts','','🎯'],['esport','E-Sport','','🎮'],['olympia','Olympia','','🏅'],['reiten','Reiten','','🐎']],'⚽'],
+['Kultur',[['musik','Musik','','🎵'],['film','Film','','🎬'],['serien','Serien','','📺'],['buecher','Bücher','','📚'],['geschichte','Geschichte','gesch','🏰'],['kunst','Kunst','','🎨'],['spiele','Videospiele','','🎮'],['theater','Theater','','🎭'],['architektur','Architektur','','🏛️'],['philo','Philosophie','','💭'],['religion','Religion','','🕊️'],['foto','Fotografie','','📷'],['design','Design','','✏️'],['comics','Comics','','💥'],['klassik','Klassik','','🎻'],['hiphop','Hip-Hop','','🎤'],['rock','Rock','','🎸'],['antike','Antike','gesch','🏺'],['mittelalter','Mittelalter','gesch','⚔️'],['zeitgesch','20. Jahrhundert','gesch','🕰️']],'🎭'],
+['Alltag',[['kochen','Kochen','','🍳'],['backen','Backen','','🥐'],['reisen','Reisen','','✈️'],['gesundheit','Gesundheit','koerper','❤️'],['ernaehrung','Ernährung','koerper','🥗'],['schlaf','Schlaf','koerper','😴'],['fitness','Fitness','koerper','💪'],['familie','Familie','','👨‍👩‍👧'],['erziehung','Erziehung','','🧸'],['beziehung','Beziehungen','','💞'],['heimwerken','Heimwerken','','🔨'],['garten','Garten','natur','🌱'],['mode','Mode','','👗'],['kaffee','Kaffee','','☕'],['wein','Wein','','🍷'],['bier','Bier','','🍺'],['einrichten','Einrichten','','🛋️'],['ordnung','Ordnung','','🧺']],'🏡'],
+['Natur und draußen',[['tiere','Tiere','natur','🐾'],['hunde','Hunde','natur','🐕'],['katzen','Katzen','natur','🐈'],['voegel','Vögel','natur','🐦'],['wandern','Wandern','','🥾'],['angeln','Angeln','','🎣'],['camping','Camping','','⛺'],['berge','Berge','natur','⛰️'],['meer','Meer','natur','🏖️'],['wald','Wald','natur','🌲'],['wetter','Wetter','natur','🌦️'],['pilze','Pilze','natur','🍄'],['insekten','Insekten','natur','🐝'],['segeln','Segeln','','⛵']],'🌲'],
+['Unterhaltung',[['truecrime','True Crime','','🕵️'],['comedy','Comedy','','😂'],['promis','Promis','','🌟'],['quiz','Quiz und Rätsel','','❓'],['brettspiele','Brettspiele','','🎲'],['anime','Anime','','🎌'],['fantasy','Fantasy','','🐉'],['scifi','Science-Fiction','','👽'],['mythen','Mythen und Sagen','','🧙'],['kurioses','Kurioses','','🤯'],['funfacts','Fun Facts','','🎈'],['royals','Königshäuser','','👑']],'🍿']];
+const IALL=INT.flatMap(c=>c[1]),IPOP=['politik','wirtschaft','ki','fussball','musik','film','geschichte','gesundheit','reisen','kochen','klima','weltraum','truecrime','finanzen','psychologie','tiere'].map(id=>IALL.find(i=>i[0]===id));
+const FIELD=['Schule oder Studium','Handwerk','Technik und IT','Gesundheit und Pflege','Büro und Verwaltung','Bildung','Handel und Verkauf','Wissenschaft','Kunst und Medien','Im Ruhestand','Etwas anderes'];
+const EMO=Object.fromEntries(IALL.map(i=>[i[0],i[3]])),CEMO=INT.map(c=>c[2]),FEMO=['🎓','🔧','💻','🩺','🗂️','📚','🛒','🔬','🎨','☕','✨'],emo=e=>`<span class="emo" aria-hidden="true">${e}</span>`;
+let iq='',icat=null;
+const ilab=id=>id.startsWith('x:')?id.slice(2):(IALL.find(i=>i[0]===id)||[])[1];
+const ipill=i=>{const l=S.me.ints[i[0]]||0;return`<button class="pill ip" data-a="int" data-v="${esc(i[0])}" aria-pressed="${l===2?'true':l===1?'mixed':'false'}" aria-label="${esc(i[1])}${l===2?', kenne ich gut':l===1?', interessiert mich':''}">${emo(EMO[i[0]]||'🏷️')}${esc(i[1])}${l===2?ic('check'):''}</button>`};
+const ipills=l=>`<div class="chips">${l.map(ipill).join('')}</div>`;
+const pcount=()=>{const m=S.me;return Object.keys(m.ints).length+!!m.field+!!m.job.trim()+!!m.edu.trim()+!!m.bio.trim()+!!String(m.age).trim()+!!m.lang+!!m.fav.trim()+!!m.no.trim()};
+const ihits=()=>{const q=iq.trim().toLowerCase(),own=Object.keys(S.me.ints).filter(k=>k.startsWith('x:')).map(k=>[k,k.slice(2)]);if(!q)return ipills([...IPOP,...Object.keys(S.me.ints).filter(k=>!k.startsWith('x:')&&!IPOP.some(i=>i[0]===k)).map(k=>IALL.find(i=>i[0]===k)),...own]);
+ const hit=[...IALL,...own].filter(i=>i[1].toLowerCase().includes(q)).slice(0,10),exact=hit.some(i=>i[1].toLowerCase()===q);return`<div class="chips">${hit.map(ipill).join('')}${exact?'':`<button class="pill ip" data-a="intown" style="background:var(--fill);color:var(--ink)">${ic('plus')}„${esc(iq.trim())}“ eintragen</button>`}</div>`};
+const pills=(a,l,on)=>`<div class="chips">${l.map(o=>`<button class="pill${a==='jobf'||a==='plang'?' ip':''}" data-a="${a}" data-v="${o[0]}" aria-pressed="${on(o[0])}">${o[1]}</button>`).join('')}</div>`;
+const V={
+start(){const m=S.me,n=pcount();return`${m.on?nav():''}<h1 style="margin:var(--sp-3) 0 var(--sp-2)">${m.on?'Dein Profil':'Erzähl von dir'}</h1><p class="mute" style="margin-bottom:var(--sp-4)">Tippe an, was zu dir passt. Alles ist freiwillig, und du kannst jederzeit weitermachen.</p>
+<div class="stack" style="gap:var(--sp-3)"><div class="card stack"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3)"><h3>${n<3?'Wähle 3 bis 5 Dinge':n<5?'Guter Anfang':n<9?'Das passt schon gut':'Starkes Profil'}</h3><span class="mute s" style="white-space:nowrap">${n} ${n===1?'Angabe':'Angaben'}</span></div><div class="meter" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div><p class="mute s">Je mehr du angibst, desto besser passen die Folgen zu dir.</p></div>
+<div class="card stack"><h3>Was interessiert dich?</h3><p class="mute s">Einmal tippen: interessiert mich. Noch einmal: kenne ich gut. Dann lasse ich die Grundlagen weg.</p><label for="iq" hidden>Interessen suchen</label><input class="inp" id="iq" maxlength="40" placeholder="Suchen oder Eigenes eintragen" value="${esc(iq)}" style="background:var(--fill)"><div id="ihits">${ihits()}</div></div>
+<div class="rows">${INT.map((c,i)=>{const k=c[1].filter(x=>m.ints[x[0]]).length;return row(emo(CEMO[i])+c[0],k?k+' gewählt':'',`data-a="intcat" data-i="${i}"`)}).join('')}</div>
+<div class="card stack"><h3>Was machst du?</h3>${pills('jobf',FIELD.map((x,i)=>[x,emo(FEMO[i])+x]),k=>m.field===k)}<label for="job" hidden>Beruf</label><input class="inp" id="job" data-me="job" maxlength="60" placeholder="Beruf, wenn du magst" value="${esc(m.job)}" style="background:var(--fill)"><label for="edu" hidden>Fachrichtung</label><input class="inp" id="edu" data-me="edu" maxlength="60" placeholder="Fachrichtung, zum Beispiel Biologie" value="${esc(m.edu)}" style="background:var(--fill)"><p class="mute s">Daraus wähle ich passende Beispiele.</p></div>
+<div class="card stack"><h3>In deinen Worten</h3><label for="bio" hidden>Über dich</label><textarea id="bio" data-me="bio" rows="3" maxlength="300" placeholder="Zum Beispiel: Ich pendle viel, mag es knapp und kann Fachchinesisch nicht leiden." style="background:var(--fill)">${esc(m.bio)}</textarea></div>
+<div class="card stack"><h3>Wie soll erklärt werden?</h3>${pills('plang',[['einfach',emo('🧩')+'Einfach erklärt'],['fach',emo('🔬')+'Gern mit Fachbegriffen']],k=>m.lang===k)}<p class="mute s">Wo du dich gut auskennst, lasse ich die Grundlagen ohnehin weg.</p></div>
+<div class="card stack"><h3>Dein Geschmack</h3><label for="fav" hidden>Lieblingspodcasts</label><input class="inp" id="fav" data-me="fav" maxlength="120" placeholder="Podcasts oder Sendungen, die du magst" value="${esc(m.fav)}" style="background:var(--fill)"><label for="no" hidden>Themen, die du nicht hören willst</label><input class="inp" id="no" data-me="no" maxlength="120" placeholder="Themen, die du nicht hören willst" value="${esc(m.no)}" style="background:var(--fill)"></div>
+<div class="card stack"><h3>Wie alt bist du?</h3><label for="age" hidden>Alter</label><input class="inp" id="age" data-me="age" inputmode="numeric" maxlength="3" placeholder="Alter in Jahren" value="${esc(m.age)}" style="background:var(--fill)"></div>
+<p class="mute s" style="margin:0 var(--sp-1)">Bleibt privat und wird nur für deine Folgen benutzt.</p></div>`},
+hoeren(){const n=S.now&&ep(S.now.id);return`<div class="head"><h1>Hören</h1><button class="round" data-a="go" data-p="me" aria-label="Profil">${ic('me')}</button></div>
+${n?`<button class="hero" data-a="playnow" data-id="${n.id}" style="background:${dark(n.a)}"><span class="art">${art(n.a)}</span><span class="txt"><h3>${esc(n.t)}</h3><span class="play">${ic('play')}</span><span class="s">Noch ${Math.max(1,Math.ceil((len(n)-S.now.pos)/60))} Min</span><span class="bar"><i style="width:${100*S.now.pos/len(n)}%"></i></span></span></button>`:''}
+${S.job?jobCard():''}
+${S.tipsOff?'':`<h2>Zum Ausprobieren</h2><div class="card stack"><p class="s mute">Das ist ein Klick-Entwurf mit erfundenen Folgen, ohne Ton. Nichts hier kostet etwas.</p><ul class="tips">${TIP.map(t=>`<li class="${S.tips[t[0]]?'done':''}"><button data-a="tip" data-p="${t[2]}"><span class="tick">${ic('check')}</span><span class="tx">${t[1]}</span></button></li>`).join('')}</ul><button class="link s" data-a="tipsoff">Ausblenden</button></div>`}
+<h2>Deine Folgen</h2><div class="rows">${S.eps.map(epRow).join('')}</div>
+${S.orders.length?`<h2>Läuft regelmäßig</h2><div class="rows">${S.orders.map((o,i)=>row(esc(o.t),o.off?'Pausiert':opt('takt',o.takt),`data-a="order" data-i="${i}"`)).join('')}</div>`:''}`},
+serien(){return`<div class="head"><h1>Serien</h1></div><div class="stack">${S.ser.map(s=>`<button class="hero" data-a="go" data-p="ser" data-id="${s.id}" style="background:${dark(s.a)}"><span class="art" style="aspect-ratio:1.7">${art(s.a)}</span><span class="txt" style="grid-template-columns:1fr"><h3>${esc(s.t)}</h3><span class="s">${s.eps.length} ${s.eps.length===1?'Folge':'Folgen'} fertig, ${s.plan.length} geplant</span></span></button>`).join('')}</div><p class="mute s" style="margin:var(--sp-4) var(--sp-1)">Eine Serie wächst Folge für Folge. Die nächste entsteht erst, wenn du sie freigibst.</p>`},
+marken(){return`<div class="head"><h1>Gemerkt</h1></div>${S.marks.length?`<div class="stack">${[...S.marks].reverse().map(m=>{const e=ep(m.ep),L=lines(e);return`<article class="card stack"><button data-a="mark" data-id="${m.id}" class="stack" style="width:100%"><span class="quote"><span>${esc(quote(m))}</span></span>${m.note?`<span class="s">${esc(m.note)}</span>`:''}<span class="mute s">${esc(e.t)}, ${mmss(L[m.i].s)}</span></button><div style="display:flex;gap:var(--sp-2)"><button class="pill" data-a="playmark" data-id="${m.id}">${ic('play')}Anhören</button><button class="pill" data-a="deep" data-id="${m.id}">${ic('deep')}Vertiefen</button></div></article>`}).join('')}</div>`:`<div class="card stack"><h3>Noch nichts gemerkt</h3><p class="mute">Tippe beim Hören auf „Stelle merken“. Der Satz landet dann hier, und du kannst eine Folge daraus machen.</p></div>`}`},
+ep({id}){const e=ep(id),ms=S.marks.filter(m=>m.ep===id);return`${nav(e.ser?'Serie':'')}<div style="border-radius:var(--r-xl);overflow:hidden;aspect-ratio:1.35">${art(e.a).replace('<svg','<svg style="display:block;width:100%;height:100%"')}</div>
+<h1 style="margin:var(--sp-4) 0 var(--sp-2);font-size:var(--fs-head)">${esc(e.t)}</h1><p>${esc(e.q)}</p><p class="mute s" style="margin:var(--sp-2) 0 var(--sp-4)">${mins(e)}, ${esc(fname(e))}</p>
+<button class="cta" data-a="playnow" data-id="${id}">${ic('play')}Anhören</button>
+${e.ser?`<button class="link" data-a="go" data-p="ser" data-id="${e.ser}" style="margin-top:var(--sp-2)">Zur Serie „${esc(ser(e.ser).t)}“</button>`:''}
+<h2>Das bleibt hängen</h2><div class="rows">${e.k.map((k,i)=>`<button class="row" data-a="deepk" data-id="${id}" data-i="${i}"><span class="t">${esc(k)}</span><span class="link s" style="flex:none">Vertiefen</span></button>`).join('')}</div>
+${ms.length?`<h2>Deine Stellen</h2><div class="rows">${ms.map(m=>`<button class="row" data-a="mark" data-id="${m.id}"><span class="t"><span class="hl">${esc(quote(m))}</span></span><span class="v s">${mmss(lines(e)[m.i].s)}</span></button>`).join('')}</div>`:''}
+<h2>Wie war die Folge?</h2><div class="rows">${row(e.fb?FB[e.fb][0]:'Rückmeldung geben',e.fb?'Ändern':'',`data-a="fb" data-id="${id}"`)}</div>
+<h2>Quellen</h2><div class="card mute s">${e.src} Quellen. In der fertigen App stehen sie hier mit Link.</div>`},
+ser({id}){const s=ser(id),n=s.plan[0],busy=S.job&&S.job.ser===id;return`${nav('Serie')}<h1 style="font-size:var(--fs-head)">${esc(s.t)}</h1><p class="mute s" style="margin:var(--sp-2) 0 var(--sp-1)">Bisher ${usd(s.cost)}</p>
+<div class="card stack" style="margin-top:var(--sp-4);gap:6px"><h3>So klingt die Serie</h3><p>${esc(serCon(s))}</p><p class="mute s">Die Sprecher bleiben in allen Folgen gleich.</p></div>
+<h2>Fertig</h2><div class="rows">${s.eps.map(x=>epRow(ep(x))).join('')||'<p class="row mute">Die Überblicksfolge entsteht gerade.</p>'}</div>
+${busy?jobCard():n?`<h2>Als Nächstes</h2><div class="card stack"><div><h3 style="font-size:var(--fs-lead)">${esc(n.t)}</h3><p style="margin-top:var(--sp-1)">${esc(n.q)}</p></div><button class="cta" data-a="approve" data-id="${id}" ${S.job?'disabled':''}>${wantMin()} Minuten freigeben, ca. ${usd(nextCost())}</button><p class="mute s">Günstiger als eine Einzelfolge, weil die Recherche der Serie mitgenutzt wird.</p></div>`:''}
+<h2>Grober Plan</h2><div class="rows">${s.plan.map((p,i)=>i||busy?`<button class="row" data-a="planitem" data-id="${id}" data-i="${i}"><span class="n">${s.eps.length+i+1+(busy?1:0)}</span><span class="t"><h3>${esc(p.t)}</h3><span class="mute s">${esc(p.q)}</span></span>${chev}</button>`:'').join('')}<button class="row" data-a="planadd" data-id="${id}"><span class="n" style="background:var(--soft);color:var(--blueink)">${ic('plus')}</span><span class="t" style="color:var(--blueink);font-weight:600">Eigene Folge vorschlagen</span></button></div>`},
+stil({id}){const st=curStyle(),own=id!=='draft';if(!st)return nav();return`${nav('Stil')}<h1 style="margin-bottom:var(--sp-4)">${KIND[st.k][0]}</h1>${steer(st)}
+<h2>Geltung</h2><div class="rows">${row('Gilt für',esc(st.scope||'Nur '+KIND[st.k][0]),'data-a="scope"')}</div>
+<h2>Wie es klingt</h2><div class="rows">${Object.keys(SC).map(k=>row(sName(k),sLabel(k,st.v[k]),`data-a="scale" data-k="${k}"`,st.src[k]?`<span class="src">${st.src[k]}</span>`:'')).join('')}</div><p class="mute s" style="margin:var(--sp-2) var(--sp-1)">Bei Toten und Verletzten bleibt jede Folge ernst.</p>
+<h2>Einzelheiten</h2><div class="rows">${Object.keys(DT).map(k=>row(sName(k),sLabel(k,st.v[k]),`data-a="scale" data-k="${k}"`,st.src[k]?`<span class="src">${st.src[k]}</span>`:'')).join('')}</div><p class="mute s" style="margin:var(--sp-2) var(--sp-1)">Humor gibt es nur, wenn du ihn dir wünschst. Deine Interessen ändern den Ton nicht.</p>
+<h2>Deine eigenen Vorgaben</h2><div class="rows">${st.rules.map((x,i)=>`<div class="row"><span class="t">${esc(x)}</span><button class="round" style="background:none;margin-right:-10px;color:var(--mute)" data-a="ruledel" data-i="${i}" aria-label="Vorgabe entfernen">${ic('x')}</button></div>`).join('')}<button class="row" data-a="ruleadd" style="color:var(--blueink);font-weight:600">Vorgabe hinzufügen</button></div>
+${st.pairs.length?`<h2>So nicht, sondern so</h2><div class="rows">${st.pairs.map((p,i)=>`<div class="row" style="padding:0"><div class="pair t">${p.no?`<p><s>${esc(p.no)}</s></p>`:'<p>Fehlte bisher</p>'}<p>${esc(p.why)}</p><p><b>${p.yes?esc(p.yes):'Weglassen'}</b></p></div><button class="round" style="background:none;color:var(--mute)" data-a="pairdel" data-i="${i}" aria-label="Beispiel entfernen">${ic('x')}</button></div>`).join('')}</div><p class="mute s" style="margin:var(--sp-2) var(--sp-1)">Entstanden aus deinen Korrekturen. An solchen Paaren lernt die KI am meisten.</p>`:''}
+${st.hist.length?`<h2>Verlauf</h2><div class="rows">${st.hist.map((h,i)=>`<button class="row" data-a="histback" data-i="${i}"><span class="t">${esc(h.said)}</span><span class="link s" style="flex:none">Davor zurück</span></button>`).join('')}</div>`:''}
+<h2>Für Neugierige</h2><div class="rows">${row('Was die KI davon liest','','data-a="prompt"')}${own?`<button class="row danger" data-a="stildel">Diesen Stil löschen</button>`:''}</div>`},
+me(){const m=S.me;syncText();return`${nav()}<h1 style="margin-bottom:var(--sp-2)">Profil</h1><h2>Über dich</h2><div class="rows">${row('Interessen',Object.keys(m.ints).length?Object.keys(m.ints).length+' gewählt':'Offen','data-a="go" data-p="start"')}${row('Kennst du gut',Object.keys(m.ints).filter(k=>m.ints[k]===2).map(k=>(EMO[k]||'🏷️')+' '+esc(ilab(k))).join(', ')||'Offen','data-a="go" data-p="start"')}${row('Beruf',esc([m.job||m.field,m.edu].filter(Boolean).join(', '))||'Offen','data-a="go" data-p="start"')}${row('In deinen Worten',m.bio.trim()?'Ausgefüllt':'Offen','data-a="go" data-p="start"')}${row('Alter',esc(m.age)||'Offen','data-a="go" data-p="start"')}</div><p class="mute s" style="margin:var(--sp-2) var(--sp-1)">Alles freiwillig. Je mehr du angibst, desto besser passt es. Am meisten zählt, was du schon gut kennst.</p>
+<h2>Was die App über dich weiß</h2><button class="card" data-a="metxt" style="display:block;width:100%;line-height:1.5">${meText()}</button><div class="rows" style="margin-top:var(--sp-3)"><button class="row" role="switch" aria-checked="${m.learn}" data-a="learnsw"><span class="t">Aus Folgen und Rückmeldungen lernen</span><span class="sw"></span></button></div><p class="mute s" style="margin:var(--sp-2) var(--sp-1)">${m.learn?`${m.fresh.length?'Blau hinterlegt ist neu dazugekommen. ':''}Tippe auf den Text, um ihn zu ändern. Die App schreibt ihn mit der Zeit fort. Über Gesundheit oder politische Haltung leitet sie nichts ab.`:'Die App schreibt nichts Neues dazu. Der Text bleibt, wie er ist, bis du ihn änderst.'}</p>
+<h2>Dein Stil</h2><div class="rows">${S.styles.map(s=>row(KIND[s.k][0],Object.keys(s.src).length?`${Object.keys(s.src).length} angepasst`:'',`data-a="go" data-p="stil" data-id="${s.k}"`)).join('')||'<p class="row mute">Noch keiner gemerkt.</p>'}</div>
+<h2>Was du schon weißt</h2><div class="rows">${S.know.map((k,i)=>row(esc(k.t),opt('wissen',k.w),`data-a="know" data-i="${i}"`)).join('')}<button class="row" data-a="knowadd" style="color:var(--blueink);font-weight:600">Thema hinzufügen</button></div>
+${S.eps.some(e=>e.fb)?`<h2>Aus deinen Rückmeldungen</h2><div class="rows">${S.eps.filter(e=>e.fb).map(e=>row(esc(e.t),FB[e.fb][0],`data-a="fb" data-id="${e.id}"`)).join('')}</div>`:''}
+<h2>Podcast</h2><div class="rows">${row('Beim Anlegen',m.fein?'Mit allen Einstellungen':'Schnell','data-a="feinpick"')}${row('Stimmen',m.voice,'data-a="voice"')}${row('Eigene Feeds',m.feeds.length||'Keine','data-a="feeds"')}</div>
+<h2>Kosten</h2><div class="card stack"><div class="cost"><span>Diesen Monat</span><b>${usd(m.spent)}</b></div><p class="mute s">Eine Folge kostet nie mehr als 1,00 $. Wird es teurer, hält die App vorher an.</p></div>
+<h2>Entwurf</h2><div class="rows"><button class="row danger" data-a="reset">Alles auf Anfang setzen</button></div>`},
+neu(){const d=S.draft;
+if(d.step===1)return`${nav()}<h1 style="margin-bottom:var(--sp-4)">Was möchtest du hören?</h1><div class="stack">${d.from?`<div class="card s"><span class="mute">Ausgehend von</span><br><span class="hl">${esc(d.from.q)}</span></div>`:''}<label for="wish" hidden>Dein Thema</label><textarea id="wish" rows="4" placeholder="Schreib einfach, worum es gehen soll." maxlength="2000">${esc(d.wish)}</textarea>
+<p class="mute s" style="padding:0 var(--sp-1)">Ein Satz genügt. Ob eine Folge reicht oder eine Serie besser passt, schlage ich dir gleich vor. Um den Rest kümmert sich die App.</p></div>
+${d.from?'':`<h2>Zum Beispiel</h2><div class="wish">${WISH.map((w,i)=>`<button data-a="ex" data-i="${i}">${w}</button>`).join('')}</div>`}`;
+if(!d.pick)return d.step===2?propose(d):d.step===4?sample(d):`${nav()}<h1 style="margin-bottom:var(--sp-4)">Feiner einstellen</h1>${fine(d)}`;
+return`${nav()}${d.ready?`<h1 style="margin-bottom:var(--sp-2)">Drei Ideen für dein Thema</h1><p class="mute" style="margin-bottom:var(--sp-4)">${esc(short(d.topic,70))}</p><button class="pill" style="margin-bottom:var(--sp-4)" data-a="ownp">${ic('pen')}${d.own?'Beschreibung bearbeiten':'Selbst genau beschreiben'}</button><div class="stack" style="gap:var(--sp-2)">${[...(d.own?[own(d.own)]:[]),...ideas(d)].map((x,i)=>{const on=x.own?d.con.own:!d.con.own&&d.con.n===x.n;return`<button class="con ${on?'sel':''}" data-a="con" data-i="${x.own?-1:i-(d.own?1:0)}" aria-pressed="${!!on}">${x.was?'<span><span class="tag">Wie in der Folge davor</span></span>':''}<h3>${esc(x.n)}</h3><span>${esc(x.t)}</span>${on&&x.a?`<em><span class="mute">So könnte sie anfangen:</span><br>${x.a.map(q=>`„${esc(q)}“`).join('<br>')}</em>`:''}</button>`}).join('')}
+<button class="cta sec" data-a="more">Andere Ideen</button></div>`:`<h1 style="margin-bottom:var(--sp-4)">Ideen für dein Thema</h1><div class="card"><ul class="steps"><li class="on"><span class="tick"></span>Drei passende Ideen entstehen</li></ul></div>`}`;}};
+const TAKT={1:'',w:'jede Woche',t:'jeden Tag',3:'dreimal am Tag'};
+const why=d=>d.con.own?'Nach deiner Beschreibung':d.known?'In deinem Stil':d.from?'Passt zu deiner Stelle':'Ausgewählt für dich';
+const short1=d=>[d.min+' Minuten',TAKT[d.takt],{neu:'von Grund auf erklärt',etwas:'ohne lange Grundlagen',gut:'gleich in die Tiefe'}[d.wissen]].filter(Boolean).join(', ');
+const reason=d=>{const c=S.me.chg;return c&&(!c.k||c.k===d.st.k)?`<p class="s"><span class="mute">Diesmal anders: ${esc(c.t)}</span> <button class="link s" data-a="unchg" style="min-height:44px">Zurücknehmen</button></p>`:''};
+/* Der schnelle Weg: ein fertiger Vorschlag, höchstens eine Frage */
+const propose=d=>!d.ready?`${nav()}<h1 style="margin-bottom:var(--sp-4)">Dein Vorschlag entsteht</h1><div class="card"><ul class="steps"><li class="on"><span class="tick"></span>Passendes aus der Sammlung wählen</li></ul></div>`
+:`${nav()}<h1 style="margin-bottom:var(--sp-4)">Mein Vorschlag</h1><div class="probe" style="background:${dark(d.art)}"><p><small>${why(d)}</small><b style="font-size:var(--fs-title);line-height:1.25;display:block;margin-top:2px">${esc(short(d.topic,90))}</b></p><p>${esc(d.con.own?d.con.t:d.con.t.match(/^.*?[.!?](?=\s|$)/)?.[0]||d.con.t)}</p><p style="font-size:var(--fs-sub);font-weight:600">${short1(d)}</p></div>
+${d.from?'':sizeCard(d)}${d.typ==='series'?'<p class="mute s" style="margin:var(--sp-2) var(--sp-1) 0">Zuerst kommt ein Überblick. Jede weitere Folge gibst du einzeln frei.</p>':''}${reason(d)?`<div style="margin:var(--sp-2) var(--sp-1) 0">${reason(d)}</div>`:''}${d.hint?`<div class="card s" style="background:var(--marksoft);margin-top:var(--sp-3)">${d.hint}</div>`:''}
+${d.ask.map(f=>`<div class="card stack" style="margin-top:var(--sp-3)"><h3>${f==='wissen'?'Wie gut kennst du das Thema?':'Wofür hörst du die Folge?'}</h3><div class="chips">${F[f][1].map(o=>`<button class="pill" data-a="ans" data-f="${f}" data-v="${d.set[f]&&d[f]===o[0]?'':o[0]}" aria-pressed="${!!d.set[f]&&d[f]===o[0]}">${o[1]}</button>`).join('')}</div><p class="mute s">Kannst du auch überspringen.</p></div>`).join('')}
+<div class="rows" style="margin-top:var(--sp-3)">${row('Anders erzählen','','data-a="alt"')}${S.me.fein?'':row('Feiner einstellen','','data-a="fine"','<span class="src">Nur wenn du magst</span>')}</div>${S.me.fein?`<h2>Feiner einstellen</h2>${fine(d)}`:''}`;
+const fine=d=>{const p=d.plan,w=f=>d.why[f]?`<span class="src">${d.why[f]}</span>`:'',fr=f=>row(F[f][0],d[f]?opt(f,d[f]):'Offen',`data-a="field" data-f="${f}"`,w(f)||(d.got.includes(f)?'<span class="src">aus deinem Wunsch</span>':''));
+return`${S.me.fn>=2&&S.me.fein===undefined?`<div class="card stack" style="margin-bottom:var(--sp-3)"><p>Du stellst gern selbst ein. Soll ich das künftig gleich beim Vorschlag zeigen?</p><div class="chips"><button class="pill" data-a="feinset" data-v="1">Ja</button><button class="pill" data-a="feinset" data-v="">Nein</button></div></div>`:''}
+<div class="rows">${row(d.own?'Beschreibung bearbeiten':'Selbst genau beschreiben','','data-a="ownp"','<span class="src">So ausführlich, wie du magst</span>')}${row('Alle Details zum Stil','','data-a="go" data-p="stil" data-id="draft"')}${row('Klang an einer Probe ändern','','data-a="probe"','<span class="src">Kurz lesen und sagen, was stört</span>')}</div>
+<h2>Auftrag</h2><div class="rows">${row('Thema',esc(short(d.topic,60)),'data-a="text" data-f="topic"')}${row('Idee',esc(d.con.n),'data-a="pickidea"')}${row('Stil',KIND[d.st.k][0],'data-a="pickkind"',d.known?'<span class="src">aus deinem Profil</span>':'')}${fr('wissen')}${fr('zweck')}${fr('ort')}${fr('min')}${d.typ==='single'?fr('takt'):''}${row('Eigene Quelle',d.feed?esc(d.feed):'Keine','data-a="text" data-f="feed"')}</div>
+<h2>${p.next?'In der Überblicksfolge':'Darum geht es'}</h2><div class="rows"><div class="row"><b class="t">${esc(p.q)}</b></div>${p.p.map((x,i)=>`<div class="row"><span class="n">${i+1}</span><span class="t">${esc(x)}</span>${p.p.length>1?`<button class="round" style="background:none;margin-right:-10px;color:var(--mute)" data-a="ppdel" data-i="${i}" aria-label="Punkt ${i+1} entfernen">${ic('x')}</button>`:''}</div>`).join('')}<button class="row" data-a="ppadd" style="color:var(--blueink);font-weight:600">Etwas ändern oder ergänzen</button></div>${p.next?`<h2>Danach möglich</h2><div class="rows">${p.next.map(x=>`<div class="row"><span class="t"><h3>${esc(x.t)}</h3><span class="mute s">${esc(x.q)}</span></span></div>`).join('')}</div>`:''}
+<div class="rows" style="margin-top:var(--sp-7)"><button class="row" role="switch" aria-checked="${d.keep}" data-a="keep"><span class="t">Stil merken<span class="src">für „${KIND[d.st.k][0]}“</span></span><span class="sw"></span></button></div>`};
+const sample=d=>`${nav()}<h1 style="margin-bottom:var(--sp-2)">So klingt es</h1><p class="mute s" style="margin-bottom:var(--sp-4)">Eine kurze Probe mit erfundenem Inhalt.</p>${steer(d.st,d)}`;
+/* Probe samt Korrektur: gleich im Auftrag und im Profil */
+const FIXES=[['Es erklärt mir Dinge, die ich längst weiß.','Weniger erklären'],['Die Sätze sind zu verschachtelt.','Keine Schachtelsätze'],['So redet niemand über Tage.','Wochentag statt Datum'],['Ständig wird gesagt, von wem es kommt.','Quelle nur einmal nennen'],['Die beiden fallen sich dauernd ins Wort.','Weniger hin und her'],['Mir fehlt, warum das wichtig ist.','Mehr Hintergründe'],['Es klingt mir zu steif.','Lockerer'],['Es klingt mir zu flapsig.','Seriöser'],['Es ist zu viel auf einmal.','Zu dicht'],['Ich komme nicht mit.','Mehr erklären'],['Es klingt zu sehr nach Vorlesen.','Lebendiger'],['Mir fehlen Zahlen und Fakten.','Mehr Fakten']];
+const probe=(st,cmp)=>{const h=st.hist[0],old=h?flat(h.v):[],v=cmp&&h?h.v:st.v,o=passage(v);return o.map(l=>`<p>${o.length>1?`<small>${l.w}</small>`:''}${l.s.map(x=>h&&!cmp&&!old.includes(x)?`<mark>${x}</mark>`:x).join(' ')}</p>`).join('')};
+const steer=(st,d)=>{const h=st.hist[0],c=ui(d);return`<div class="probe" id="probe" style="background:${d?dark(d.art):'#1f2b52'}">${probe(st,c.cmp)}${h?`<div class="seg" role="group" aria-label="Vergleichen"><button data-a="cmp" data-v="0" aria-pressed="${!c.cmp}">Jetzt</button><button data-a="cmp" data-v="1" aria-pressed="${!!c.cmp}">Davor</button></div>`:''}</div>
+${c.msg?`<div class="card s" style="margin-top:var(--sp-3);background:var(--marksoft)">${esc(c.msg)}</div>`:''}${h&&!c.msg&&c.seen!==h.n?`<div class="card stack" style="margin-top:var(--sp-3);gap:var(--sp-2)"><b>So habe ich es verstanden</b>${h.ks.map(k=>`<span class="s">${sName(k)}: <span class="mute">${sLabel(k,h.v[k])}</span><br>jetzt ${sLabel(k,st.v[k])}</span>`).join('')||`<span class="s">${esc(h.said)}</span>`}${st.pairs[0]&&st.pairs.length>h.pairs.length?`<span class="s"><span class="mute">So nicht:</span> ${esc(st.pairs[0].no||'–')}<br><span class="mute">Sondern:</span> ${esc(st.pairs[0].yes||'weglassen')}</span>`:''}<div class="chips"><button class="pill" data-a="okfix">Stimmt</button><button class="pill" data-a="unfix">Zurücknehmen</button></div></div>`:''}
+<h2>Was stört dich daran?</h2><div class="stack"><label for="fix" hidden>Was soll anders klingen?</label><textarea id="fix" rows="2" maxlength="600" placeholder="Sag es in deinen Worten, zum Beispiel: Das klingt mir zu steif.">${esc(c.fix||'')}</textarea><button class="cta sec" id="dofix" data-a="dofix" ${(c.fix||'').trim()?'':'disabled'}>Probe ändern</button><button class="link" data-a="guess" style="justify-self:start;padding:0 var(--sp-1)">Ich kann es nicht benennen</button></div>`};
+const UI={};const ui=d=>d||UI[view().id]||(UI[view().id]={});
+const curStyle=()=>{const v=view();return v.p==='neu'||v.id==='draft'?S.draft.st:S.styles.find(s=>s.k===v.id)};
+const curUi=()=>view().p==='neu'?S.draft:ui();
+const segs=(f,l,d)=>`<div class="seg" role="group" aria-label="${l}">${F[f][1].map(o=>`<button data-a="seg" data-f="${f}" data-v="${o[0]}" aria-pressed="${d[f]===o[0]}">${o[1]}</button>`).join('')}</div><p class="mute s" id="i-${f}" style="padding:0 var(--sp-1)">${F[f][1].find(o=>o[0]===d[f])[2]}</p>`;
+
+
+/* ---------- Zeichnen ---------- */
+let playing=false,justMarked=null,lastView='';
+const view=()=>S.me.on?S.stack.at(-1)||{p:S.tab}:{p:'start'};
+const foot=d=>{const c=one(d),m=per[d.takt]*c;
+ if(d.pick)return`<button class="cta" data-a="pickdone" ${d.ready?'':'disabled'}>Diese Idee nehmen</button>`;
+ if(d.step===4)return`<button class="cta" data-a="back">Fertig</button>`;
+ if(d.step===1)return`<button class="cta" id="next" data-a="step2" ${d.wish.trim().length<4?'disabled':''}>Weiter</button>`;
+ const cost=`<button class="cost" data-a="costs"><span><b style="font-size:var(--fs-body)">Geschätzte Kosten</b><br><span class="mute s">${m?`ca. ${Math.round(m)} $ im Monat`:d.typ==='series'?'für die Überblicksfolge':'einmalig'}</span></span><b>${usd(c)}</b></button>`;
+ return cost+`<button class="cta" data-a="make" ${d.plan&&d.ready&&!S.job?'':'disabled'}>${S.job?'Erst wird die andere Folge fertig':d.typ==='series'?'Überblick erstellen':'Folge erstellen'}</button>`};
+const TABS=[['hoeren','Hören','hear'],['serien','Serien','stack'],['marken','Gemerkt','pen']];
+const drawDock=()=>{const v=view(),n=S.now&&ep(S.now.id),d=$('#dock');
+ if(v.p==='start'){d.innerHTML=S.me.on?`<div class="foot glass"><button class="cta" data-a="back">Fertig</button></div>`:`<div class="foot glass"><button class="cta" data-a="begin">Los geht’s</button><button class="cta sec" data-a="skipstart">Später</button></div>`;return}
+ if(v.p==='neu'){d.innerHTML=`<div class="foot glass">${foot(S.draft)}</div>`;return}
+ d.innerHTML=(n&&(playing||v.p!=='hoeren')?`<div class="mini glass"><button class="open" data-a="openplayer" aria-label="Player öffnen">${cov(n.a)}<span><h3>${esc(n.t)}</h3><span class="mute s" id="mt">${mmss(S.now.pos)}</span></span></button><button class="round" style="background:none" data-a="toggle" aria-label="${playing?'Pause':'Abspielen'}">${ic(playing?'pause':'play')}</button></div>`:'')+
+ `<div class="tabs"><nav class="glass" aria-label="Bereiche">${TABS.map(t=>`<button class="tab" data-a="tab" data-t="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${ic(t[2])}${t[1]}</button>`).join('')}</nav><button class="plus" data-a="new" aria-label="Neuen Podcast anlegen">${ic('plus')}</button></div>`};
+const draw=dir=>{const v=view(),s=$('#screen'),key=v.p+(v.id||'')+(v.p==='neu'?S.draft.step+(S.draft.pick?'p':''):''),same=key===lastView,y=s.scrollTop;
+ s.innerHTML=V[v.p](v);s.className=v.p==='neu'||v.p==='start'?'full':'';s.scrollTop=same?y:0;lastView=key;drawDock();save();
+ if(!same&&dir&&!calm.matches)s.animate([{transform:`translateX(${dir*28}%)`,opacity:.2},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.9,.25,1)'})};
+const push=(p,id)=>{S.stack.push({p,id});draw(1)};
+const slide=(el,open)=>{const from=getComputedStyle(el).transform;el.classList.toggle('open',open);el.style.transform='';if(calm.matches)return;
+ el.style.visibility='visible';const a=el.animate([{transform:from==='none'?'translateY(0)':from},{transform:open?'translateY(0)':'translateY(105%)'}],{duration:open?420:260,easing:open?'cubic-bezier(.2,.9,.25,1)':'cubic-bezier(.4,0,.8,.6)'});a.onfinish=()=>{if(el.classList.contains('open')===open)el.style.visibility=''}};
+let focusBack;
+const sheet=(t,body,quiet)=>{const el=$('#sheet'),was=el.classList.contains('open');if(!was)focusBack=document.activeElement;
+ el.innerHTML=`<div class="grab"><div class="shead"><button class="round" data-a="close" aria-label="Schließen">${ic('x')}</button><span id="stitle">${t}</span></div></div><div class="sbody">${body}</div>`;$('#scrim').classList.add('open');if(!was)slide(el,true);(!quiet&&el.querySelector('textarea,.inp')||el.querySelector('button')).focus({preventScroll:true})};
+const closeSheet=()=>{if(!$('#sheet').classList.contains('open'))return;$('#scrim').classList.remove('open');slide($('#sheet'),false);focusBack?.isConnected&&focusBack.focus({preventScroll:true})};
+let tt;const toast=(t,b,fn)=>{const el=$('#toast');el.innerHTML=`<span>${t}</span>${b?`<button>${b}</button>`:''}`;if(b)el.querySelector('button').onclick=()=>{el.classList.remove('open');fn()};el.classList.add('open');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('open'),6000)};
+const textSheet=(t,val,ph,btn,fn,info='')=>{sheet(t,`${info?`<p class="mute s">${info}</p>`:''}<label for="tx" hidden>${t}</label><textarea id="tx" rows="3" maxlength="240" placeholder="${ph}">${esc(val)}</textarea><button class="cta" data-a="ok">${btn}</button>`);okFn=()=>{const v=$('#tx').value.trim();closeSheet();fn(v)}};
+let okFn;
+const pick=(t,opts,cur,fn)=>{sheet(t,`<div class="rows">${opts.map((o,i)=>`<button class="row" data-a="opt" data-i="${i}" aria-pressed="${o[0]===cur}"><span class="t">${o[1]}${o[2]?`<br><span class="mute s">${o[2]}</span>`:''}</span>${o[0]===cur?`<span style="color:var(--blueink)">${ic('check')}</span>`:''}</button>`).join('')}</div>`);optFn=i=>{closeSheet();fn(opts[i][0])}};
+let optFn;
+
+/* ---------- Player ---------- */
+const drawPlayer=()=>{const e=ep(S.now.id),L=lines(e),D=len(e),pl=$('#player'),ms=S.marks.filter(m=>m.ep===e.id);pl.style.background=dark(e.a);
+ const old=$('#lines')?.scrollTop;
+ pl.innerHTML=`<div class="grab"><div class="ptop"><button class="round" data-a="closeplayer" aria-label="Player schließen">${ic('down')}</button><button class="round" data-a="speed" aria-label="Tempo" style="font-size:var(--fs-sub);font-weight:700;text-align:center">${String(S.now.sp).replace('.',',')}×</button></div></div>
+<div class="pmid">${cov(e.a)}<div><h2>${esc(e.t)}</h2></div></div>
+<div id="lines">${L.map((l,i)=>`<button data-a="line" data-i="${i}" class="${ms.some(m=>i>=m.i&&i<m.i+m.n)?'mk':''}">${i===0||L[i-1].w!==l.w?`<small>${l.w}</small>`:''}<span>${esc(l.x)}</span></button>`).join('')}</div>
+<div class="scrub"><input id="pos" type="range" min="0" max="${D}" step="1" aria-label="Position">${ms.map(m=>`<i class="pin" style="left:calc(10px + (100% - 20px)*${L[m.i].s/D})"></i>`).join('')}</div>
+<div class="times"><span id="t1"></span><span id="t2"></span></div>
+<div class="ctl"><button class="round" data-a="skip" data-s="-15" aria-label="15 Sekunden zurück">−15</button><button class="big" id="pp" data-a="toggle" aria-label="Abspielen"></button><button class="round" data-a="skip" data-s="30" aria-label="30 Sekunden vor">+30</button></div>
+<div id="mk"></div>`;cur=-1;drawMark();tick(true);if(old!=null)$('#lines').scrollTop=old;scrollLine(false)};
+const drawMark=()=>{$('#mk').innerHTML=justMarked?`<div class="marked"><b>Gemerkt</b><button data-a="undomark">Rückgängig</button><button data-a="note" data-id="${justMarked}">Notiz</button></div>`:`<button class="markbtn" data-a="domark">${ic('pen')}Stelle merken</button>`};
+let cur=-1,hold=0,drag=false;
+const scrollLine=smooth=>{const b=$('#lines'),l=b?.children[Math.max(0,cur)];if(l&&Date.now()>hold)b.scrollTo({top:l.offsetTop-b.offsetTop-b.clientHeight*.28,behavior:smooth&&!calm.matches?'smooth':'auto'})};
+const tick=force=>{const e=S.now&&ep(S.now.id);if(!e)return;const D=len(e),m=$('#mt');if(m)m.textContent=mmss(S.now.pos);
+ const r=$('#pos');if(!r)return;if(!drag)r.value=S.now.pos;r.style.setProperty('--p',100*r.value/D+'%');r.setAttribute('aria-valuetext',mmss(r.value));$('#t1').textContent=mmss(r.value);$('#t2').textContent='−'+mmss(D-r.value);
+ if(force){$('#pp').innerHTML=ic(playing?'pause':'play').replace('class="ic ','style="width:32px;height:32px" class="ic ');$('#pp').ariaLabel=playing?'Pause':'Abspielen'}
+ const i=at(lines(e),S.now.pos);if(i!==cur){$('#lines').children[cur]?.classList.remove('now');cur=i;$('#lines').children[i].classList.add('now');scrollLine(true)}};
+let last=0;setInterval(()=>{const t=performance.now(),dt=(t-last)/1000;last=t;if(!playing||!S.now)return;const e=ep(S.now.id);S.now.pos+=Math.min(dt,2)*S.now.sp;if(S.now.pos>=len(e)){S.now.pos=0;playing=false;e.heard=1;e.neu=0;tick(true);draw();if(!e.fb)A.fb({id:e.id})}else tick()},250);
+setInterval(()=>playing&&save(),4000);
+const start=(id,pos)=>{if(S.now?.id!==id)S.now={id,pos:pos??0,sp:S.now?.sp||1};else if(pos!=null)S.now.pos=pos;ep(id).neu=0;playing=true;justMarked=null;hold=0;closeSheet();openPlayer()};
+const openPlayer=()=>{drawPlayer();if(!$('#player').classList.contains('open'))slide($('#player'),true);drawDock();save()};
+const closePlayer=()=>{slide($('#player'),false);justMarked=null;draw()};
+let mt;const tip=k=>{S.tips[k]=1;save()};
+
+/* ---------- Neue Folge, Zeitraffer ---------- */
+const runJob=()=>{if(!S.job)return;clearInterval(runJob.t);runJob.t=setInterval(()=>{const j=S.job;if(!j)return clearInterval(runJob.t);j.p++;
+ if(j.p<JOB.length){if($('#js')){$('#js').innerHTML=jobSteps();$('#jp').style.width=j.p*20+'%'}save();return}
+ clearInterval(runJob.t);S.eps.unshift(j.e);S.me.spent+=j.cost;if(j.ser){const s=ser(j.ser);s.eps.push(j.e.id);s.cost+=j.cost}S.job=null;if(view().p!=='neu')draw();else{save();drawDock()}toast(`Fertig: ${esc(j.e.t)}`,'Anhören',()=>start(j.e.id,0))},2300)};
+const reKind=d=>{if(!d.fixKind&&d.st.k!=='news'){const k=d.zweck==='spass'?'story':'thema';if(k!==d.st.k){useKind(d,k);return}}if(!d.known&&!d.st.hist.length)tune(d)};
+const doFix=t=>{if(!t)return;const st=curStyle(),u=curUi(),b=$('#dofix');b.disabled=true;b.textContent='Probe wird angepasst …';setTimeout(()=>{if(curStyle()!==st)return;u.cmp=false;u.msg='';u.fix='';
+ if(BLOCKED.test(t))u.msg='Das kann ich nicht abschalten: Fakten werden immer geprüft, und die Kostengrenze gilt immer. Am Klang kannst du alles ändern.';
+ else{const c=hear(t,st.v);if(Object.keys(c).length){setStyle(st,c,'von dir korrigiert',t);tip('fix')}else{st.hist.unshift({...clone({v:st.v,src:st.src,rules:st.rules,pairs:st.pairs}),said:'Vorgabe: '+t,ks:[],n:++S.n});st.rules.push(t);u.msg=`Als eigene Vorgabe gemerkt: „${t}“. Die Probe bleibt hier gleich, weil der Entwurf nur einige Wünsche versteht. Die echte KI würde sie umschreiben.`}}
+ draw();const p=$('#probe');if(p)$('#screen').scrollTo({top:Math.max(0,p.offsetTop-70),behavior:calm.matches?'auto':'smooth'})},700)};
+const think=d=>setTimeout(()=>{if(S.draft!==d)return;d.ready=true;lastView='';if(view().p==='neu'&&d.step===2)draw()},1100);
+const newDraft=o=>{S.draft=Object.assign(blank(),o);closeSheet();if($('#player').classList.contains('open'))closePlayer();push('neu')};
+const deepen=(q,e)=>{newDraft({typ:'single',wissen:level(e),from:{q,topic:'Mehr zu: '+e.t,a:e.a,w:level(e),fb:e.fb,con:e.con||{n:FM[e.f]?.[0]||e.f,t:FM[e.f]?.[3][0]||''}},wish:`Geh bei dieser Stelle tiefer: ${q}`});A.step2()};
+
+const A={
+tab(d){S.tab=d.t;S.stack=[];draw()},go(d){push(d.p,d.id)},ep(d){push('ep',d.id)},
+back(){if(view().p==='neu'&&S.draft.pick){S.draft.pick=false;draw(-1);return}if(view().p==='neu'&&S.draft.step>1){const x=S.draft;x.step=x.step===4?x.ret:x.step-1;draw(-1);return}S.stack.pop();draw(-1)},
+close:closeSheet,ok(){okFn()},opt(d){optFn(+d.i)},
+playnow(d){start(d.id)},openplayer(){openPlayer()},closeplayer:closePlayer,
+toggle(){playing=!playing;tick(true);drawDock();save()},skip(d){S.now.pos=Math.min(len(ep(S.now.id))-1,Math.max(0,S.now.pos+ +d.s));hold=0;tick()},
+speed(){const s=[1,1.25,1.5,2,.8];S.now.sp=s[(s.indexOf(S.now.sp)+1)%5];$('#player [data-a=speed]').textContent=String(S.now.sp).replace('.',',')+'×'},
+line(d){S.now.pos=lines(ep(S.now.id))[+d.i].s;hold=0;tick()},
+domark(){const L=lines(ep(S.now.id)),i=at(L,S.now.pos),fresh=S.now.pos-L[i].s<3&&i>0,m={id:++S.n,ep:S.now.id,i:fresh?i-1:i,n:fresh?2:1,note:''};S.marks.push(m);justMarked=m.id;tip('listen');navigator.vibrate?.(12);drawPlayer();clearTimeout(mt);mt=setTimeout(()=>{justMarked=null;$('#mk')&&drawMark()},6000)},
+undomark(){S.marks=S.marks.filter(m=>m.id!==justMarked);justMarked=null;drawPlayer();save()},
+note(d){const m=S.marks.find(m=>m.id==d.id);clearTimeout(mt);textSheet('Notiz',m.note,'Was ist dir dabei aufgefallen?','Speichern',v=>{m.note=v;justMarked=null;if($('#mk'))drawMark();draw()})},
+mark(d){const m=S.marks.find(m=>m.id==d.id);sheet('Gemerkte Stelle',`<p class="quote"><span>${esc(quote(m))}</span></p>${m.note?`<p>${esc(m.note)}</p>`:''}<div class="rows"><button class="row" data-a="playmark" data-id="${m.id}">${ic('play')}Ab hier anhören</button><button class="row" data-a="deep" data-id="${m.id}">${ic('deep')}Eine Folge daraus machen</button><button class="row" data-a="note" data-id="${m.id}">${ic('note')}${m.note?'Notiz ändern':'Notiz hinzufügen'}</button><button class="row danger" data-a="delmark" data-id="${m.id}">${ic('trash')}Entfernen</button></div>`)},
+playmark(d){const m=S.marks.find(m=>m.id==d.id);start(m.ep,lines(ep(m.ep))[m.i].s)},
+delmark(d){const i=S.marks.findIndex(m=>m.id==d.id),[m]=S.marks.splice(i,1);closeSheet();draw();toast('Stelle entfernt','Rückgängig',()=>{S.marks.splice(i,0,m);draw()})},
+deep(d){const m=S.marks.find(m=>m.id==d.id);tip('deep');deepen(quote(m)+(m.note?` (${m.note})`:''),ep(m.ep))},
+deepk(d){const e=ep(d.id);tip('deep');deepen(e.k[+d.i],e)},
+new(){newDraft({})},
+tip(d){d.p==='player'?start('ohr'):d.p==='marks'?A.tab({t:'marken'}):d.p==='news'?(newDraft({wish:WISH[0]}),A.step2(),A.fine(),A.probe()):d.p==='new'?A.new():d.p==='fb'?A.fb({id:'brot'}):(S.tab='serien',S.stack=[],push('ser','strom'))},tipsoff(){S.tipsOff=true;draw()},
+seg(d){S.draft[d.f]=d.v;S.draft.set[d.f]=1;draw()},ex(d){S.draft.wish=WISH[+d.i];S.draft.set={};guess(S.draft);draw();$('#screen').scrollTop=0},
+con(d){const x=S.draft;x.con=+d.i<0?own(x.own):ideas(x)[+d.i];draw()},
+more(){const d=S.draft;d.off+=3;if(!d.con.own)d.con=ideas(d)[0];d.ready=false;lastView='';draw();think(d)},
+ownp(){const d=S.draft;sheet('Genau beschreiben',`<p class="mute s">So ausführlich, wie du magst. Faktenprüfung und Kostengrenze bleiben davon unberührt.</p><label for="tx" hidden>Deine Beschreibung</label><textarea id="tx" rows="7" maxlength="2000" placeholder="Zum Beispiel: Zwei Geheimdienstanalysten im Hintergrundgespräch. Kein Smalltalk, keine Grundlagen. Widersprüche offen lassen.">${esc(d.own)}</textarea><div class="chips">${['Sprecher','Stil','Unbedingt drin','Bitte nicht'].map(x=>`<button class="pill" data-a="stem" data-t="${x}">${x}</button>`).join('')}</div><button class="cta" data-a="ok">Übernehmen</button>`);okFn=()=>{const v=$('#tx').value.trim();closeSheet();d.own=v;if(v)d.con=own(v);else if(d.con.own)d.con=ideas(d)[0];draw();$('#screen').scrollTop=0}},
+stem(d){const t=$('#tx');t.value=t.value.replace(/\s+$/,'')+(t.value.trim()?'\n':'')+d.t+': ';t.focus();t.scrollTop=1e5},
+fb(d){const e=ep(d.id);sheet('Wie war die Folge?',`<p class="mute s" style="text-align:center">${esc(e.t)}</p><div class="fbs">${Object.entries(FB).filter(([k])=>k===e.fb||!['kurz','langweilig'].includes(k)).map(([k,v])=>`<button data-a="fbset" data-id="${e.id}" data-k="${k}" aria-pressed="${e.fb===k}">${v[0]}</button>`).join('')}</div><p class="mute s" style="text-align:center">Ein Tipp genügt. Die nächste Folge richtet sich danach.</p>`)},
+fbset(d){const e=ep(d.id),o=e.fb,oc=S.me.chg,on=[S.me.text,[...S.me.fresh]];e.fb=d.k;e.fbn=++S.n;const st=S.styles.find(s=>s.k===(e.sk||'thema')),[mk,mv]={einfach:['erkl',-1],schwer:['erkl',1],trocken:['leicht',1],gerede:['gespr',-1],langweilig:['tempo',-1]}[d.k]||[],nv=st&&mk&&Math.min(5,Math.max(1,st.v[mk]+mv)),did=nv&&nv!==st.v[mk];if(did)setStyle(st,{[mk]:nv},'aus deiner Rückmeldung');
+ const ch={einfach:'weniger erklärt',schwer:'mehr erklärt',trocken:'etwas lockerer',gerede:'weniger Hin und Her',lang:'10 statt 15 Minuten',kurz:'20 statt 15 Minuten'}[d.k];if(did||d.k==='lang'||d.k==='kurz')S.me.chg={k:did?st.k:'',t:ch+'.',ep:e.id};
+ const nt={einfach:`Bei „${short(e.t,40)}“ kennst du dich schon aus.`,trocken:'Du magst es etwas lockerer.',gerede:'Du magst längere Blöcke pro Stimme.',lang:'Du magst eher kurze Folgen.',kurz:'Du magst eher lange Folgen.'}[d.k];if(nt)learn(nt,'aus deiner Rückmeldung',e.t);
+ tip('fb');closeSheet();if($('#player').classList.contains('open'))closePlayer();else draw();
+ if(!S.me.asked&&st){S.me.asked=1;save();sheet('Danke',`<p>${FB[d.k][1]}</p><p>Magst du am Stil noch mehr ändern? Das frage ich nur dieses eine Mal.</p><button class="cta" data-a="close">Nein, passt so</button><button class="cta sec" data-a="tostil" data-id="${st.k}">Stil ansehen</button>`);return}
+ toast(FB[d.k][1],'Rückgängig',()=>{if(o)e.fb=o;else delete e.fb;if(did)undoStyle(st);S.me.chg=oc;[S.me.text,S.me.fresh]=on;draw()})},
+tostil(d){closeSheet();push('stil',d.id)},
+ans(d){const x=S.draft;if(!d.v){delete x.set[d.f];if(d.f==='zweck')x.zweck='';else x.wissen='etwas'}else{x[d.f]=d.v;x.set[d.f]=1}reKind(x);draw()},
+pickidea(){S.draft.pick=true;draw(1)},pickdone(){const d=S.draft;d.pick=false;if(!d.known)tune(d);draw(-1)},
+pickkind(){const d=S.draft;pick('Stil',Object.keys(KIND).map(k=>[k,KIND[k][0],S.styles.some(s=>s.k===k)?'Aus deinem Profil':'Noch nicht gemerkt']),d.st.k,v=>{useKind(d,v);d.fixKind=1;draw()})},
+keep(){S.draft.keep=!S.draft.keep;draw()},cmp(d){curUi().cmp=d.v==='1';draw()},
+quick(d){closeSheet();doFix(d.t)},
+guess(){const v=curStyle().v;sheet('Vielleicht eins davon?',`<div class="rows">${FIXES.filter(x=>Object.keys(hear(x[1],v)).length).slice(0,5).map(x=>`<button class="row" data-a="quick" data-t="${x[1]}"><span class="t">${x[0]}</span></button>`).join('')}</div>`)},
+okfix(){curUi().seen=curStyle().hist[0].n;draw()},dofix(){doFix($('#fix').value.trim())},
+unfix(){const st=curStyle(),u=curUi();undoStyle(st);u.cmp=false;u.msg='';draw()},
+scale(d){const k=d.k,st=curStyle();pick(sName(k),SC[k]?SC[k][1].map((x,i)=>[i+1,x]):DT[k][1],st.v[k],v=>{if(v===st.v[k])return;setStyle(st,{[k]:v},'von dir eingestellt');Object.assign(curUi(),{cmp:false,msg:''});draw();toast(sName(k)+' geändert','Probe ansehen',()=>$('#screen').scrollTo({top:0,behavior:calm.matches?'auto':'smooth'}))})},
+scope(){const st=curStyle(),n='Nur '+KIND[st.k][0];pick('Gilt für',[n,'Alle Folgen',...S.ser.map(x=>'Nur die Serie: '+x.t)].map(x=>[x,esc(x)]),st.scope||n,v=>{st.scope=v;draw()})},
+ruleadd(){const st=curStyle();textSheet('Eigene Vorgabe','','Zum Beispiel: Sport immer weglassen','Hinzufügen',v=>{if(!v)return;if(BLOCKED.test(v)){toast('Faktenprüfung und Kostengrenze lassen sich nicht abschalten.');return}st.hist.unshift({...clone({v:st.v,src:st.src,rules:st.rules,pairs:st.pairs}),said:'Vorgabe: '+v,ks:[],n:++S.n});st.rules.push(v);draw()},'Gilt für jede Folge mit diesem Stil.')},
+ruledel(d){const st=curStyle(),[x]=st.rules.splice(+d.i,1);draw();toast('Vorgabe entfernt','Rückgängig',()=>{st.rules.splice(+d.i,0,x);draw()})},
+pairdel(d){const st=curStyle(),[x]=st.pairs.splice(+d.i,1);draw();toast('Beispiel entfernt','Rückgängig',()=>{st.pairs.splice(+d.i,0,x);draw()})},
+histback(d){const st=curStyle();undoStyle(st,+d.i);Object.assign(curUi(),{cmp:false,msg:''});draw();toast('Zurück zum Stand davor')},
+prompt(){sheet('Was die KI davon liest',`<div class="card pre">${esc(promptOf(curStyle()))}</div>`)},
+stildel(){const k=view().id,i=S.styles.findIndex(s=>s.k===k),[x]=S.styles.splice(i,1);S.stack.pop();draw(-1);toast('Stil gelöscht','Rückgängig',()=>{S.styles.splice(i,0,x);draw()})},
+know(d){const i=+d.i,k=S.know[i];pick(esc(k.t),[...F.wissen[1],['weg','Entfernen','']],k.w,v=>{if(v==='weg')S.know.splice(i,1);else k.w=v;draw()})},
+knowadd(){textSheet('Thema','','Zum Beispiel: Weltpolitik','Hinzufügen',v=>{if(v){S.know.push({t:short(v,60),w:'etwas'});draw();A.know({i:S.know.length-1})}})},
+step2(){const d=S.draft,key=d.wish;if(d.key!==key){read(d);d.key=key;d.ready=false}else clamp(d);if(d.planKey!==key+d.typ){d.plan=plan(d);d.planKey=key+d.typ}d.pick=false;d.step=2;draw(1);if(!d.ready)think(d)},
+field(d){const f=d.f;pick(F[f][0],f==='min'?F.min[1].filter(o=>S.draft.typ==='single'||o[0]<30).map(o=>[o[0],o[1],`ca. ${usd(one({...S.draft,min:o[0]}))}${o[2]?'. '+o[2]:''}`]):F[f][1],S.draft[f],v=>{S.draft[f]=v;S.draft.got=S.draft.got.filter(x=>x!==f);if(f==='typ'&&v==='series')S.draft.takt='1';S.draft.set[f]=1;S.draft.hint='';if(S.draft.why&&f in S.draft.why)S.draft.why[f]='von dir';if(['wissen','zweck','ort'].includes(f)){S.draft.why[f]='von dir';reKind(S.draft)}clamp(S.draft);draw()})},
+text(d){const f=d.f,t={topic:['Thema','Worum geht es?',''],feed:['Eigene Quelle','https://beispiel.de/feed','Eine Seite oder ein Feed, der auf jeden Fall gelesen werden soll.'],free:['Noch ein Hinweis','Zum Beispiel: bitte ohne Zahlenkolonnen','Alles, was in kein Feld passt. An Prüfung und Kostengrenze ändert das nichts.']}[f];textSheet(t[0],S.draft[f],t[1],'Übernehmen',v=>{if(v||f!=='topic')S.draft[f]=v;if(v&&f==='topic')S.draft.plan=plan(S.draft);draw()},t[2])},
+costs(){const d=S.draft,w=.353*d.min/15,s=d.typ==='series'?.05:0,m=per[d.takt]*one(d);sheet('Geschätzte Kosten',`<div class="rows">${[['Planen, suchen, lesen',.246],['Schreiben und prüfen',w],...(s?[['Plan für die Serie',s]]:[]),['Stimme',0]].map(x=>`<div class="row"><span class="t">${x[0]}</span><span class="v">${x[1]?usd(x[1]):'im Freikontingent'}</span></div>`).join('')}<div class="row"><b class="t">Zusammen</b><b>${usd(one(d))}</b></div>${m?`<div class="row"><span class="t">Im Monat</span><span class="v">ca. ${Math.round(m)} $</span></div>`:''}</div><p class="mute s">Eine Schätzung, noch nicht gemessen. Proben und Korrekturen sind darin noch nicht berechnet. Bei 1,00 $ pro Folge hält die App in jedem Fall an.</p>`)},
+fine(){S.draft.step=3;S.draft.fined=1;draw(1)},probe(){const d=S.draft;d.ret=d.step;d.step=4;d.fined=1;draw(1)},
+alt(){const d=S.draft,l=ideas(d);pick('Anders erzählen',l.map((x,i)=>[i,esc(x.n),esc(x.t.match(/^.*?[.!?](?=\s|$)/)?.[0]||x.t)]),d.con.own?-1:l.findIndex(x=>x.n===d.con.n),i=>{d.con=l[i];if(!d.known)tune(d);draw()})},
+kn(d){const k=S.me.kn,i=k.indexOf(d.v);i<0?k.push(d.v):k.splice(i,1);if(view().p==='start')draw();else A.knpick()},
+age(d){S.me.age=S.me.age===d.v?'':d.v;draw()},
+int(d){const m=S.me,l=(m.ints[d.v]||0)+1,o=$('#sheet').classList.contains('open');if(l>2)delete m.ints[d.v];else m.ints[d.v]=l;m.kn=[...new Set(Object.keys(m.ints).filter(k=>m.ints[k]===2).map(k=>(IALL.find(i=>i[0]===k)||[])[2]).filter(Boolean))];draw();if(o&&icat!=null)A.intcat({i:icat})},
+intcat(d){icat=+d.i;const c=INT[icat];sheet(emo(CEMO[icat])+' '+c[0],`<p class="mute s">Einmal tippen: interessiert mich. Noch einmal: kenne ich gut.</p>${ipills(c[1])}<button class="cta" data-a="close">Fertig</button>`)},
+intown(){const t=iq.trim().slice(0,40);if(!t)return;S.me.ints['x:'+t]=1;iq='';draw()},
+plang(d){S.me.lang=S.me.lang===d.v?'':d.v;draw()},
+len(d){const x=S.draft;x.min=+d.v;x.set.min=1;clamp(x);draw()},
+ptyp(d){const x=S.draft;if(x.typ===d.v)return;x.typ=d.v;x.set.typ=1;if(x.typ==='series')x.takt='1';if(!x.set.min&&!x.got.includes('min'))x.min=sizeMin(x);clamp(x);x.plan=plan(x);x.planKey=x.wish+x.typ;draw()},
+jobf(d){S.me.field=S.me.field===d.v?'':d.v;draw()},
+knpick(){draw();sheet('Kennt sich aus mit',pills('kn',KN,k=>S.me.kn.includes(k))+'<p class="mute s">Dazu lasse ich die Grundlagen weg.</p>')},
+agepick(){pick('Alter',[...AGE.map(x=>[x,x]),['','Keine Angabe']],S.me.age,v=>{S.me.age=v;draw()})},
+begin(){S.me.on=1;syncText();draw(1)},skipstart(){S.me.on=1;draw(1);toast('Du kannst im Profil jederzeit weitermachen.')},
+learnsw(){S.me.learn=!S.me.learn;draw()},
+metxt(){sheet('Über dich',`<p class="mute s">Das ist dein Text. Ändere oder streiche, was nicht stimmt.</p><label for="tx" hidden>Text über dich</label><textarea id="tx" rows="9" maxlength="1500">${esc(S.me.text)}</textarea><button class="cta" data-a="ok">Speichern</button>`);okFn=()=>{S.me.text=$('#tx').value.trim();S.me.fresh=[];closeSheet();draw();toast('Gespeichert')}},
+unchg(){const c=S.me.chg,d=S.draft,e=ep(c.ep);if(e)delete e.fb;S.me.chg=null;const st=S.styles.find(x=>x.k===c.k);if(st&&c.k){undoStyle(st);if(d.known&&!d.st.hist.length)d.st={...clone(st),hist:[]}}if(!c.k&&!d.got.includes('min')&&!d.set.min)d.min=wantMin();draw()},
+feinset(d){S.me.fein=!!d.v;draw()},feinpick(){pick('Beim Anlegen',[[false,'Schnell','Ein Vorschlag, und los.'],[true,'Mit allen Einstellungen','Die Einstellungen stehen gleich unter dem Vorschlag.']],!!S.me.fein,v=>{S.me.fein=v;draw()})},
+ppdel(d){S.draft.plan.p.splice(+d.i,1);draw()},
+ppadd(){textSheet('Plan ändern','','Zum Beispiel: Ich will auch wissen, was das kostet.','Übernehmen',v=>{if(v){S.draft.plan.p.splice(-1,0,v);draw()}},'In der fertigen App arbeitet die KI deinen Wunsch in den Plan ein. Das kostet jedes Mal ca. 0,05 $.')},
+make(){if(S.draft.fined)S.me.fn=(S.me.fn||0)+1;const d=S.draft,id='n'+(++S.n),e={id,a:d.art||d.topic,t:d.typ==='series'?d.topic+': der Überblick':d.topic,q:d.plan.q,k:d.plan.p.slice(0,3),src:5,min:d.min,mono:d.con.m||0,f:d.con.n,con:d.con,w:d.wissen,neu:1};let sid;
+ if(d.keep){const i=S.styles.findIndex(x=>x.k===d.st.k),o=clone(d.st);if(i<0)S.styles.push(o);else{o.hist=[...o.hist,...S.styles[i].hist].slice(0,12);S.styles[i]=o}}
+ if(d.why.wissen||d.set.wissen){const k=S.know.find(k=>k.t===d.topic);if(k)k.w=d.wissen;else if(!d.from)S.know.push({t:d.topic,w:d.wissen})}
+ if(d.takt==='t'&&d.typ!=='series')learn(`Du hörst täglich „${short(d.topic,40)}“.`,'aus deinem Auftrag',d.topic);
+ e.sk=d.st.k;if(d.typ==='series'){sid='s'+S.n;e.ser=sid;S.ser.unshift({id:sid,a:e.a,t:d.topic,cost:0,con:concept(d)+' '+KNOW[d.wissen],f:d.con.n,c:d.con,w:d.wissen,eps:[],plan:d.plan.next})}
+ if(d.takt!=='1')S.orders.push({t:d.topic,takt:d.takt,m:Math.round(per[d.takt]*one(d))});
+ S.job={p:0,e,ser:sid,cost:one(d)};S.draft=null;S.me.chg=null;tip('make');S.tab=sid?'serien':'hoeren';S.stack=sid?[{p:'ser',id:sid}]:[];draw(1);runJob()},
+approve(d){const s=ser(d.id),n=s.plan.shift();S.job={p:0,ser:s.id,cost:nextCost(),e:{f:s.f||'frag',w:serLevel(s),con:s.c,mono:s.c?.m||0,id:'n'+(++S.n),a:s.a,t:n.t,q:n.q,k:['Der erste Merksatz dieser Folge steht dann hier.','Der zweite baut auf der letzten Folge auf.','Der dritte führt zur nächsten.'],src:5,min:wantMin(),ser:s.id,neu:1}};tip('series');draw();runJob()},
+planitem(d){const s=ser(d.id),i=+d.i,p=s.plan[i];sheet('Geplante Folge',`<div><h3 style="font-size:var(--fs-lead)">${esc(p.t)}</h3><p style="margin-top:var(--sp-1)">${esc(p.q)}</p></div><div class="rows">${i?`<button class="row" data-a="pfirst" data-id="${s.id}" data-i="${i}">${ic('up')}Als Nächstes hören</button>`:''}<button class="row danger" data-a="pdel" data-id="${s.id}" data-i="${i}">${ic('trash')}Aus dem Plan nehmen</button></div>`)},
+pfirst(d){const s=ser(d.id);s.plan.unshift(...s.plan.splice(+d.i,1));closeSheet();draw()},
+pdel(d){const s=ser(d.id),i=+d.i,[p]=s.plan.splice(i,1);closeSheet();draw();toast('Aus dem Plan genommen','Rückgängig',()=>{s.plan.splice(i,0,p);draw()})},
+planadd(d){textSheet('Eigene Folge','','Welche Frage soll die Folge beantworten?','In den Plan',v=>{if(v){ser(d.id).plan.push({t:v.length>42?v.slice(0,40).replace(/\s\S*$/,'')+' …':v,q:v.length>42?v:'Dein Vorschlag'});draw()}})},
+order(d){const o=S.orders[+d.i];sheet(esc(o.t),`<p class="mute">${opt('takt',o.takt)}, ca. ${o.m} $ im Monat</p><div class="rows"><button class="row" data-a="opause" data-i="${d.i}">${ic(o.off?'play':'pause')}${o.off?'Fortsetzen':'Pausieren'}</button><button class="row danger" data-a="oend" data-i="${d.i}">${ic('trash')}Beenden</button></div>`)},
+opause(d){const o=S.orders[+d.i];o.off=!o.off;closeSheet();draw()},oend(d){const i=+d.i,[o]=S.orders.splice(i,1);closeSheet();draw();toast('Beendet','Rückgängig',()=>{S.orders.splice(i,0,o);draw()})},
+metext(d){textSheet({job:'Beruf',edu:'Fachrichtung',int:'Interessen'}[d.f],S.me[d.f]||'','','Speichern',v=>{S.me[d.f]=v;draw()},'Bleibt privat und wird nur für deine Folgen benutzt.')},
+voice(){pick('Stimmen',['Anna und Ben','Clara und Tom','Nur Anna'].map(x=>[x,x]),S.me.voice,v=>{S.me.voice=v;draw()})},
+feeds(){textSheet('Eigene Feeds',S.me.feeds.join('\n'),'Eine Adresse pro Zeile','Speichern',v=>{S.me.feeds=v.split('\n').filter(x=>x.trim());draw()})},
+reset(){sheet('Auf Anfang setzen?',`<p>Alles, was du im Entwurf angelegt und gemerkt hast, verschwindet.</p><button class="cta" style="background:var(--danger)" data-a="doreset">Auf Anfang setzen</button><button class="cta sec" data-a="close">Abbrechen</button>`)},
+doreset(){S=seed();playing=false;clearInterval(runJob.t);for(const k in cache)delete cache[k];closeSheet();lastView='';draw(-1)}};
+
+/* Rahmen nur, wenn das Fenster kein Telefon ist */
+const fit=()=>{const w=innerWidth,h=innerHeight,r=document.documentElement,on=w>=500||h/w<1.5;r.classList.toggle('framed',on);if(on)r.style.setProperty('--k',Math.min(1,Math.max(.62,Math.min((h-16)/898,(w-16)/426))))};
+fit();addEventListener('resize',fit);
+
+const app=$('#app');
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
+$('#scrim').addEventListener('click',closeSheet);
+app.addEventListener('input',e=>{if(e.target.id==='wish'){S.draft.wish=e.target.value;guess(S.draft);$('#next').disabled=e.target.value.trim().length<4;save()}if(e.target.dataset.me){S.me[e.target.dataset.me]=e.target.value;save()}if(e.target.id==='iq'){iq=e.target.value;$('#ihits').innerHTML=ihits()}if(e.target.id==='fix'){curUi().fix=e.target.value;$('#dofix').disabled=!e.target.value.trim();save()}if(e.target.id==='pos'){drag=true;hold=0;tick()}});
+app.addEventListener('change',e=>{if(e.target.id==='pos'){drag=false;S.now.pos=+e.target.value;tick()}});
+for(const n of['wheel','touchmove'])app.addEventListener(n,e=>{if(e.target.closest('#lines'))hold=Date.now()+5000},{passive:true});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#sheet').classList.contains('open'))closeSheet();else if($('#player').classList.contains('open'))closePlayer();else if(S.stack.length)A.back()});
+/* Herunterziehen schließt: folgt dem Finger, der Schwung entscheidet */
+for(const el of[$('#player'),$('#sheet')]){let y0,y,t,vy;
+ el.addEventListener('pointerdown',e=>{if(!e.target.closest('.grab')||e.target.closest('button'))return;y0=y=e.clientY;t=e.timeStamp;vy=0;el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(y0==null)return;const dt=e.timeStamp-t;if(dt>0)vy=.6*vy+.4*(e.clientY-y)/dt;y=e.clientY;t=e.timeStamp;const d=y-y0;el.style.transform=`translateY(${d>0?d:d*.15}px)`});
+ const end=()=>{if(y0==null)return;const go=(y-y0)+vy*180>el.clientHeight*.35;y0=null;if(go)el.id==='sheet'?closeSheet():closePlayer();else slide(el,true)};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+if(view().p==='neu'&&!S.draft)S.stack=[];
+if(S.draft)S.draft.ready=true;
+if(S.draft?.step===3&&!S.draft.plan&&view().p==='neu')S.draft.plan=plan(S.draft);
+draw();runJob();
+}
+</script>
+</body>
+</html>

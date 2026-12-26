@@ -1,0 +1,8 @@
+{
+  "appId": "app.personalaipodcast.prototype",
+  "appName": "Podcast Entwurf",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  }
+}
