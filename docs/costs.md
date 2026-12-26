@@ -152,4 +152,6 @@ Runs on the owner's computer and costs nothing ([decision 0035](decisions/0035-r
 | The whole program | 2 minutes for 5.5 minutes of audio with 2 threads, without loading the models |
 | Changes of speaker found within a second | 45 of 47, none invented |
 
-Real voices, music and people talking over each other are harder. A Mac has not been measured yet.
+On the owner's Mac (Intel i9, 16 GB), an invented dialogue of 63 seconds took about 20 seconds, with all 10 changes of speaker right and 2 of 158 words wrong. The models take almost 0.7 GB there.
+
+Real voices, music and people talking over each other are harder. In the first real episode of 14 minutes, 8 speakers were recognised. How many of them are right has not been counted.

@@ -50,6 +50,7 @@ def parse_args() -> argparse.Namespace:
         "--speakers", type=int, choices=range(1, 11), metavar="1-10",
         help="Number of all voices, only if you know it exactly",
     )
+    transcribe_parser.add_argument("--again", action="store_true", help="Transcribe it even if it is there already")
     speakers_parser = commands.add_parser("speakers", help="Apply the names of speakers from an about.yaml")
     speakers_parser.add_argument("example", nargs="?", help="Folder of the example (default: the one changed last)")
     return parser.parse_args()
@@ -63,7 +64,7 @@ def main() -> int:
     if args.command == "continue":
         return episode.resume(args.episode, config, assume_yes=args.yes, way=args.ai)
     if args.command == "transcribe":
-        return library.run(args.source, config, show=args.show, speakers=args.speakers)
+        return library.run(args.source, config, show=args.show, speakers=args.speakers, again=args.again)
     if args.command == "speakers":
         return library.name_speakers(args.example, config)
     return episode.show_costs(args.episode, config)

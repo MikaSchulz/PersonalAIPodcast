@@ -158,6 +158,10 @@ def _words(samples, folder: Path, progress: Progress) -> list[Word]:
     loudness = np.convolve(np.sqrt((frames**2).mean(axis=1)), np.ones(10) / 10, mode="same").tolist()
     per_second = RATE // FRAME
     borders = [0, *(cut * FRAME for cut in cuts(loudness, MAX_WINDOW * per_second, SEARCH * per_second)), len(samples)]
+    return _recognise(recognizer, samples, borders, progress)
+
+
+def _recognise(recognizer, samples, borders: list[int], progress: Progress) -> list[Word]:
     words = []
     for start, end in zip(borders, borders[1:]):
         stream = recognizer.create_stream()

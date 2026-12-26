@@ -109,3 +109,13 @@ def test_download_leaves_no_half_file(monkeypatch, tmp_path, answer):
     with pytest.raises(WebError):
         web.download("https://example.org/a", tmp_path / "a", max_bytes=8, max_seconds=5)
     assert not (tmp_path / "a").exists()
+
+
+def test_download_never_opens_a_refused_server(monkeypatch, tmp_path):
+    opened = []
+    monkeypatch.setattr(web, "_require_public", lambda url: None)
+    answer = Stream(302, {"Location": "https://no.example.org/a"})
+    monkeypatch.setattr(web.requests, "get", lambda url, **_: opened.append(url) or answer)
+    with pytest.raises(WebError, match="must not be used"):
+        web.download("https://example.org/a", tmp_path / "a", 8, 5, refuse=lambda url: "no." in url)
+    assert opened == ["https://example.org/a"]

@@ -63,12 +63,16 @@ def download(
     max_seconds: float,
     max_redirects: int = 10,
     progress: Callable[[int, int | None], object] = lambda done, total: None,
+    refuse: Callable[[str], bool] = lambda url: False,
 ) -> None:
     """Saves a large file, completely or not at all. Follows redirects and checks every stop.
 
     `progress` is told how many bytes are there and how many are expected, if the server says so.
+    An address for which `refuse` is true is never opened, not even after a redirect.
     """
     for _ in range(max_redirects + 1):
+        if refuse(url):
+            raise WebError("leads to a server that must not be used")
         with _open(url) as response:
             stop = Response(url, response.status_code, _headers(response), b"")
             if stop.redirect:

@@ -64,10 +64,11 @@ The first time, it also loads about 0.5 GB of speech models. Each episode gets a
 - If the title is not found or fits several shows, add `--show "Name of the show"`. An audio file works instead of a link.
 - **Who is who:** at the end of `about.yaml`, write a name behind each speaker. If one voice was split into two speakers, give both the same name. Then `.venv/bin/python main.py speakers` updates transcript and measurements in a moment, without transcribing again.
 - `--speakers 5` sets the number of voices, station voice and interviewed people included. Only use it if you know the number exactly, because a number that is too small mixes different voices.
+- `--again` makes a second transcript of the same episode, for example without `--speakers`. The first one stays.
 - Shows that exist only on Spotify do not work, because their audio is copy-protected.
 - `about.yaml` says whether an AI may read the transcript. Why, and what may go into this repo: [decision 0035](docs/decisions/0035-real-episodes-as-private-style-references.md).
 
-**Not tried yet:** a real Spotify link, real voices and a Mac.
+**Tried so far** on a Mac with one real episode: link, feed and transcript worked. The number of speakers was off, because station voices and interviewed people count too and one voice can be split. That is why speakers can be joined afterwards.
 
 ## Try it out on your Claude plan
 

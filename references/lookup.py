@@ -55,6 +55,17 @@ def is_spotify(url: str) -> bool:
     return any(host == name or host.endswith(f".{name}") for name in ("spotify.com", "spotify.link"))
 
 
+def outside_spotify(fetch):
+    """The same `fetch`, but it opens nothing from Spotify, not even after a redirect."""
+
+    def guarded(url: str) -> web.Response:
+        if is_spotify(url):
+            raise web.WebError("leads to Spotify")
+        return fetch(url)
+
+    return guarded
+
+
 def spotify_id(link: str) -> str:
     """The ID of the episode in a link such as https://open.spotify.com/intl-de/episode/<ID>?si=..."""
     link = link.strip()
@@ -86,7 +97,7 @@ def find(link: str, show: str | None = None, country: str = "DE", fetch=None) ->
         raise LookupFailed(f'"{title}" fits several shows: {names}. Say which one: --show "..."')
     if not shows[0]["feed"]:
         raise LookupFailed(f'"{shows[0]["show"]}" has no public feed, so it cannot be used.')
-    return _episode(shows[0]["feed"], title, shows[0]["genres"], fetch)
+    return _episode(shows[0]["feed"], title, shows[0]["genres"], outside_spotify(fetch))
 
 
 def _title(episode_id: str, fetch) -> str:

@@ -4,7 +4,10 @@ import hashlib
 import io
 import json
 import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -430,7 +433,7 @@ def test_an_older_example_gets_the_list_and_keeps_the_notes(config, tmp_path):
     assert (about["what_i_like"], about["speakers"]) == ("der Einstieg", {1: "", 2: ""})
 
 
-@pytest.mark.parametrize("broken", ["1: [", "Anna: 1"])
+@pytest.mark.parametrize("broken", ["1: [", "- 1"])
 def test_a_broken_list_is_explained_and_changes_nothing(config, tmp_path, capsys, broken):
     run(config)
     (folder,) = (tmp_path / "ex").iterdir()
@@ -444,3 +447,63 @@ def test_a_broken_list_is_explained_and_changes_nothing(config, tmp_path, capsys
 def test_names_need_an_example(config, capsys):
     assert library.name_speakers(None, config) == 1
     assert "no examples yet" in capsys.readouterr().out
+
+
+def test_a_redirect_to_spotify_is_not_followed():
+    def fetch(url):
+        assert "spotify" not in url
+        target = {"location": "https://podcasters.spotify.com/pod/show/x"}
+        if url.endswith((".txt", ".json")):
+            return web.Response(url, 404, {}, b"")
+        return web.Response(url, 302, target, b"")
+
+    guarded = lookup.outside_spotify(fetch)
+    episode = lookup.Episode("Die Lage", "x", website="https://anchor.fm/show", feed=FEED)
+    assert library._ai_may_read(episode, optout.OptOutCheck(guarded))[0] is False
+
+
+def test_the_feed_never_comes_from_spotify():
+    with pytest.raises(lookup.LookupFailed, match="leads to Spotify"):
+        lookup.find(LINK, fetch=Net([hit(feedUrl="https://feeds.spotify.com/x")]))
+
+
+def test_the_download_gets_a_progress_bar_and_refuses_spotify(config):
+    given = {}
+
+    def download(url, target, **options):
+        given.update(options)
+        target.write_bytes(b"audio")
+
+    run(config, download=download)
+    assert isinstance(given["progress"], Progress)
+    assert given["refuse"]("https://audio.spotify.com/x") and not given["refuse"]("https://cdn.example.org/x")
+
+
+def test_both_steps_report_their_progress(monkeypatch):
+    seen = []
+    result = SimpleNamespace(tokens=[" Hallo"], timestamps=[0.0], durations=[0.1])
+    recognizer = MagicMock()
+    recognizer.create_stream.return_value.result = result
+    found = speech._recognise(recognizer, [0.0] * 40, [0, 10, 40], lambda *numbers: seen.append(numbers))
+    assert seen == [(10, 40), (40, 40)]
+    assert len(found) == 2
+
+    tool = MagicMock()
+    monkeypatch.setitem(sys.modules, "sherpa_onnx", tool)
+    speech._turns([0.0], Path("a"), Path("b"), None, seen.append)
+    assert tool.OfflineSpeakerDiarization.return_value.process.call_args.kwargs == {"callback": seen.append}
+
+
+def test_a_second_transcript_stands_next_to_the_first(config, tmp_path):
+    run(config)
+    assert run(config, again=True)[0] == 0
+    assert len(list((tmp_path / "ex").iterdir())) == 2
+
+
+@pytest.mark.parametrize("wrong", ['7: "X"', "1: yes", "1: 1.5", "1: 2024", '"1": "X"'])
+def test_a_line_that_fits_no_speaker_is_named(config, tmp_path, capsys, wrong):
+    run(config)
+    (folder,) = (tmp_path / "ex").iterdir()
+    edit(folder, '1: ""', wrong)
+    assert library.name_speakers(None, config) == 1
+    assert "fits no speaker" in capsys.readouterr().out

@@ -38,6 +38,7 @@ def run(
     config: dict,
     show: str | None = None,
     speakers: int | None = None,
+    again: bool = False,
     find=lookup.find,
     download=web.download,
     transcribe=speech.transcribe,
@@ -54,8 +55,8 @@ def run(
                 print(f"There is no file {source}.")
                 return 1
             link = str(file)
-        if known := _known(store, link):
-            print(f"Already transcribed: {known}")
+        if not again and (known := _known(store, link)):
+            print(f"Already transcribed: {known}\nAdd --again for a second transcript. The first one stays.")
             return 0
         if transcribe is speech.transcribe:
             speech.require_packages()
@@ -63,12 +64,13 @@ def run(
         if lookup.is_link(source):
             episode = find(link, show=show, country=settings["country"])
             print(f'Found: "{episode.title}" from "{episode.show}"')
-            checker = checker or OptOutCheck(never_use=_never_use(config))
+            checker = checker or OptOutCheck(lookup.outside_spotify(web.fetch), never_use=_never_use(config))
             may_read, reason = _ai_may_read(episode, checker)
             with tempfile.TemporaryDirectory() as folder:  # the audio is gone afterwards, whatever happens
                 audio = Path(folder) / "audio"
                 with Progress("Loading the episode") as progress:
                     limits = {"max_bytes": MAX_AUDIO_BYTES, "max_seconds": MAX_AUDIO_SECONDS}
+                    limits["refuse"] = lookup.is_spotify
                     download(episode.audio, audio, progress=progress, **limits)
                 words, turns, seconds = transcribe(audio, models, speakers)
         else:
@@ -87,6 +89,7 @@ def run(
         "length_minutes": round(seconds / 60, 1),
         "source": link,
         "transcribed": f"{date.today():%Y-%m-%d}",
+        "number_of_speakers": f"{speakers}, given with --speakers" if speakers else "recognised by the program",
         "ai_may_read_transcript": may_read,
         "ai_reason": reason,
     }
@@ -122,7 +125,7 @@ def name_speakers(source: str | None, config: dict) -> int:
     try:
         about = yaml.safe_load(file.read_text(encoding="utf-8"))
         names = about.get("speakers") or {}
-        if not isinstance(names, dict) or not all(isinstance(number, int) for number in names):
+        if not isinstance(names, dict):
             raise ValueError
     except (yaml.YAMLError, ValueError, AttributeError):
         print(f'{file} cannot be read. Write one line for each speaker, such as   1: "Host A"')
@@ -133,6 +136,12 @@ def name_speakers(source: str | None, config: dict) -> int:
         print(f"The transcript in {file.parent} is not complete. Delete the folder and transcribe again.")
         return 1
     spoken = [Passage(**passage) for passage in saved["passages"]]
+    numbers = {passage.speaker for passage in spoken}
+    for number, given in names.items():
+        fits = given is None or isinstance(given, str) or (type(given) is int and given in numbers)
+        if type(number) is not int or number not in numbers or not fits:
+            print(f"{file}: this line fits no speaker:   {number}: {given}\nNothing was changed.")
+            return 1
     seconds = measured["length_seconds"]
     if "speakers" not in about:  # transcribed before names were possible
         with file.open("a", encoding="utf-8") as f:
