@@ -18,6 +18,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string): Loaded<T> {
       current = false;
     };
     // `load` is a new function on every render; the key says when to run again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return result.key === key ? result.loaded : { state: "loading" };
 }
