@@ -41,7 +41,7 @@ class StepAssumption:
     grows_with_length: bool = False
 
 
-# Tokens per call for a 15-minute episode. "search", "read", "write" and "revise" follow real runs, the
+# Tokens per call for a 15-minute episode. "search", "read" and the script steps follow real runs, the
 # rest is assumed. Thinking counts as written.
 # "choose" is counted per search, because every search adds pages to choose from.
 ASSUMPTIONS = {

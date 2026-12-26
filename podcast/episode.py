@@ -93,6 +93,8 @@ def resume(episode_id: str, config: dict, assume_yes: bool = False, way: str | N
         return 2
     try:
         styles.check(_style_wanted(settings))
+        # the style the storyboard was planned in, whose file may have gone since
+        styles.load((store.load(episode_id, "storyboard") or {}).get("style") or styles.PLAIN)
     except ValueError as exc:
         print(exc)
         return 2

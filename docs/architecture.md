@@ -104,7 +104,7 @@ The final edit never changes the script itself. A marked line that the writer di
 
 Every section of the script names the key points and claims it covers. Claims that do not exist are taken out by the program, and so are sources that went on one of our lists after they were read.
 
-Files of the extra round end in `_1`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Script and final edit have run with real Claude on a plan, in the order of steps before 0030. The storyboard, the repair and own knowledge have only been tested with stand-ins.
+Files of the extra round end in `_1`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Storyboard, script, final edit and repair have run with real Claude on a plan. Own knowledge and styles from a private folder have only been tested with stand-ins.
 
 ## Decisions
 

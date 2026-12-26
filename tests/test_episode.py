@@ -742,6 +742,17 @@ def test_an_episode_keeps_the_style_its_storyboard_was_planned_in(start, claude,
     assert "told as news" in [call[2] for call in claude.calls if call[0] == "write"][-1]
 
 
+def test_a_style_file_that_went_missing_stops_a_continued_episode(start, claude, tmp_path, monkeypatch, capsys):
+    own_style(tmp_path, "news", "title: News\nbasis: [current, mixed]\n")
+    working, claude.replies["write"] = claude.replies["write"], AIError("offline")
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    (tmp_path / "private/styles/news.md").unlink()
+    claude.replies["write"] = working
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "no style 'news'" in capsys.readouterr().out
+
+
 def test_an_unknown_style_stops_a_continued_episode_too(start, tmp_path, monkeypatch, capsys):
     start(answer="y")
     [folder] = (tmp_path / "private/episodes").iterdir()

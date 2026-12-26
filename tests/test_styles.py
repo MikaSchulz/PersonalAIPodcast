@@ -28,7 +28,7 @@ def test_without_the_folder_every_episode_is_told_plainly(tmp_path, monkeypatch)
     assert styles.names() == ["plain"]
     assert styles.pick("auto", dossier()) == styles.pick("", dossier()) == styles.pick("plain", dossier()) == "plain"
     plain = styles.of({})
-    assert all("No particular style" in plain[part] for part in styles.PARTS) and plain["habits"] == []
+    assert all("No particular style" in plain[part] for part in styles.PARTS) and plain["habits"] == ["imagine"]
 
 
 def test_a_style_the_settings_name_and_that_has_no_file_is_refused_with_the_folder(tmp_path, monkeypatch):
@@ -74,6 +74,8 @@ def test_the_habits_a_style_may_name_are_those_a_program_counts():
         ("title: T\nhabits: [humming]\n", PARTS, "habits no program counts: humming"),
         ("title: T\nbasis: [weekly]\n", PARTS, "cannot be for 'weekly' episodes"),
         ("hosts: two\n", PARTS, "no title"),
+        ("title: T\nbasis: current\n", PARTS, "basis must be a list"),
+        ("just words\n", PARTS, "half.md: it needs a head"),
         ("title: T\n", "# write\n\nText\n", "half.md: no part for storyboard; no part for final_edit"),
     ],
 )

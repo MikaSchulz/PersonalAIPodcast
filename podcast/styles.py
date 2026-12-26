@@ -20,7 +20,7 @@ BASES = ("current", "mixed", "knowledge")  # what a style can say about the epis
 _PLAIN = {
     "name": PLAIN,
     "title": "Plain",
-    "habits": [],
+    "habits": ["imagine"],
     "basis": [],
     "storyboard": (
         "No particular style was chosen for this episode. Choose the `delivery` of each section as its material "
@@ -83,13 +83,19 @@ def load(name: str) -> dict:
         raise ValueError(f"There is no style '{name}': {path} is missing.")
     try:
         _, head, body = path.read_text(encoding="utf-8").split("---\n", 2)
-        style = {"name": name, "habits": [], "basis": []} | (yaml.safe_load(head) or {})
+        given = yaml.safe_load(head) or {}
+        if not isinstance(given, dict):
+            raise ValueError("the head is not a list of keys and values")
+        style = {"name": name, "habits": [], "basis": []} | given
     except (ValueError, yaml.YAMLError) as exc:
         raise ValueError(f"{path}: it needs a head between two lines of ---, then the parts ({exc})") from exc
     for chunk in ("\n" + body).split("\n# ")[1:]:
         part, text = chunk.split("\n", 1) if "\n" in chunk else (chunk, "")
         style[part.strip()] = text.strip()
     problems = [] if style.get("title") else ["no title"]
+    problems += [f"{key} must be a list" for key in ("habits", "basis") if not isinstance(style[key], list)]
+    if problems:
+        raise ValueError(f"{path}: {'; '.join(problems)}")
     problems += [f"no part for {part}" for part in PARTS if not style.get(part)]
     problems += [f"habits no program counts: {habit}" for habit in style["habits"] if habit not in HABITS]
     problems += [f"it cannot be for '{basis}' episodes" for basis in style["basis"] if basis not in BASES]

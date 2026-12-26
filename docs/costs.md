@@ -1,6 +1,6 @@
 # What an episode costs
 
-**This is mostly an estimate.** Only the research and writing one script have been measured, once each. The other text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
+**This is mostly an estimate.** The research and the script steps have been measured in a few runs, see the measured values below. The other text amounts are assumptions and could be off by a factor of two. M1 replaces them with measured values (#11).
 
 Example: one 15-minute dialogue, about 16,500 spoken characters.
 
@@ -53,7 +53,7 @@ Savings cannot simply be added up, because some affect the same step.
 
 ## Plan for M1
 
-Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back once for what is missing. The script is planned in a storyboard, written, checked, repaired once and the repaired sections are checked again. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) and [0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md). The numbers for the steps up to writing and for the repair follow [measured values](#measured-values). The storyboard and both checks are new in this form and assumed.
+Sonnet plans, chooses, checks and writes, because everything else builds on that. Haiku searches and reads. The research may go back once for what is missing. The script is planned in a storyboard, written, checked, repaired once and the repaired sections are checked again. See decisions [0012](decisions/0012-stronger-model-where-it-counts.md), [0016](decisions/0016-work-like-an-editorial-team.md), [0018](decisions/0018-cheaper-model-searches.md) and [0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md). The numbers for the steps up to writing and for the repair follow [measured values](#measured-values). The storyboard and both checks follow the one run measured in the new order of steps.
 
 | Step | Model | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
