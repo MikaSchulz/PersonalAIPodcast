@@ -5,7 +5,7 @@ fits_when:
   material: [development, events_of_day]
   occasion: [once, series]
   knowledge: [follows]
-  purpose: [understand]
+  purpose: [understand, keep_up]
   shape: [none]
 values: {density: 3, explanation: 2, sentences: 3, conversation: 3, assessment: 4, distance: 2, pace: 2, lightness: 1}
 hosts: A host who leads through the topic and one who knows it in depth, like a background conversation on the radio.

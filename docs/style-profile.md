@@ -30,7 +30,7 @@ A **library profile** is a complete, tested way of telling one kind of episode f
 - two or three pairs "not like this, because ..., but like this" on invented topics
 - how it was checked, and by whom
 
-### The first version: ten profiles
+### The first version: ten profiles, and an eleventh from the measurement
 
 Chosen so that the typical wishes each have a profile near them. Two exist as style files.
 
@@ -39,13 +39,14 @@ Chosen so that the typical wishes each have a profile near them. Two exist as st
 | 1 | News of the day, compact | follows the news, wants what happened and what it means | yes, `news` |
 | 2 | News of the day, with context | does not follow closely, needs the background in a sentence | |
 | 3 | The week in review | wants the few things that mattered, weighed by two hosts | |
-| 4 | Background to one current topic | knows the headlines, wants causes, sides and what comes next | |
+| 4 | Background to one current topic | knows the headlines or asks where one ongoing matter stands, wants causes, sides and what comes next | |
 | 5 | A topic from the start | new to it, wants to understand it without being talked down to | |
 | 6 | Deep dive for someone in the field | works in it, wants density and the technical terms | |
 | 7 | Relaxed conversation on a timeless topic | has time, wants to think along | yes, `conversation` |
 | 8 | A story told through | a case, a life, a piece of history, one voice or two | |
 | 9 | Learning step by step | a series that builds up and asks what stuck | |
-| 10 | For and against | faces a decision or a dispute and wants both sides argued | |
+| 10 | For and against | faces a choice between options or a dispute and wants both sides argued | |
+| 11 | Practical help | has something to do or to fix and wants to know how, in the order they will do it. Added after the second round | |
 
 Ten is a guess at the smallest set with enough breadth. The measurement below shows where a wish falls between two profiles, and that is where the next one is written.
 
@@ -353,6 +354,31 @@ A first version of the third fix let "for and against" fit any wish without a sh
 
 **The second round** is therefore on wishes nobody tuned to: [examples/wishes_round2.yaml](../examples/wishes_round2.yaml), 24 wishes typed the way people type on a phone, written by a model that knew neither the profiles nor the table, with the right profiles named before any run by a second one that knew only the ten descriptions. Two of them (a bedtime story for a child, "something funny") are made for none of the ten profiles and are not counted. The bar is the same share: 19 of the 22. The run also says how often the first-named profile was hit and how often a miss was at least offered as second choice. What the wishes already show before any run: **a third of them ask for practical help or advice** ("how do I ask for a raise", "my sourdough fails"), for which the library has no profile of its own. "From the start" is the nearest. Whether that is good enough is a question for the owner after the run.
 
+### Second round (2026-12-26): the bar was missed
+
+Measured, with the AI reading the wishes, on commit 4e5652f:
+
+| Wishes | Chosen right | Bar | First-named profile | Missed but offered second | Cost, calculated |
+|---|---|---|---|---|---|
+| 22 counted of [examples/wishes_round2.yaml](../examples/wishes_round2.yaml) | **18** | 19 | 14 | 0 | $0.21 |
+| 5 of the owner's own, kept private | **2** | 5 | | 0 | $0.04 |
+
+Seven misses, three causes:
+
+- **Five are practical questions** (how to ask for more pay, how to train with a sore knee, what a small firm has to do under a new law, and two of the owner's). The AI read each as the purpose "decide", and the rule from the first round then gave them two hosts taking sides. The fix of the first round made this worse: the instructions said "decide if a decision of theirs is behind it", and something to pick is behind almost every practical question. The deeper cause is that the library had no profile and the properties no purpose for this kind of wish, although a third of the wishes are of this kind.
+- **One: a degree was read as working in the field.** A listener who studied politics got the dense profile for the results of a conference.
+- **One: "what changes this year at X"** got the week in review. Nothing fitted "one ongoing matter, asked once, to keep up", and the week's review was the nearest by accident.
+
+What was changed, in general and not for these sentences:
+
+1. A new purpose `do` (get something done or fixed, asks how) and an eleventh profile, **Practical help** ([how_to.md](../podcast/styles/how_to.md)), on paper like the other eight. `decide` is kept for a choice between options that can be named.
+2. A field of study alone makes a listener "follows", and "works in it" only for what the subject itself teaches.
+3. The background to one topic also fits someone who wants to keep up with that one topic.
+
+**What is measured and what is only recomputed.** Measured are the two rows above and the first round. Everything else is arithmetic on the readings saved in those runs, without AI: with the changed library alone, the saved readings give 19 of 20 for the first round, 16 of 22 for the second and 3 of 5 for the owner's wishes, because the practical questions are still stored as "decide". If those five are re-read by hand as `do` and the degree as "follows", every one of them gets Practical help or the background. That cannot be counted as hits: the right profiles of these wishes were written when there were ten, so the new one is in none of the lists, and whether the AI now reads them as `do` is exactly what is not known. **Both files are used up for measuring,** since the changes were made looking at them.
+
+**The third round** is [examples/wishes_round3.yaml](../examples/wishes_round3.yaml): 24 new wishes, half typed, half dictated, written and labelled the same blind way, after the last change and with the eleven descriptions. 22 are counted, the bar is 19. It has not run.
+
 **Where steps 1 to 4 are:** the records and their store in [profiles.py](../podcast/profiles.py), the library in [podcast/styles](../podcast/styles) (two profiles ready, eight on paper) with the scales and the composing in [styles.py](../podcast/styles.py), the table and the choice in [choose.py](../podcast/choose.py) with [its instructions](../podcast/prompts/style.md), and the twenty wishes in [examples/wishes.yaml](../examples/wishes.yaml). `python3 main.py choose "..."` says which way of telling a wish gets and why, and `python3 main.py choose --wishes examples/wishes.yaml` counts how many of the twenty are chosen right.
 
 What the build showed and changed against the design above:
@@ -381,8 +407,7 @@ Pull request 59 is not merged and its last state has not run with a real model. 
 ## Open questions for the owner
 
 1. Are the fields of the first opening right, and may the app be for adults only until children have had their own look?
-2. Are these the right ten profiles for a start, and is one missing that you would ask for yourself?
+2. Are these the right profiles for a start, and is one missing that you would ask for yourself? (Practical help was added after the second round.)
 3. The sample passage: keep it as a quiet offer in the detailed way, or leave it out for users and use it only for making the library?
 4. A limit of its own for the detailed way, proposed $0.25 per profile?
 5. Build steps 1 to 6 on top of pull request 59 without merging it first?
-6. Practical help ("how do I do X") has no profile of its own and falls to "from the start". Is a profile for it missing? To be answered after the second round.

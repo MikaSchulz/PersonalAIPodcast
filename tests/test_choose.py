@@ -24,8 +24,8 @@ def listener(**background):
     return profiles.new_listener() | {"background": profiles.new_listener()["background"] | background}
 
 
-def test_there_are_twenty_wishes_and_every_profile_is_the_right_one_for_at_least_one():
-    assert len(WISHES) == 20
+def test_the_typical_wishes_cover_every_profile_of_the_library():
+    assert len(WISHES) == 21
     assert {name for wish in WISHES for name in wish["profiles"]} == set(styles.library())
 
 
@@ -179,3 +179,27 @@ def test_without_a_decision_or_a_dispute_nobody_gets_two_hosts_taking_sides(purp
 def test_the_instructions_say_when_someone_is_new_and_that_an_either_or_is_two_sides():
     text = (REPO / "podcast" / "prompts" / "style.md").read_text(encoding="utf-8")
     assert "do not keep up with it" in text and "either-or question" in text
+
+
+def test_a_question_how_to_do_something_gets_practical_help_and_not_two_sides():
+    read = NEWS | {"material": "timeless", "occasion": "once", "purpose": "do"}
+    for knowledge in ("new", "follows"):
+        assert choose.decide(REST | read | {"knowledge": knowledge})["profile"] == "how_to"
+
+
+def test_the_state_of_one_ongoing_matter_asked_once_gets_its_background_and_not_a_week():
+    read = NEWS | {"material": "development", "occasion": "once"}
+    assert choose.decide(REST | read)["profile"] == "background"
+    assert choose.decide(REST | read | {"occasion": "weekly"})["profile"] == "week_review"
+
+
+def test_the_instructions_keep_a_decision_for_a_real_choice_and_a_degree_is_not_a_job():
+    text = (REPO / "podcast" / "prompts" / "style.md").read_text(encoding="utf-8")
+    assert "is not a decision" in text and "A field of study alone" in text
+
+
+@pytest.mark.parametrize("name", ["wishes_round2.yaml", "wishes_round3.yaml"])
+def test_the_later_rounds_name_only_profiles_there_are(name):
+    wishes = yaml.safe_load((REPO / "examples" / name).read_text(encoding="utf-8"))
+    assert len(wishes) == 24 and sum(bool(wish["profiles"]) for wish in wishes) == 22
+    assert {profile for wish in wishes for profile in wish["profiles"]} <= set(styles.library())

@@ -83,7 +83,7 @@ def test_a_broken_profile_is_refused_before_anything_is_paid(tmp_path, monkeypat
 
 
 def test_the_library_has_ten_profiles_and_two_of_them_can_make_an_episode():
-    assert len(styles.library()) == 10
+    assert len(styles.library()) == 11
     assert styles.names() == ["conversation", "news"]
     paper = styles.load("story")
     assert not paper["ready"] and paper["rules"] and "on paper only" in paper["checked"].lower()

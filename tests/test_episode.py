@@ -771,9 +771,9 @@ def test_the_twenty_wishes_are_counted_and_a_miss_is_named(claude, tmp_path, mon
     wishes = str(REPO / "examples" / "wishes.yaml")
     assert run_command(monkeypatch, "choose", "--wishes", wishes) == 0
     output = capsys.readouterr().out
-    assert claude.steps() == ["style"] * 20
-    assert "Chosen right: 2 of 20, the first-named profile 2 times." in output
-    assert "The bar for going on is 17 of 20: not reached." in output
+    assert claude.steps() == ["style"] * 21
+    assert "Chosen right: 2 of 21, the first-named profile 2 times." in output
+    assert "The bar for going on is 18 of 21: not reached." in output
     assert "MISSED (right: news_context)" in output
     assert "<work>Kreditberater in einer Bank</work>" in claude.prompts("style")[4]
 

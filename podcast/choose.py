@@ -11,7 +11,7 @@ from podcast.prompting import TEXT, list_of, object_of, one_of, system_prompt
 
 MATERIAL = ("events_of_day", "development", "timeless")
 OCCASION = ("daily", "weekly", "once", "series")
-PURPOSE = ("keep_up", "understand", "decide", "entertained", "learn")
+PURPOSE = ("keep_up", "understand", "decide", "do", "entertained", "learn")
 SHAPE = ("none", "story", "dispute", "lessons")
 GRAVITY = ("light", "normal", "grave")
 SCHEMA = object_of(
@@ -83,6 +83,7 @@ def target(properties: dict, listener: dict | None = None) -> dict[str, float]:
         "understand": {"assessment": 3},
         "decide": {"assessment": 5, "conversation": 5},
         "entertained": {"lightness": 4, "distance": 4, "density": 2},
+        "do": {"explanation": 3, "distance": 4, "pace": 3},
         "learn": {"explanation": 4, "distance": 4, "assessment": 1},
     }
     tables = (

@@ -1,4 +1,4 @@
-# Twenty short, typical wishes to measure whether the app picks a fitting way of telling without asking.
+# Twenty short, typical wishes (and one added later, at the end) to measure whether the app picks a fitting way of telling without asking.
 # The listeners are invented. `properties` is what the wish should be read as, `profiles` are the library
 # profiles that would be right. Written down before the selection was built, see docs/style-profile.md.
 # Run: python3 main.py choose --wishes examples/wishes.yaml
@@ -102,3 +102,9 @@
   listener: {areas: [politics]}
   properties: {area: politics, material: events_of_day, occasion: daily, knowledge: follows, purpose: keep_up, shape: none, gravity: grave}
   profiles: [news]
+
+# Added after the second round, which showed that practical questions had no profile of their own.
+- wish: "Wie entkalke ich meine Kaffeemaschine richtig?"
+  listener: {}
+  properties: {area: everyday life, material: timeless, occasion: once, knowledge: new, purpose: do, shape: none, gravity: normal}
+  profiles: [how_to]

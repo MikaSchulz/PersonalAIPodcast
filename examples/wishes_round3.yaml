@@ -1,0 +1,127 @@
+# Third round: twenty-four wishes that were not used to tune the selection, half typed on a phone, half dictated.
+# Written like the second round: wishes and invented listeners by a model that knew neither the profiles nor
+# the table, the right profiles by a second one that knew only the eleven descriptions, before any run and
+# after the last change to the selection. The first profile is the best, the others an editor could defend
+# as well. Two wishes are made for none of the profiles (fiction, something for children): they have no
+# right profile and are not counted. See docs/style-profile.md.
+# Run: python3 main.py choose --wishes examples/wishes_round3.yaml
+
+- wish: "was war diese woche in der wirtschaft los"
+  listener: {areas: ["economy"], work: "Bankkauffrau"}
+  fits: well
+  profiles: [week_review]
+
+- wish: "Gib mir mal einen Podcast darüber, wie das eigentlich mit dem Bahnprojekt in Stuttgart gerade steht, also ob da jetzt wirklich bald ein Zug fährt oder ob das schon wieder verschoben wurde, ich hab da total den Überblick verloren."
+  listener: {}
+  fits: well
+  profiles: [background]
+
+- wish: "stadtrat beschlüsse münster dezember"
+  listener: {areas: ["politics", "society"], work: "Lehrer", study: "Geschichte und Sozialwissenschaften"}
+  fits: roughly
+  profiles: [news, week_review, news_context]
+
+- wish: "Also ich frag mich schon seit Ewigkeiten, warum wir eigentlich träumen, kannst du mir dazu mal was erzählen, was man da wirklich weiß und was eher so Vermutung ist?"
+  listener: {areas: ["health"], work: "Physiotherapeutin"}
+  fits: well
+  profiles: [conversation, from_the_start]
+
+- wish: "aquarium algen weg wie"
+  listener: {}
+  fits: well
+  profiles: [how_to]
+
+- wish: "Ich überlege gerade, ob ich mein altes Auto noch mal durch den TÜV bringe oder mir lieber einen gebrauchten Elektrowagen hole, mach mir da mal was dazu, ich fahr so ungefähr dreißig Kilometer am Tag und hab in der Tiefgarage keine Steckdose."
+  listener: {areas: ["everyday life"], work: "Krankenpfleger"}
+  fits: well
+  profiles: [for_and_against]
+
+- wish: "erzähl ne gruselgeschichte leuchtturm"
+  listener: {}
+  fits: not
+  profiles: []
+
+- wish: "crispr stand 2026"
+  listener: {areas: ["science", "health", "technology"], work: "Laborantin", study: "Biologie"}
+  fits: well
+  profiles: [deep_dive]
+
+- wish: "Kannst du mir über die nächsten Wochen so nach und nach beibringen, wie man Noten liest? Ich hab mit zweiundfünfzig angefangen Klavier zu spielen und steh da echt noch ganz am Anfang."
+  listener: {areas: ["economy", "everyday life"], work: "Steuerberater", study: "BWL"}
+  fits: well
+  profiles: [lessons]
+
+- wish: "schimmel im bad hinter silikon was tun"
+  listener: {}
+  fits: well
+  profiles: [how_to]
+
+- wish: "Gib mir mal einen Podcast über die neuen Regeln zur E-Rechnung, was ich als kleiner Handwerksbetrieb jetzt ab Januar wirklich machen muss und was noch Zeit hat."
+  listener: {areas: ["economy", "everyday life"], work: "Tischlermeister"}
+  fits: well
+  profiles: [how_to, background]
+
+- wish: "warum ist der himmel abends rot"
+  listener: {}
+  fits: well
+  profiles: [conversation, from_the_start]
+
+- wish: "Mein Vater will mir sein Haus schon jetzt überschreiben und ich weiß ehrlich nicht, ob ich das annehmen soll, weil meine Schwester dann vielleicht sauer ist, erklär mir mal, worauf man da achten muss und wie man so ein Gespräch in der Familie führt."
+  listener: {areas: ["culture"], work: "Grafikdesignerin"}
+  fits: roughly
+  profiles: [how_to, for_and_against]
+
+- wish: "bouldern fingerverletzung ringband wie lange pause"
+  listener: {areas: ["sport", "health"], work: "Softwareentwickler", study: "Informatik"}
+  fits: well
+  profiles: [how_to]
+
+- wish: "Ich hätte gern was über Sterbehilfe in Deutschland, also wie die Rechtslage gerade ist und welche Argumente es auf beiden Seiten gibt, aber bitte ruhig und sachlich, das Thema beschäftigt mich persönlich."
+  listener: {}
+  fits: well
+  profiles: [for_and_against, background]
+
+- wish: "wolf niedersachsen abschuss aktuel"
+  listener: {areas: ["nature", "everyday life"], work: "Landwirt", study: "Agrarwirtschaft"}
+  fits: well
+  profiles: [background, deep_dive, news]
+
+- wish: "Also morgen hab ich frei und fahr mit den Kindern nach Hamburg, erzähl mir doch auf der Fahrt was über den Hafen, so dass die auch was davon haben, die sind sechs und neun."
+  listener: {}
+  fits: not
+  profiles: []
+
+- wish: "quantencomputer für dumme"
+  listener: {areas: ["culture", "history"], work: "Buchhändlerin", study: "Germanistik"}
+  fits: well
+  profiles: [from_the_start]
+
+- wish: "Was ist denn diese Woche alles in der Raumfahrt passiert, ich komm gerade zu nix und will beim Kochen einfach auf den neuesten Stand gebracht werden."
+  listener: {areas: ["technology", "science"], work: "Elektroingenieur", study: "Elektrotechnik"}
+  fits: well
+  profiles: [week_review, news]
+
+- wish: "vorstellungsgesprech morgen nervös"
+  listener: {}
+  fits: well
+  profiles: [how_to]
+
+- wish: "Ich möchte Stück für Stück verstehen, wie unser Rentensystem funktioniert, ganz von vorne, weil ich immer nur nicke, wenn die Kollegen darüber reden, und eigentlich keine Ahnung hab."
+  listener: {areas: ["sport", "everyday life"], work: "Fitnesstrainer"}
+  fits: well
+  profiles: [lessons, from_the_start]
+
+- wish: "seidenstraße geschichte, eher die leute als die daten"
+  listener: {areas: ["history", "society", "culture"], work: "Museumspädagogin", study: "Kulturwissenschaften"}
+  fits: well
+  profiles: [story, conversation]
+
+- wish: "Mach mir mal was über Führen von Leuten, die älter sind als man selbst, ich übernehme ab Februar das Team in der Werkstatt und zwei davon haben mich noch ausgebildet."
+  listener: {areas: ["technology", "everyday life"], work: "Kfz-Mechatronikerin"}
+  fits: well
+  profiles: [how_to]
+
+- wish: "Sag mal, was hat es eigentlich damit auf sich, dass Kraken angeblich so schlau sind, meine Tochter hat mich das gefragt und ich stand da wie der letzte Depp, gern auch ein bisschen witzig."
+  listener: {}
+  fits: well
+  profiles: [conversation, from_the_start]
