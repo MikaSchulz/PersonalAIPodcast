@@ -50,6 +50,8 @@ Worked out on 26 December 2026 for the setup in [infra](../infra/README.md), not
 
 The free computing time is shared by all projects of a billing account.
 
+Measured on 26 December 2026: `check` takes 28 to 47 seconds as a job, and one program version is 73.4 MB. No episode has run there yet.
+
 ## Ways to save
 
 The first one is part of the plan for M1. The others are measured against that plan.

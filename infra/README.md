@@ -31,7 +31,7 @@ terraform apply new.tfplan                     # does exactly what was shown
 3. **Spend cap:** Terraform cannot set it yet. Open [Budgets & alerts](https://console.cloud.google.com/billing/budgets), create a budget for this one project and the service "Cloud Run", per month, and choose the spend cap, or use [Google's interface](https://docs.cloud.google.com/billing/docs/how-to/budget-api-spend-cap). Google then [pauses Cloud Run](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps) at the amount, with a delay. It counts before discounts, so free seconds probably use it up too: 30 runs of 30 minutes would count as about $1.
 4. **Claude:** in the [Claude Console](https://platform.claude.com/keys/workload-identity), connect the job as described for [Google Cloud](https://platform.claude.com/docs/en/manage-claude/wif-providers/gcp). It asks for what `terraform output job_identity` shows. Put the IDs you get into `claude` and apply again.
 5. **GitHub:** protect `main` first, because whoever can change it changes the program that reads your files. Then save each line of `terraform output github_variables` as a [variable of the repository](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables), not as a secret. They show up in the public log of the deployment, which does no harm without your sign-in. From then on, every merge is deployed.
-6. **Test:** `PODCAST_PROJECT=<project> scripts/cloud.sh check`
+6. **Test:** `PODCAST_PROJECT=<project> scripts/cloud.sh check`. Wait about 20 minutes after step 2 first: in our first run, 4 minutes after setting it up, half of the messages still went to Google's own place outside the region.
 
 ## What limits the cost
 
