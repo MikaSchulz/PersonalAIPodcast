@@ -4,7 +4,10 @@ episode:
   profile_path: "private/profile.yaml"
   episodes_dir: "private/episodes"
   min_minutes: 3
-  max_minutes: 30
+  max_minutes: 30  # with the limit below, orders above 15 minutes are refused, see docs/costs.md
+  # How an episode is told: a file name from podcast/styles/, or auto. With auto, current events are told
+  # as news and a timeless topic as a conversation.
+  style: auto
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
   # Sites that forbid our use in words, in the comments of their robots.txt or in their terms (read on
@@ -237,10 +240,19 @@ episode:
     choose: "claude-sonnet-5-6"  # decides which pages are read
     read: "claude-haiku-5-5"
     check: "claude-sonnet-5-6"  # finds contradictions and gaps in the material
+    storyboard: "claude-sonnet-5-6"  # angle, order and one idea per section
     write: "claude-sonnet-5-6"
-    final_edit: "claude-sonnet-5-6"  # quality and facts
-    revise: "claude-sonnet-5-6"
-    check_changes: "claude-sonnet-5-6"
+    final_edit: "claude-sonnet-5-6"  # marks unsupported statements, gives advice
+    revise: "claude-sonnet-5-6"  # the writer repairs what was marked
+    check_changes: "claude-sonnet-5-6"  # compares the repaired sections
+
+# What is kept about the listener and how their episodes are told (docs/style-profile.md). Git ignores the folder.
+profiles:
+  dir: "private/profiles"
+  model: "claude-sonnet-5-6"  # reads a wish and describes it, code then picks the way of telling
+  # `main.py choose` stops before a run of it would cost more than this, in US dollars.
+  trial_limit_usd: 0.50
+  right_of_twenty: 17  # of every twenty wishes of a file, how many must be chosen right
 
 # Google's voice. Not connected yet, that follows in M2.
 tts:

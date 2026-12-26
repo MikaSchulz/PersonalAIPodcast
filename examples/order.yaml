@@ -9,8 +9,8 @@ topic: "How heat pumps work and whether they pay off in old houses"
 format: dialogue            # dialogue or monologue
 length_minutes: 15
 prior_knowledge: "I know what a heat pump is, but not how it works."
-tone: "relaxed, but factual"
-language_style: "everyday language, technical terms explained"
+tone: "serious and calm"
+language_style: "clear standard language, only unusual technical terms explained"
 
 # Replaces the interests from your profile for this episode.
 # interests:

@@ -16,8 +16,8 @@ FORMATS = ("dialogue", "monologue")
 DEFAULTS = {
     "type": "single",
     "format": "dialogue",
-    "tone": "relaxed, but factual",
-    "language_style": "everyday language, technical terms explained",
+    "tone": "serious and calm",
+    "language_style": "clear standard language, only unusual technical terms explained",
     "length_minutes": 15,
 }
 

@@ -75,17 +75,48 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "Why: decision 0008" "${CODE}/docs/decisions/0008-structured-knowledge-rag-later.md"
                         }
                     }
-                    script = component "script" "Writes the script, notes the claims behind it" {
+                    storyboard = component "storyboard" "Decides angle, order and one idea per section before anyone writes" {
+                        url "${CODE}/podcast/storyboard.py"
+                        properties {
+                            "Why: decision 0030" "${CODE}/docs/decisions/0030-storyboard-first-checker-marks-writer-repairs.md"
+                            "Why: decision 0029" "${CODE}/docs/decisions/0029-overviews-go-deep-on-a-few-stories.md"
+                        }
+                    }
+                    script = component "script" "Writes the script from the storyboard, repairs what was marked" {
                         url "${CODE}/podcast/script.py"
                         properties {
-                            "Why: decision 0016" "${CODE}/docs/decisions/0016-work-like-an-editorial-team.md"
+                            "Why: decision 0030" "${CODE}/docs/decisions/0030-storyboard-first-checker-marks-writer-repairs.md"
                             "What makes a good episode" "${CODE}/docs/quality.md"
                         }
                     }
-                    finalEdit = component "final_edit" "Checks quality and every fact, corrects with a reason" {
+                    styles = component "styles" "How an episode is told, as a file per style: for news, for a conversation" {
+                        url "${CODE}/podcast/styles.py"
+                        properties {
+                            "Why: decision 0030" "${CODE}/docs/decisions/0030-storyboard-first-checker-marks-writer-repairs.md"
+                            "The styles" "${CODE}/podcast/styles"
+                        }
+                    }
+                    passages = component "passages" "Writes sample passages for a profile, for a human to choose from" {
+                        url "${CODE}/podcast/passages.py"
+                    }
+                    choose = component "choose" "Reads a wish and picks the way of telling from the library" {
+                        url "${CODE}/podcast/choose.py"
+                        properties {
+                            "Design" "${CODE}/docs/style-profile.md"
+                            "Why: decision 0034" "${CODE}/docs/decisions/0034-style-from-properties-of-listener-and-occasion.md"
+                        }
+                    }
+                    profiles = component "profiles" "What is kept about one listener: background, notes, own style profiles, pairs, feedback" {
+                        url "${CODE}/podcast/profiles.py"
+                        properties {
+                            "Design" "${CODE}/docs/style-profile.md"
+                            "Why: decision 0009" "${CODE}/docs/decisions/0009-guardrails-for-stored-data.md"
+                        }
+                    }
+                    finalEdit = component "final_edit" "Marks what the material does not back, gives advice" {
                         url "${CODE}/podcast/final_edit.py"
                         properties {
-                            "Why: decision 0016" "${CODE}/docs/decisions/0016-work-like-an-editorial-team.md"
+                            "Why: decision 0030" "${CODE}/docs/decisions/0030-storyboard-first-checker-marks-writer-repairs.md"
                             "What makes a good episode" "${CODE}/docs/quality.md"
                         }
                     }
@@ -181,8 +212,21 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.planning
         podcast.program.episode -> podcast.program.research
         podcast.program.episode -> podcast.program.material
+        podcast.program.episode -> podcast.program.storyboard
         podcast.program.episode -> podcast.program.script
         podcast.program.episode -> podcast.program.finalEdit
+        podcast.program.episode -> podcast.program.styles
+        podcast.program.episode -> podcast.program.choose
+        podcast.program.episode -> podcast.program.passages
+        podcast.program.passages -> podcast.program.ai
+        podcast.program.passages -> podcast.program.prompting
+        podcast.program.passages -> podcast.program.styles
+        podcast.program.episode -> podcast.program.profiles
+        podcast.program.choose -> podcast.program.ai
+        podcast.program.choose -> podcast.program.profiles
+        podcast.program.choose -> podcast.program.prompting
+        podcast.program.choose -> podcast.program.styles
+        podcast.program.profiles -> podcast.program.styles
         podcast.program.episode -> podcast.program.steps
         podcast.program.episode -> podcast.program.costs
         podcast.program.episode -> podcast.program.optout
@@ -204,14 +248,24 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.material -> podcast.program.optout
         podcast.program.material -> podcast.program.planning
         podcast.program.material -> podcast.program.prompting
+        podcast.program.storyboard -> podcast.program.ai
+        podcast.program.storyboard -> podcast.program.material
+        podcast.program.storyboard -> podcast.program.planning
+        podcast.program.storyboard -> podcast.program.script
+        podcast.program.storyboard -> podcast.program.prompting
+        podcast.program.storyboard -> podcast.program.styles
         podcast.program.script -> podcast.program.ai
         podcast.program.script -> podcast.program.material
         podcast.program.script -> podcast.program.planning
         podcast.program.script -> podcast.program.prompting
+        podcast.program.script -> podcast.program.styles
         podcast.program.finalEdit -> podcast.program.ai
+        podcast.program.finalEdit -> podcast.program.costs
         podcast.program.finalEdit -> podcast.program.material
         podcast.program.finalEdit -> podcast.program.script
         podcast.program.finalEdit -> podcast.program.prompting
+        podcast.program.finalEdit -> podcast.program.styles
+        podcast.program.styles -> podcast.program.planning
         podcast.program.steps -> podcast.program.store
         podcast.program.costs -> podcast.program.store
         podcast.program.optout -> podcast.program.web
@@ -303,10 +357,14 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.script podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.styles podcast.program.choose podcast.program.passages podcast.program.profiles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             exclude "podcast.program.script -> podcast.program.planning"
+            exclude "podcast.program.styles -> podcast.program.planning"
+            exclude "podcast.program.episode -> podcast.program.styles"
+            exclude "podcast.program.storyboard -> podcast.program.planning"
+            exclude "podcast.program.storyboard -> podcast.program.material"
             autoLayout tb 200 100
         }
 
@@ -326,11 +384,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
             listener -> podcast.program.episode "gives the order"
             podcast.program.episode -> podcast.program.planning "makes the plan, the listener approves it"
             podcast.program.episode -> podcast.program.research "searches, chooses, reads"
-            podcast.program.episode -> podcast.program.material "checks, twice back to 3 at most"
-            podcast.program.episode -> podcast.program.script "writes the script, corrects its length once"
-            podcast.program.episode -> podcast.program.finalEdit "checks quality and facts"
-            podcast.program.episode -> podcast.program.script "revises weak passages, once"
-            podcast.program.episode -> podcast.program.finalEdit "checks what changed"
+            podcast.program.episode -> podcast.program.material "checks, once back to 3 at most"
+            podcast.program.episode -> podcast.program.storyboard "decides angle, order and one idea per section"
+            podcast.program.episode -> podcast.program.script "writes the script"
+            podcast.program.episode -> podcast.program.finalEdit "marks unsupported statements, gives advice"
+            podcast.program.episode -> podcast.program.script "repairs what was marked, once"
+            podcast.program.episode -> podcast.program.finalEdit "compares the repaired sections, cuts what is still unsupported"
             autoLayout lr 400 100
         }
 

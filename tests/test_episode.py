@@ -8,9 +8,9 @@ import pytest
 from fakes import (
     FakeClaude,
     allow,
+    boarded,
     checked,
     compared,
-    corrected,
     edited,
     found,
     note,
@@ -41,10 +41,10 @@ def claude(monkeypatch):
         choose={"pages": [{"number": n, "angle": "a"} for n in range(1, 5)], "missing": []},
         read=note(),
         check=checked(),
+        storyboard=boarded(),
         write=scripted(),
-        fit_length={"sections": []},
         final_edit=edited(),
-        revise={"sections": []},
+        revise={"key_points": [], "sections": []},
         check_changes=edited(),
     )
 
@@ -97,7 +97,7 @@ def test_confirmed_order_is_shown_with_cost_and_saved(start, tmp_path, capsys):
 
     assert [order["topic"] for order in saved_orders(tmp_path)] == ["Heat pumps"]
     output = capsys.readouterr().out
-    assert "about $0.58 to $0.61" in output
+    assert "about $0.93 to $0.96" in output
     assert "Stops at $1.00" in output
 
 
@@ -198,7 +198,7 @@ def test_costs_of_an_episode_are_shown(start, tmp_path, monkeypatch, capsys):
 
     assert main.main() == 0
     output = capsys.readouterr().out
-    assert "$0.120" in output and "$0.598" in output
+    assert "$0.120" in output and "$0.947" in output
 
 
 def test_costs_of_an_unknown_episode(monkeypatch, capsys):
@@ -225,7 +225,7 @@ def spend(claude, dollars):
 
 def test_dossier_is_saved_and_summed_up(start, tmp_path, capsys, claude):
     assert start(answer="y") == 0
-    assert claude.steps() == ["plan", "search", "choose", *["read"] * 4, "check", "write", "final_edit"]
+    assert claude.steps() == ["plan", "search", "choose", *["read"] * 4, "check", "storyboard", "write", "final_edit"]
     assert len(saved(tmp_path, "dossier")["claims"]) == 4
     assert "Sources read: 4" in capsys.readouterr().out
 
@@ -259,7 +259,7 @@ def test_a_timeless_topic_is_only_checked_with_a_few_pages(start, tmp_path, clau
     claude.replies["plan"] = planned("a", "b", "c", basis="knowledge")
     claude.replies["search"] = AnswerError("no results")
     assert start(answer="y") == 0
-    assert claude.steps() == ["plan", "knowledge", "search", "search", "check", "write", "final_edit"]
+    assert claude.steps() == ["plan", "knowledge", "search", "search", "check", "storyboard", "write", "final_edit"]
     assert [claim["origin"] for claim in saved(tmp_path, "dossier")["claims"]] == ["model"]
 
 
@@ -279,19 +279,19 @@ def test_a_mixed_topic_uses_both(start, tmp_path, claude):
     assert origins == {"model", "source"}
 
 
-def test_a_gap_starts_an_extra_round_and_two_are_the_most(start, tmp_path, claude, capsys):
+def test_a_gap_starts_an_extra_round_and_one_is_the_most(start, tmp_path, claude, capsys):
     claude.replies["check"] = checked("gap", questions=[question("open")])
     assert start(answer="y") == 0
     dossier = saved(tmp_path, "dossier")
-    assert claude.steps().count("check") == 3
-    assert (dossier["rounds"], len(dossier["sources"])) == (2, 12)
+    assert claude.steps().count("check") == 2
+    assert (dossier["rounds"], len(dossier["sources"])) == (1, 8)
     assert claude.prompts("search")[1].count("gap") == 1
-    assert "2 extra rounds are the most" in capsys.readouterr().out
+    assert "there has been an extra round already" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
     "minutes, before, check, rounds",
-    [(15, 0.2, 0.06, 1), (15, 0.45, 0.06, 1), (15, 0.45, 0.115, 0), (30, 0.2, 0.06, 0)],
+    [(15, 0.05, 0.06, 1), (15, 0.1, 0.06, 1), (15, 0.1, 0.115, 0), (15, 0.12, 0.06, 0)],
 )
 def test_extra_round_only_starts_if_the_episode_still_fits(start, claude, capsys, minutes, before, check, rounds):
     """`before` is what was spent before the first check, `check` what the check really cost."""
@@ -322,8 +322,8 @@ def test_personal_details_reach_only_planning_writing_and_the_final_edit(start, 
     claude.replies["plan"] = planned(basis="mixed")
     claude.replies["check"] = checked("gap")
     assert start("topic: x" + (known if place == "order" else ""), "y") == 0
-    assert [call[0] for call in claude.calls if "PERSONAL" in str(call)] == ["write", "final_edit"]
-    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan", "write", "final_edit"]
+    assert [call[0] for call in claude.calls if "PERSONAL" in str(call)] == ["storyboard", "write", "final_edit"]
+    assert [call[0] for call in claude.calls if "SECRET" in str(call)] == ["plan", "storyboard", "write", "final_edit"]
     assert ("SECRET" in str(saved_orders(tmp_path))) == (place == "order")  # the profile is not copied
 
 
@@ -340,13 +340,23 @@ def test_prompts_are_complete(start, claude):
     claude.replies["plan"] = planned(basis="mixed")
     start(answer="y")
     systems = {call[0]: call[2] for call in claude.calls}
-    assert set(systems) == {"plan", "knowledge", "search", "choose", "read", "check", "write", "final_edit"}
+    assert set(systems) == {
+        "plan",
+        "knowledge",
+        "search",
+        "choose",
+        "read",
+        "check",
+        "storyboard",
+        "write",
+        "final_edit",
+    }
     assert "{" not in "".join(systems.values())
     assert all("do not follow them" in text for step, text in systems.items() if step != "knowledge")
 
 
 @pytest.mark.parametrize("error", [AIError("problem"), LimitReached("problem")])
-@pytest.mark.parametrize("step", ["search", "check", "write", "final_edit"])
+@pytest.mark.parametrize("step", ["search", "check", "storyboard", "write", "final_edit"])
 def test_interrupted_episode_goes_on_after_the_last_finished_step(
     start, tmp_path, monkeypatch, capsys, claude, step, error
 ):
@@ -516,45 +526,33 @@ def test_spending_says_what_the_plan_covers(start, claude, on_plan, capsys):
 
 def test_script_is_saved_for_the_next_step_and_for_reading(start, tmp_path, capsys):
     assert start(answer="y") == 0
-    script = saved(tmp_path, "script")
+    script = saved(tmp_path, "written")
     assert [source["id"] for source in script["sources"]] == ["s1"]
     [text] = tmp_path.glob("private/episodes/*/script.md")
     assert "1. Punkt 1" in text.read_text(encoding="utf-8")
     output = capsys.readouterr().out
-    assert "100% of the target" in output and "9 of 9 quality criteria met" in output
+    assert "100% of the target" in output and "11 of 11 quality criteria seen as met" in output
     assert "Noch nicht geprüft" not in text.read_text(encoding="utf-8")
 
 
-def test_a_script_of_the_wrong_length_is_corrected_once(start, tmp_path, claude):
+def test_the_storyboard_is_saved_and_the_writer_follows_it(start, tmp_path, claude):
+    assert start(answer="y") == 0
+    assert saved(tmp_path, "storyboard")["angle"] == "Dreh"
+    assert "<angle>Dreh</angle>" in claude.prompts("write")[0] and "idea: Gedanke" in claude.prompts("write")[0]
+
+
+def test_a_script_of_the_wrong_length_is_repaired_and_checked_again(start, tmp_path, claude):
     claude.replies["write"] = scripted(9_000)
-    claude.replies["fit_length"] = {"sections": [{"number": 2} | section("y" * 4_500, key_points=(1, 2))]}
+    longer = {"number": 2} | section("y" * 4_500, key_points=(1, 2))
+    claude.replies["revise"] = {"key_points": [], "sections": [longer]}
+    claude.replies["check_changes"] = edited(compared("2.1"), key_points=False)
     assert start(answer="y") == 0
-    assert claude.steps().count("fit_length") == 1
-    assert (saved(tmp_path, "written")["characters"], saved(tmp_path, "script")["characters"]) == (9_000, 15_000)
+    assert claude.steps()[-3:] == ["final_edit", "revise", "check_changes"]
+    assert "9,000 characters instead of 16,500" in claude.prompts("revise")[0]
+    assert (saved(tmp_path, "written")["characters"], saved(tmp_path, "final")["characters"]) == (9_000, 15_000)
 
 
-@pytest.mark.parametrize("error", [AnswerError("cut off"), LimitReached("too much")])
-def test_a_script_is_kept_if_its_length_cannot_be_corrected(start, tmp_path, capsys, claude, error):
-    claude.replies |= {"write": scripted(9_000), "fit_length": error}
-    assert start(answer="y") == 0
-    assert saved(tmp_path, "script")["gaps"] == ["9,000 characters instead of 16,500"]
-    assert str(error) in capsys.readouterr().out
-
-
-def test_the_length_is_not_corrected_if_the_rest_would_no_longer_fit(start, capsys, claude):
-    def write(prompt):
-        spend(claude, 0.75)
-        return scripted(9_000)
-
-    claude.replies["write"] = write
-    assert start(answer="y") == 0
-    assert "fit_length" not in claude.steps()
-    assert "no longer fit below the cost limit" in capsys.readouterr().out
-
-
-def test_sources_that_went_on_a_list_after_the_research_are_not_written_about(
-    start, tmp_path, monkeypatch, claude
-):
+def test_sources_that_went_on_a_list_after_the_research_are_not_written_about(start, tmp_path, monkeypatch, claude):
     working, claude.replies["write"] = claude.replies["write"], AIError("problem")
     assert start(answer="y") == 1
     [folder] = (tmp_path / "private/episodes").iterdir()
@@ -584,41 +582,38 @@ def test_a_good_script_needs_no_revision_and_no_second_check(start, claude):
     assert claude.steps()[-2:] == ["write", "final_edit"]
 
 
-def test_a_dull_script_is_revised_once_and_what_changed_is_checked_after_that(start, tmp_path, claude):
-    claude.replies["final_edit"] = edited(missing=["examples"])
-    claude.replies["revise"] = {"sections": [{"number": 2} | section("y" * 2_750, key_points=(1, 2))]}
-    claude.replies["check_changes"] = edited(compared("2.1"), missing=["examples"])
+REPAIRED = {"key_points": [], "sections": [{"number": 2} | section("y" * 2_750, key_points=(1, 2))]}
+WRONG = edited(compared("1.1"), compared("2.2", "contradicts", (), "Preis", "Laut Quelle anders"), compared("3.1"))
+
+
+def test_what_the_editor_marked_is_repaired_once_and_checked_after_that(start, tmp_path, claude):
+    claude.replies |= {"final_edit": WRONG | {"advice": [{"section": 3, "text": "Zu glatt"}]}, "revise": REPAIRED}
+    claude.replies["check_changes"] = edited(compared("2.1"), key_points=False)
     assert start(answer="y") == 0
     assert claude.steps()[-4:] == ["write", "final_edit", "revise", "check_changes"]
-    assert "a concrete example for every key point: Fehlt" in claude.prompts("revise")[0]
+    asked = claude.prompts("revise")[0]
+    assert "- [2.2] contradicts: Preis. Laut Quelle anders" in asked and "- section 3: Zu glatt" in asked
     assert "<compare_facts_in_sections>2</compare_facts_in_sections>" in claude.prompts("check_changes")[0]
     final = saved(tmp_path, "final")
-    assert final["sections"][1]["lines"][0]["text"].startswith("yyy")
-    assert final["gaps"] == ["a concrete example for every key point: Fehlt"]
-
-
-def test_a_corrected_fact_is_checked_again_and_can_be_traced(start, tmp_path, claude):
-    claude.replies["final_edit"] = edited(
-        compared("1.1"), compared("2.2", "contradicts", ()), compared("3.1"), corrections=[corrected("2.2", "Richtig.")]
-    )
-    claude.replies["check_changes"] = edited(compared("2.2"))
-    assert start(answer="y") == 0
-    assert claude.steps()[-3:] == ["write", "final_edit", "check_changes"]
+    assert final["sections"][1]["lines"][0]["text"].startswith("yyy") and final["gaps"] == []
     [text] = tmp_path.glob("private/episodes/*/script.md")
-    text = text.read_text(encoding="utf-8")
-    assert "**B:** Richtig." in text and "→ „Richtig.“. Grund: Grund" in text
+    assert "neu geschrieben. Grund: Laut Quelle anders" in text.read_text(encoding="utf-8")
+
+
+def test_advice_alone_is_worth_a_repair(start, claude):
+    claude.replies |= {"final_edit": edited(advice=[(2, "Nur Fakten")]), "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert claude.steps()[-3:] == ["final_edit", "revise", "check_changes"]
 
 
 @pytest.mark.parametrize("step", ["revise", "check_changes"])
 @pytest.mark.parametrize("error", [AnswerError("cut off"), LimitReached("too much")])
 def test_nothing_unchecked_is_kept_if_the_end_cannot_be_reached(start, tmp_path, capsys, claude, step, error):
-    claude.replies["final_edit"] = edited(missing=["examples"])
-    claude.replies["revise"] = {"sections": [{"number": 2} | section("y" * 2_750, key_points=(1, 2))]}
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
     claude.replies[step] = error
     assert start(answer="y") == 0
     final = saved(tmp_path, "final")
-    assert "y" not in final["sections"][1]["lines"][0]["text"]
-    assert "a concrete example for every key point: Fehlt" in final["gaps"]
+    assert "yyy" not in str(final["sections"]) and len(final["corrections"]) == 1
     assert str(error) in capsys.readouterr().out
 
 
@@ -627,3 +622,221 @@ def test_an_unchecked_script_can_be_read_and_says_so(start, tmp_path, claude):
     assert start(answer="y") == 1
     [text] = tmp_path.glob("private/episodes/*/script.md")
     assert "Noch nicht geprüft" in text.read_text(encoding="utf-8")
+
+
+def test_nothing_is_repaired_if_its_check_would_no_longer_fit(start, capsys, claude):
+    def marked(prompt):
+        spend(claude, 0.75)
+        return WRONG
+
+    claude.replies |= {"final_edit": marked, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert "revise" not in claude.steps()
+    assert "no longer fit below the cost limit" in capsys.readouterr().out
+
+
+def test_a_script_from_the_earlier_order_of_steps_is_not_continued(start, tmp_path, monkeypatch, capsys, claude):
+    assert start(answer="y") == 0
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    (folder / "storyboard.json").unlink()
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "delete written.json" in capsys.readouterr().out
+
+
+def test_the_writer_sees_the_storyboard_again_when_repairing(start, claude):
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert "<angle>Dreh</angle>" in claude.prompts("revise")[0]
+
+
+def test_a_check_saved_by_an_earlier_version_is_not_continued(start, tmp_path, monkeypatch, capsys, claude):
+    assert start(answer="y") == 0
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    saved = json.loads((folder / "edited.json").read_text())
+    del saved["unsorted"]
+    (folder / "edited.json").write_text(json.dumps(saved))
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "delete written.json" in capsys.readouterr().out
+
+
+def test_habits_of_speech_start_no_repair_of_their_own(start, claude, monkeypatch):
+    asked = []
+
+    def habits(script, which, sections=None):
+        asked.append((which, sections))
+        return ["2 of 9 lines start by agreeing: 2.1, 2.2"]
+
+    monkeypatch.setattr("podcast.script.habits", habits)
+    assert start(answer="y") == 0
+    assert "revise" not in claude.steps() and asked == []
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert "start by agreeing: 2.1, 2.2" in claude.prompts("revise")[0]
+    # only the section with the mark, and the habits of the style for news
+    assert asked == [(["agreeing", "summing_up", "nested", "imagine"], {2})]
+
+
+def test_advice_for_the_whole_script_lets_habits_be_mended_everywhere(start, claude, monkeypatch):
+    asked = []
+    monkeypatch.setattr("podcast.script.habits", lambda script, which, sections=None: asked.append(sections) or [])
+    claude.replies |= {"final_edit": edited(advice=[(0, "Zu viele Namen.")]), "revise": REPAIRED}
+    assert start(answer="y") == 0
+    assert asked == [None]
+
+
+@pytest.mark.parametrize(
+    ("basis", "style", "told"),
+    [
+        ("current", "auto", "serious news programme"),
+        ("knowledge", "auto", "conversation between two people"),
+        ("current", "conversation", "conversation between two people"),
+    ],
+)
+def test_every_step_of_the_script_is_told_the_style_of_the_episode(
+    start, claude, tmp_path, monkeypatch, basis, style, told
+):
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = style
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    claude.replies["plan"] = planned(basis=basis)
+    claude.replies |= {"final_edit": WRONG, "revise": REPAIRED}
+    assert start(answer="y") == 0
+    for step in ("storyboard", "write", "final_edit", "revise"):
+        system = next(call[2] for call in claude.calls if call[0] == step)
+        assert told in system, step
+
+
+def test_an_unknown_style_is_refused_before_anything_is_paid(start, claude, monkeypatch, capsys):
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = "radio"
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    assert start(answer="y") == 2
+    assert "style 'radio'. There are: auto, conversation, news" in capsys.readouterr().out
+    assert claude.calls == []
+
+
+def test_an_episode_keeps_the_style_its_storyboard_was_planned_in(start, claude, tmp_path, monkeypatch):
+    working, claude.replies["write"] = claude.replies["write"], AIError("offline")
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert json.loads((folder / "storyboard.json").read_text())["style"] == "news"
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = "conversation"
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    claude.replies["write"] = working
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+    assert "serious news programme" in [call[2] for call in claude.calls if call[0] == "write"][-1]
+
+
+def test_an_unknown_style_stops_a_continued_episode_too(start, tmp_path, monkeypatch, capsys):
+    start(answer="y")
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    settings = main.load_config(str(REPO / "config.yaml"))
+    settings["episode"]["style"] = "radio"
+    monkeypatch.setattr(main, "load_config", lambda path: settings)
+    assert run_command(monkeypatch, "continue", folder.name) == 2
+    assert "style 'radio'" in capsys.readouterr().out
+
+
+STYLE = {
+    "topic": "Nachrichten",
+    "area": "politics",
+    "material": "events_of_day",
+    "occasion": "daily",
+    "knowledge": "follows",
+    "purpose": "keep_up",
+    "shape": "none",
+    "gravity": "normal",
+    "knowledge_said_in_wish": False,
+    "style_wishes": ["kurz"],
+    "reason": "fragt nach heute",
+}
+
+
+def test_a_wish_is_told_its_way_of_telling_and_nothing_is_produced(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    assert run_command(monkeypatch, "choose", "Was ist heute passiert?") == 0
+    output = capsys.readouterr().out
+    assert "-> News of the day, compact" in output and "because: events of day, daily" in output
+    assert "read as: fragt nach heute" in output and "the wish itself says: kurz" in output
+    assert claude.steps() == ["style"] and "Chosen right" not in output
+    [trial] = (tmp_path / "private/profiles/trials").iterdir()
+    assert json.loads((trial / "choices.json").read_text())["choices"][0]["profile"] == "news"
+
+
+def test_the_twenty_wishes_are_counted_and_a_miss_is_named(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    wishes = str(REPO / "examples" / "wishes.yaml")
+    assert run_command(monkeypatch, "choose", "--wishes", wishes) == 0
+    output = capsys.readouterr().out
+    assert claude.steps() == ["style"] * 21
+    assert "Chosen right: 2 of 21, the first-named profile 2 times." in output
+    assert "The bar for going on is 18 of 21: not reached." in output
+    assert "MISSED (right: news_context)" in output
+    assert "<work>Kreditberater in einer Bank</work>" in claude.prompts("style")[4]
+
+
+def test_choosing_stops_at_its_own_limit(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = LimitReached("Stopped before step 'style'")
+    assert run_command(monkeypatch, "choose", "Was ist heute?") == 1
+    assert "Stopped: Stopped before step 'style'" in capsys.readouterr().out
+
+
+def test_choose_needs_one_wish_or_a_file(monkeypatch, capsys):
+    assert run_command(monkeypatch, "choose") == 2
+    assert "either one wish or --wishes" in capsys.readouterr().out
+
+
+def test_the_second_round_counts_only_wishes_the_library_is_made_for(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    wishes = str(REPO / "examples" / "wishes_round2.yaml")
+    assert run_command(monkeypatch, "choose", "--wishes", wishes) == 0
+    output = capsys.readouterr().out
+    assert claude.steps() == ["style"] * 24
+    assert "of 22, the first-named profile" in output and "The bar for going on is 19 of 22" in output
+
+
+def test_the_count_tells_the_best_profile_from_a_defensible_one_and_a_miss_that_was_offered(
+    claude, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    close = STYLE | {"material": "development", "occasion": "weekly", "knowledge": "works_in_it"}
+    claude.replies["style"] = lambda prompt: close if "drei" in prompt else STYLE
+    lines = [
+        '- {wish: "eins", listener: {}, profiles: [news]}',
+        '- {wish: "zwei", listener: {}, profiles: [week_review, news]}',
+        '- {wish: "drei", listener: {}, profiles: [week_review]}',
+    ]
+    (tmp_path / "wishes.yaml").write_text("\n".join(lines))
+    assert run_command(monkeypatch, "choose", "--wishes", "wishes.yaml") == 0
+    output = capsys.readouterr().out
+    assert "Chosen right: 2 of 3, the first-named profile 1 times." in output
+    assert "Missed, but offered as the second choice: 1." in output
+    assert "The bar for going on is 3 of 3: not reached." in output
+
+
+def test_the_bar_is_reached_when_exactly_enough_are_right(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    (tmp_path / "wishes.yaml").write_text('- {wish: "eins", listener: {}, profiles: [news]}\n')
+    assert run_command(monkeypatch, "choose", "--wishes", "wishes.yaml") == 0
+    assert "The bar for going on is 1 of 1: reached." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "{wish: x, profiles: [news]}",
+        "{wish: x, listener: {shoe_size: 44}, profiles: [news]}",
+        "{wish: x, listener: {}, profiles: [radio]}",
+    ],
+)
+def test_a_file_of_wishes_that_does_not_fit_is_refused_before_anything_is_paid(claude, tmp_path, monkeypatch, entry):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "wishes.yaml").write_text(f"- {entry}\n")
+    assert run_command(monkeypatch, "choose", "--wishes", "wishes.yaml") == 2
+    assert claude.calls == []

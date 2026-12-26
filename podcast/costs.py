@@ -31,7 +31,7 @@ class Research:
 
 RESEARCH = {CURRENT: Research(5, 15), MIXED: Research(3, 10), KNOWLEDGE: Research(2, 5)}
 ROUND = Research(2, 5)  # an extra round, if something is missing
-MAX_ROUNDS = 2
+MAX_ROUNDS = 1
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,8 @@ class StepAssumption:
     grows_with_length: bool = False
 
 
-# Tokens per call for a 15-minute episode. "search" and "read" follow the first real run, the rest is assumed.
+# Tokens per call for a 15-minute episode. "search", "read", "write" and "revise" follow real runs, the
+# rest is assumed. Thinking counts as written.
 # "choose" is counted per search, because every search adds pages to choose from.
 ASSUMPTIONS = {
     "plan": StepAssumption(read=17_000, written=1_500),
@@ -50,14 +51,30 @@ ASSUMPTIONS = {
     "choose": StepAssumption(read=1_200, written=600),
     "read": StepAssumption(read=14_500, written=1_600),
     "check": StepAssumption(read=12_000, written=4_000),
-    "write": StepAssumption(read=17_000, written=10_000, grows_with_length=True),
-    "final_edit": StepAssumption(read=22_000, written=7_000, grows_with_length=True),
-    "revise": StepAssumption(read=18_000, written=3_000, grows_with_length=True),
-    "check_changes": StepAssumption(read=12_000, written=1_500, grows_with_length=True),
+    "storyboard": StepAssumption(read=14_500, written=7_000, grows_with_length=True),
+    "write": StepAssumption(read=19_000, written=13_600, grows_with_length=True),
+    "final_edit": StepAssumption(read=24_000, written=13_700, grows_with_length=True),
+    "revise": StepAssumption(read=29_000, written=8_500, grows_with_length=True),
+    "check_changes": StepAssumption(read=24_000, written=5_300, grows_with_length=True),
 }
-AFTER_RESEARCH = ("write", "final_edit", "revise", "check_changes")
-# Only paid if the script missed the wanted length, so it is not part of the estimate.
-FIT_LENGTH = StepAssumption(read=25_000, written=5_000, grows_with_length=True)
+AFTER_RESEARCH = ("storyboard", "write", "final_edit", "revise", "check_changes")
+
+
+def final_edit_room(length_minutes: float) -> int:
+    """The most tokens the final edit may write. All of it has to be left below the limit before it starts."""
+    return round(17_500 + 500 * length_minutes)
+
+
+def check_changes_room(length_minutes: float) -> int:
+    """The most tokens the check of the repair may write."""
+    return round(5_500 + 300 * length_minutes)
+
+
+def repair_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
+    """A repair that cannot be checked afterwards is thrown away, so both have to fit below the limit."""
+    repair = estimate(models, length_minutes)["revise"]
+    read = round(17_000 + 600 * length_minutes)
+    return spent + repair + cost(models["check_changes"], Usage(read, check_changes_room(length_minutes))) <= limit
 
 
 def estimate(models: dict[str, str], length_minutes: float, basis: str = CURRENT, rounds: int = 0) -> dict[str, float]:
@@ -101,15 +118,16 @@ def round_fits(
     without, with_round = (estimate(models, length_minutes, rounds=rounds) for rounds in (0, 1))
     extra = sum(with_round.values()) - sum(without.values())
     check = without["check"] if before_check else 0
-    return spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) <= limit
+    if spent + check + extra + sum(without[step] for step in AFTER_RESEARCH) > limit:
+        return False
+    writing = without["storyboard"] + without["write"]
+    return final_edit_can_start(models, length_minutes, spent + check + extra + writing, limit)
 
 
-def length_fix_fits(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
-    """Says whether correcting the length and everything after the script are likely to stay below the limit."""
-    steps = estimate(models, length_minutes)
-    usage = Usage(FIT_LENGTH.read, FIT_LENGTH.written)
-    fix = cost(models["write"], usage) * length_minutes / REFERENCE_MINUTES
-    return spent + fix + sum(steps[step] for step in AFTER_RESEARCH if step != "write") <= limit
+def final_edit_can_start(models: dict[str, str], length_minutes: float, spent: float, limit: float) -> bool:
+    """Without the final edit, everything paid before ends in an unchecked script."""
+    read = round(17_000 + 600 * length_minutes)  # 24,700 were measured for 15 minutes
+    return spent + cost(models["final_edit"], Usage(read, final_edit_room(length_minutes))) <= limit
 
 
 @dataclass(frozen=True)

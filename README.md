@@ -37,9 +37,9 @@ Change your copies in `private/` and start:
 
 The program shows the order with its estimated cost and asks before it starts. Then it plans the episode for about 4 cents and shows the plan: the question it answers, its points, whether it needs current sources, and the searches. Accept it with `y`, or write what should be different.
 
-After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, at most twice. Pages that opt out of automated use are skipped and counted. Writing and checking have not been tried with the real Claude API yet, the research has.
+After that it researches and saves a dossier: claims in our own words, each with a link to its source or marked as the AI's own knowledge. If something important is missing, it searches again, once at most. Pages that opt out of automated use are skipped and counted. Research, writing and the final edit have been tried with real Claude. The storyboard and the repair in their present form have only run with stand-ins.
 
-Then it writes the script and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. If the length is off by more than a fifth, it is corrected once. A final edit then checks the [quality](docs/quality.md) and compares every fact with the dossier. Wrong or unsupported statements are corrected or cut, and weak passages are rewritten once. `script.md` lists every correction with its reason, and what is still missing. The check is made by an AI too and can miss mistakes.
+Then it plans the script in a storyboard, as an editorial team would: the angle, the order, one idea and one scene per section, and what is left out. It writes the script from that and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. A final edit compares every statement with the dossier, marks what is not backed and gives up to three pieces of advice. The writer repairs the marked sections once, the repaired sections are compared again, and what is still unsupported is cut. `script.md` lists what was rewritten or cut with the reason, the advice, and what is still missing. The check is made by an AI too and can miss mistakes. Whether an episode [grips](docs/quality.md) is for you to say.
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
@@ -60,7 +60,7 @@ claude auth login
 - Only for yourself: a plan must not answer for other listeners. Results can differ a little from the API.
 - Claude Code adds the email address of your account to every call. Nothing else from your computer gets in, apart from its system and folder names.
 
-**Tried with a real plan only once**, with one short question. A whole episode has not run this way yet.
+**Tried with a real plan:** one short question and two scripts with their final edit, in the order of steps before the storyboard.
 
 ## Work on the code
 
@@ -71,4 +71,6 @@ claude auth login
 
 Every package has one exact version, so your computer and the checks use the same ones. To add or change a package, edit `requirements.in` or `requirements-dev.in` and run the command at the top of that file with [uv](https://docs.astral.sh/uv/). Updates arrive once a month as a pull request from Dependabot. After pulling one, run the first command above again.
 
-The checks need neither network nor sign-in. Settings are in [config.yaml](config.yaml), rules for working with Claude in [CLAUDE.md](CLAUDE.md).
+`python3 main.py choose "Was ist heute passiert?"` says which way of telling a wish would get and why, without producing anything ([design](docs/style-profile.md)). `python3 main.py passages how_to` writes sample passages for a profile of the library, two of which are kept for you to choose from.
+
+The checks need neither network nor sign-in. Settings are in [config.yaml](config.yaml), among them `style`: how an episode is told, a file from [podcast/styles](podcast/styles) or `auto`. Rules for working with Claude in [CLAUDE.md](CLAUDE.md).

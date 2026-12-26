@@ -4,6 +4,8 @@
 python3 main.py episode private/order.yaml     # start one
 python3 main.py continue <episode>             # go on after an interruption
 python3 main.py costs <episode>                # what it has cost
+python3 main.py choose "Was ist heute passiert?" # which way of telling a wish gets, nothing is produced
+python3 main.py passages how_to                # sample passages for a profile, to choose from
 """
 
 import argparse
@@ -40,6 +42,13 @@ def parse_args() -> argparse.Namespace:
     continue_parser.add_argument("--yes", action="store_true", help="Accept the plan without asking")
     costs_parser = commands.add_parser("costs", help="Show what an episode has cost, compared with the estimate")
     costs_parser.add_argument("episode", help="Name of the episode's folder")
+    choose_parser = commands.add_parser("choose", help="Say which way of telling a wish gets. Produces nothing")
+    choose_parser.add_argument("wish", nargs="?", help="The wish in your own words")
+    choose_parser.add_argument("--wishes", help="A file of wishes with the right answers, see examples/wishes.yaml")
+    choose_parser.add_argument("--ai", choices=episode.WAYS, default=episode.API, help=f"{ai_help} (default: api)")
+    passages_parser = commands.add_parser("passages", help="Write sample passages for profiles of the library")
+    passages_parser.add_argument("profiles", nargs="+", help="Names of profiles, as in podcast/styles")
+    passages_parser.add_argument("--ai", choices=episode.WAYS, default=episode.API, help=f"{ai_help} (default: api)")
     return parser.parse_args()
 
 
@@ -50,6 +59,13 @@ def main() -> int:
         return episode.run(args.order, config, assume_yes=args.yes, way=args.ai)
     if args.command == "continue":
         return episode.resume(args.episode, config, assume_yes=args.yes, way=args.ai)
+    if args.command == "choose":
+        if bool(args.wish) == bool(args.wishes):
+            print("Give either one wish or --wishes with a file.")
+            return 2
+        return episode.choose_style(args.wish, args.wishes, config, way=args.ai)
+    if args.command == "passages":
+        return episode.make_passages(args.profiles, config, way=args.ai)
     return episode.show_costs(args.episode, config)
 
 
