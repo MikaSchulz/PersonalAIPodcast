@@ -13,6 +13,16 @@ updates:
       security:
         applies-to: security-updates
         patterns: ["*"]
+  - package-ecosystem: npm  # the app in app/
+    directory: /app
+    schedule:
+      interval: monthly
+    groups:
+      app:
+        patterns: ["*"]
+      app-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
