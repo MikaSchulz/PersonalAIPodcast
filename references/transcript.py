@@ -126,7 +126,7 @@ def guess_names(spoken: list[Passage], groups: dict[int, int]) -> dict[int, str]
         return {}
     start, end = spoken[0].start, spoken[-1].end
     talk = sum(passage.end - passage.start for passage in spoken)
-    names, used = {}, {"Host": 0, "Station voice": 0, "Guest": 0}
+    names, used = {}, {"Host": 0, "Station voice": 0, "Guest": 0, "Unclear": 0}
     for group in dict.fromkeys(groups.get(passage.speaker, passage.speaker) for passage in spoken):
         own = [passage for passage in spoken if groups.get(passage.speaker, passage.speaker) == group]
         seconds = sum(passage.end - passage.start for passage in own)
@@ -137,8 +137,7 @@ def guess_names(spoken: list[Passage], groups: dict[int, int]) -> dict[int, str]
         elif share <= STATION_SHARE and throughout and len(own) > 1:
             role = "Station voice"
         elif seconds < TOO_SHORT:
-            names |= {passage.speaker: "Unclear" for passage in own}
-            continue
+            role = "Unclear"
         else:
             role = "Guest"
         number = used[role]

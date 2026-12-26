@@ -77,12 +77,15 @@ def transcribe(audio: Path, models: Path, speakers: int | None = None) -> tuple[
     speech, changes, voices = (_model(model, models) for model in (SPEECH, CHANGES, VOICES))
     samples = _read(audio)
     seconds = len(samples) / RATE
-    logger.info("Step 1 of 3: recognising the words of %.0f minutes of audio.", seconds / 60)
+    steps = 2 if speakers else 3  # with a given number, voices() is not needed
+    logger.info("Step 1 of %d: recognising the words of %.0f minutes of audio.", steps, seconds / 60)
     with Progress("Words") as progress:
         words = _words(samples, speech, progress)
     if not words:
         raise SpeechError("No speech was found in the audio.")
-    logger.info("Step 2 of 3: recognising when the speaker changes. This takes the longest, and its bar starts late.")
+    logger.info(
+        "Step 2 of %d: recognising when the speaker changes. This takes the longest, and its bar starts late.", steps
+    )
     with Progress("Speakers") as progress:
         turns = _turns(samples, changes, voices, speakers, progress)
     return words, turns, seconds

@@ -569,8 +569,8 @@ def test_only_who_is_heard_throughout_is_host_or_station_voice():
 
 
 def test_a_moment_of_speech_does_not_make_a_guest():
-    spoken = [Passage(0, 50, 1, "a"), Passage(50, 50.7, 2, "b"), Passage(51, 100, 1, "c")]
-    assert guess_names(spoken, {1: 1}) == {1: "Host A", 2: "Unclear"}
+    spoken = [Passage(0, 50, 1, "a"), Passage(50, 50.7, 2, "b"), Passage(51, 52, 3, "c"), Passage(52, 100, 1, "d")]
+    assert guess_names(spoken, {1: 1}) == {1: "Host A", 2: "Unclear 1", 3: "Unclear 2"}
 
 
 def test_the_opt_out_check_of_a_real_run_is_guarded(config, monkeypatch):
@@ -592,6 +592,6 @@ def test_the_opt_out_check_of_a_real_run_is_guarded(config, monkeypatch):
         )
         == 0
     )
-    for address in ("https://podcasters.spotify.com/x", "https://i.scdn.co/x"):
+    for address in ("https://podcasters.spotify.com/x", "https://i.scdn.co/x", "https://a.spotifycdn.com/x"):
         with pytest.raises(web.WebError, match="Spotify"):
             fetches[0](address)
