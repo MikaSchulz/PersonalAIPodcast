@@ -11,7 +11,7 @@ from datetime import date
 import yaml
 
 from podcast import material, script, storage
-from podcast.ai import AI
+from podcast.ai import AI, AIError
 from podcast.guide import GuideError
 from podcast.prompting import TEXT, list_of, object_of, system_prompt
 
@@ -41,6 +41,9 @@ def recipe(guide: dict) -> dict:
     missing = [key for key in ORDERS + SETTINGS if not isinstance(given, dict) or key not in given]
     if missing:
         raise GuideError(f"The recipe of the writing guide lacks: {', '.join(missing)}")
+    empty = [key for key in ORDERS + SETTINGS if not given[key] or not isinstance(given[key], str | list)]
+    if empty:
+        raise GuideError(f"The recipe of the writing guide says nothing for: {', '.join(empty)}")
     return given
 
 
@@ -56,7 +59,10 @@ def load_brief(path: str) -> dict | None:
     missing = [key for key in ("listener", "values", "length") if not isinstance(brief, dict) or not brief.get(key)]
     if missing:
         raise GuideError(f"{path} lacks: {', '.join(missing)}")
-    return {"extra": "", "pieces": 3} | brief
+    brief = {"extra": "", "pieces": 3} | brief
+    if type(brief["pieces"]) is not int or brief["pieces"] < 1:
+        raise GuideError(f"{path}: pieces must be a whole number from 1, not '{brief['pieces']}'.")
+    return brief
 
 
 def day(today: date) -> str:
@@ -121,7 +127,7 @@ def _meaning(guide: dict, scale: str, values: dict) -> dict:
 def choose(order: dict, dossier: dict, count: int, claude: AI, model: str) -> list[dict]:
     """Picks the stories of the episode and their order. Each gets a title and the claims that belong to it."""
     publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
-    claims = script.usable_claims(dossier)
+    claims = [claim for claim in script.usable_claims(dossier) if claim.get("sure", True)]
     listing = "\n".join(f"[{claim['id']}] ({material.origin(claim, publishers)}) {claim['text']}" for claim in claims)
     prompt = (
         f"<topic>{order['topic']}</topic>\n<question>{dossier['question']}</question>\n\n<claims>\n{listing}\n</claims>"
@@ -133,7 +139,10 @@ def choose(order: dict, dossier: dict, count: int, claude: AI, model: str) -> li
         {"title": story["title"], "claims": material.known(story["claims"], known)}
         for story in answer.data["stories"][:count]
     ]
-    return [story for story in stories if story["claims"]]
+    stories = [story for story in stories if story["claims"]]
+    if not stories:
+        raise AIError("The choice of stories named no story with claims from the material. Nothing was written.")
+    return stories
 
 
 def material_of(story: dict, dossier: dict) -> str:
@@ -189,7 +198,9 @@ class Orders:
         return self._fill(self.recipe["write"], plan=plan)
 
     def is_fine(self, findings: str) -> bool:
-        return self.recipe["nothing_to_change"] in findings
+        """A check ends with its verdict, so only its last line counts."""
+        lines = [line.strip() for line in findings.split("\n") if line.strip()]
+        return bool(lines) and lines[-1].replace("**", "") == self.recipe["nothing_to_change"]
 
 
 def make(story: dict, dossier: dict, guide: dict, brief: dict, claude: AI, models: dict, today: date) -> dict:
@@ -205,11 +216,14 @@ def make(story: dict, dossier: dict, guide: dict, brief: dict, claude: AI, model
         plan = asked.plan_of(ask("correct", models["revise"], asked.correct(plan, plan_findings)))
     text = ask("write", models["write"], asked.write(plan))
     first, findings = text, ask("check", models["final_edit"], asked.check_text(text))
+    still = ""
     if not asked.is_fine(findings):
         text = ask("correct", models["revise"], asked.correct(text, findings))
+        again = ask("check", models["final_edit"], asked.check_text(text))  # a correction is checked, not trusted
+        still = "" if asked.is_fine(again) else again
     return story | {
         "plan": plan, "plan_findings": plan_findings, "written": first, "findings": findings, "text": text,
-        "corrected": text != first,
+        "corrected": text != first, "still_open": still,
     }  # fmt: skip
 
 
@@ -219,13 +233,19 @@ def readable(pieces: dict) -> str:
     for piece in pieces["pieces"]:
         note = "nach der Belegprüfung berichtigt" if piece["corrected"] else "unverändert nach der Belegprüfung"
         parts += [f"## {piece['title']}", piece["text"], f"_{', '.join(piece['claims'])}: {note}_"]
+        if piece["corrected"]:
+            parts.append(f"Befund der Belegprüfung:\n\n{piece['findings']}")
+        if piece["still_open"]:
+            parts.append(f"**Nach der Berichtigung noch offen:**\n\n{piece['still_open']}")
     return "\n\n".join(parts) + "\n"
 
 
 def describe(pieces: dict) -> str:
     corrected = sum(piece["corrected"] for piece in pieces["pieces"])
+    still = sum(bool(piece["still_open"]) for piece in pieces["pieces"])
     words = sum(len(piece["text"].split()) for piece in pieces["pieces"])
     return (
         f"Pieces: {len(pieces['pieces'])}, written with version {pieces['guide']} of the writing guide, "
-        f"{words} words in all, {corrected} corrected after the check against the material"
+        f"{words} words in all, {corrected} corrected after the check against the material, "
+        f"{still} with findings still open"
     )

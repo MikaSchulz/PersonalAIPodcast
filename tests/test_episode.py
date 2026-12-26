@@ -888,6 +888,30 @@ def test_a_guide_without_recipe_stops_the_episode_before_a_piece_is_paid(start, 
     assert "pieces" not in claude.steps()
 
 
+def test_a_begun_episode_stays_with_its_storyboard(start, claude, tmp_path, monkeypatch):
+    working, claude.replies["write"] = claude.replies["write"], AIError("offline")
+    assert start(answer="y") == 1
+    own_guide(tmp_path)
+    claude.replies["write"] = working
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert run_command(monkeypatch, "continue", folder.name) == 0
+    assert "pieces" not in claude.steps()
+
+
+def test_a_begun_episode_of_pieces_goes_on_only_with_its_version_of_the_guide(
+    start, claude, tmp_path, monkeypatch, capsys
+):
+    own_guide(tmp_path)
+    claude.replies |= {"pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}]}, "piece_plan": AIError("offline")}
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    begun = json.loads((folder / "stories.json").read_text())
+    assert begun["guide"] == 4
+    (folder / "stories.json").write_text(json.dumps(begun | {"guide": 3}), encoding="utf-8")
+    assert run_command(monkeypatch, "continue", folder.name) == 1
+    assert "begun with version 3 of the writing guide" in capsys.readouterr().out
+
+
 def test_without_a_brief_the_episode_is_made_from_a_storyboard(start, claude, tmp_path):
     own_guide(tmp_path)
     (tmp_path / "private/brief.yaml").unlink()

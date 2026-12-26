@@ -298,13 +298,19 @@ def _write_pieces(
     def choose(results: dict) -> dict:
         material.require_enough(usable)
         print("Choosing the stories ...")
-        return {"stories": pieces.choose(order, usable, brief["pieces"], claude, models["storyboard"])}
+        chosen = pieces.choose(order, usable, brief["pieces"], claude, models["storyboard"])
+        return {"stories": chosen, "guide": written_by["version"]}
 
     steps = {"stories": choose}
     for number in range(1, brief["pieces"] + 1):
 
         def piece(results: dict, number: int = number) -> dict:
             stories = results["stories"]["stories"]
+            if results["stories"]["guide"] != written_by["version"]:  # one episode, one version of the guide
+                raise guide.GuideError(
+                    f"This episode was begun with version {results['stories']['guide']} of the writing guide, "
+                    f"and version {written_by['version']} is in force now. Start a new episode."
+                )
             if number > len(stories):
                 return {}
             print(f"Piece {number}: {stories[number - 1]['title']} ...")

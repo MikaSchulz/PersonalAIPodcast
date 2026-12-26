@@ -124,12 +124,12 @@ Estimated on 2026-12-26, nothing measured yet. Assumptions: orders of 6,000 to 1
 | Step | Calls per piece | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
 | Plan | 1 | 3,300 | 3,500 | $0.042 |
-| Check, of plan and text | 2 | 2,400 | 2,000 | $0.050 |
+| Check, of plan and text, and of a corrected text | 2 to 3 | 2,400 | 2,000 | $0.050 to $0.074 |
 | Correction, only if a check asks | 0 to 2 | 2,700 | 2,500 | $0 to $0.061 |
 | Writing | 1 | 3,500 | 2,000 | $0.027 |
-| **One piece** | 4 to 6 | | | **$0.12 to $0.18** |
+| **One piece** | 4 to 7 | | | **$0.12 to $0.21** |
 
-Picking the stories reads the claims once, about $0.03. An episode of three pieces is then about $0.40 to $0.57 without research. The estimate printed before a run does not know this way yet; the limit per episode stops both ways.
+Picking the stories reads the claims once, about $0.03. An episode of three pieces is then about $0.40 to $0.65 without research. The estimate printed before a run does not know this way yet; the limit per episode stops both ways.
 
 ## Later: series
 
