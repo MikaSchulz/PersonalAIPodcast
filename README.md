@@ -43,6 +43,22 @@ Then it writes the script and saves it as `script.md` for reading, with key poin
 
 If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
 
+`.venv/bin/python main.py check` tests for free whether files, profile and sign-in work.
+
+## On Google Cloud
+
+The same program can run as a job on Google Cloud, with the files in a private bucket. **Prepared, but not set up yet.** [infra](infra/README.md) describes the setup. Nobody can answer questions there, so an episode takes two commands:
+
+```
+export PODCAST_PROJECT=<your project>
+scripts/cloud.sh plan private/order.yaml
+scripts/cloud.sh change <episode> "what should be different"     # only if needed
+scripts/cloud.sh continue <episode> --yes
+scripts/cloud.sh get <episode>
+```
+
+With [Docker](https://docs.docker.com/desktop/), the setup runs on your own computer too, with stand-ins for bucket and database: `docker compose run --build --rm podcast check`.
+
 ## Try it out on your Claude plan
 
 If you have a paid Claude plan, your own tests can use its limits instead of API credit ([decision 0028](docs/decisions/0028-ai-access-behind-a-port.md)). It needs [Claude Code](https://code.claude.com/docs/en/setup), up to date and signed in with your Claude account:

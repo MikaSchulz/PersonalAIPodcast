@@ -1,0 +1,30 @@
+# The setup of Google Cloud on your own computer, with Google's own database emulator and a stand-in for the
+# bucket. Nothing is paid and no real data is touched. Everything is gone after `docker compose down`.
+#
+#   docker compose run --build --rm podcast check
+#
+# Claude is the only part without a stand-in, so `check` says that its sign-in is broken here.
+services:
+  podcast:
+    build: .
+    environment:
+      PODCAST_STORAGE: gs://podcast
+      STORAGE_EMULATOR_HOST: http://bucket:4443
+      FIRESTORE_EMULATOR_HOST: database:8080
+      GOOGLE_CLOUD_PROJECT: demo-podcast  # Google never contacts real projects for names with "demo-"
+    depends_on:
+      bucket: {condition: service_started}
+      database: {condition: service_healthy}
+
+  bucket:
+    image: fsouza/fake-gcs-server:1.56.1@sha256:797ce226d62f947c009dc40246b30cfb456b8473d8241407f9d6f2c04e4d69ef
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/podcast && exec /bin/fake-gcs-server -scheme http -public-host bucket:4443 -backend memory -data /data"]
+
+  database:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.2-emulators@sha256:a3c59aaecf004bc3f1d17fa32e2603480b443357886350aed6a7089ee9a6f836
+    command: gcloud emulators firestore start --host-port=0.0.0.0:8080
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
+      interval: 2s
+      timeout: 2s
+      retries: 60

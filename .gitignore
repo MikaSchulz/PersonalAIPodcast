@@ -17,3 +17,9 @@ venv/
 # Written by Structurizr when the architecture is opened
 /docs/.structurizr/
 /docs/workspace.json
+
+# Terraform: downloads, settings with real IDs and plans. The state is in private/
+/infra/.terraform/
+/infra/*.tfvars
+/infra/*.tfplan
+*.tfstate*

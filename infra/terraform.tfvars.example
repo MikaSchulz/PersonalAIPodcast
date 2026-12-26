@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars, which Git ignores.
+project_id           = "my-podcast-app"
+github_repository_id = "1234567"
+
+# Leave out until the billing account may be linked. Then everything beyond the free database appears.
+# billing_account = "012345-6789AB-CDEF01"
+
+# From the Claude Console, once the job exists: README.md, step 4
+# claude = {
+#   federation_rule_id = "fdrl_..."
+#   organization_id    = "..."
+#   service_account_id = "svac_..."
+# }
