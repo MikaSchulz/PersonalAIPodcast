@@ -13,7 +13,7 @@ import yaml
 from podcast import optout, web
 from references import library, lookup, speech
 from references.progress import Progress
-from references.transcript import Passage, Turn, Word, measure, passages, readable
+from references.transcript import Passage, Turn, Word, measure, passages, readable, rename
 
 ID = "0123456789abcdefABCDEF"
 LINK = f"https://open.spotify.com/intl-de/episode/{ID}?si=abc"
@@ -385,3 +385,62 @@ def test_progress_is_silent_without_a_terminal_and_without_a_total():
     assert file.getvalue() == ""
     with Progress("Loading", Terminal()) as progress:
         assert progress(1, None) == 0
+
+
+def test_the_same_name_joins_a_voice_that_was_split():
+    spoken = [Passage(0, 2, 1, "Guten Abend"), Passage(2.5, 4, 3, "zusammen."), Passage(5, 6, 2, "Hallo.")]
+    joined = rename(spoken, {1: "Anna", 2: "", 3: "Anna"})
+    assert [(p.speaker, p.text) for p in joined] == [("Anna", "Guten Abend zusammen."), ("Speaker 2", "Hallo.")]
+    assert rename(spoken, {1: "Anna", 3: 1}) == joined  # "3: 1" means the same
+    assert rename(spoken, {1: 3, 3: 1})  # a circle does not hang
+
+
+def edit(folder, before, after):
+    file = folder / "about.yaml"
+    text = file.read_text(encoding="utf-8")
+    assert before in text
+    file.write_text(text.replace(before, after), encoding="utf-8")
+
+
+def test_names_from_about_reach_transcript_and_measures(config, tmp_path):
+    run(config)
+    (folder,) = (tmp_path / "ex").iterdir()
+    recognised = (folder / "transcript.json").read_bytes()
+    edit(folder, '1: ""', '1: "Host A"')
+    assert library.name_speakers(None, config) == 0
+    assert "**00:00 Host A:** Guten Abend" in (folder / "transcript.md").read_text(encoding="utf-8")
+    assert list(json.loads((folder / "measures.json").read_text(encoding="utf-8"))["speakers"]) == [
+        "Host A",
+        "Speaker 2",
+    ]
+    edit(folder, '2: ""', '2: "Host A"')
+    assert library.name_speakers(str(folder), config) == 0
+    assert json.loads((folder / "measures.json").read_text(encoding="utf-8"))["handovers"] == 0
+    assert (folder / "transcript.json").read_bytes() == recognised
+
+
+def test_an_older_example_gets_the_list_and_keeps_the_notes(config, tmp_path):
+    run(config)
+    (folder,) = (tmp_path / "ex").iterdir()
+    file = folder / "about.yaml"
+    file.write_text(file.read_text(encoding="utf-8").split("\n# Who is who")[0], encoding="utf-8")
+    edit(folder, "what_i_like: ''", "what_i_like: der Einstieg")
+    assert library.name_speakers(None, config) == 0
+    about = yaml.safe_load(file.read_text(encoding="utf-8"))
+    assert (about["what_i_like"], about["speakers"]) == ("der Einstieg", {1: "", 2: ""})
+
+
+@pytest.mark.parametrize("broken", ["1: [", "Anna: 1"])
+def test_a_broken_list_is_explained_and_changes_nothing(config, tmp_path, capsys, broken):
+    run(config)
+    (folder,) = (tmp_path / "ex").iterdir()
+    before = (folder / "transcript.md").read_bytes()
+    edit(folder, '1: ""', broken)
+    assert library.name_speakers(None, config) == 1
+    assert "cannot be read" in capsys.readouterr().out
+    assert (folder / "transcript.md").read_bytes() == before
+
+
+def test_names_need_an_example(config, capsys):
+    assert library.name_speakers(None, config) == 1
+    assert "no examples yet" in capsys.readouterr().out

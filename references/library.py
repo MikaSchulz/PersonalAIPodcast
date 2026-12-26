@@ -13,7 +13,7 @@ from podcast.episode_store import EpisodeStore
 from podcast.optout import ALLOWED, NOT_A_WEB_PAGE, OptOutCheck
 from references import lookup, speech
 from references.progress import Progress
-from references.transcript import measure, passages, readable
+from references.transcript import Passage, clock, measure, passages, readable, rename
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +23,13 @@ MAX_AUDIO_SECONDS = 1800
 ABOUT = """\
 # An example of how a good podcast sounds. Stays on this computer (docs/decisions/0035).
 # Write under "what_i_like" what you like or dislike, best with the minute. Everything else is filled in.
+"""
+
+
+SPEAKERS = """
+# Who is who? Write a name behind the number, such as "Host A" or "Station voice". If one voice was split
+# into two speakers, give both the same name. Then run: main.py speakers
+speakers:
 """
 
 
@@ -89,10 +96,61 @@ def run(
     store.save_text(name, "transcript", readable(episode.title, spoken))
     store.save(name, "measures", measured)
     # Last, because only an episode with this file counts as finished.
-    text = ABOUT + yaml.safe_dump(about, allow_unicode=True, sort_keys=False)
+    text = ABOUT + yaml.safe_dump(about, allow_unicode=True, sort_keys=False) + _speaker_list(measured)
     (store.path(name) / "about.yaml").write_text(text, encoding="utf-8")
-    _show(store.path(name), measured, may_read, reason)
+    _show(store.path(name), measured)
+    if not may_read:
+        print(f"  The transcript is not given to an AI, only the numbers and your notes ({reason})")
     return 0
+
+
+def name_speakers(source: str | None, config: dict) -> int:
+    """Applies the names in about.yaml to the transcript and the measurements, without transcribing again.
+
+    Without `source`, this is the example whose about.yaml was changed last. transcript.json stays as
+    recognised, so names can be changed as often as you like.
+    """
+    store = EpisodeStore(config["references"]["examples_dir"])
+    files = sorted(store.root.glob("*/about.yaml"), key=lambda file: file.stat().st_mtime)
+    if source:
+        name = Path(source).expanduser().resolve().name
+        files = [file for file in files if file.parent.name == name]
+    if not files:
+        print(f"There is no example {source}." if source else "There are no examples yet.")
+        return 1
+    file = files[-1]
+    try:
+        about = yaml.safe_load(file.read_text(encoding="utf-8"))
+        names = about.get("speakers") or {}
+        if not isinstance(names, dict) or not all(isinstance(number, int) for number in names):
+            raise ValueError
+    except (yaml.YAMLError, ValueError, AttributeError):
+        print(f'{file} cannot be read. Write one line for each speaker, such as   1: "Host A"')
+        return 1
+    example = file.parent.name
+    saved, measured = store.load(example, "transcript"), store.load(example, "measures")
+    if not saved or not measured:
+        print(f"The transcript in {file.parent} is not complete. Delete the folder and transcribe again.")
+        return 1
+    spoken = [Passage(**passage) for passage in saved["passages"]]
+    seconds = measured["length_seconds"]
+    if "speakers" not in about:  # transcribed before names were possible
+        with file.open("a", encoding="utf-8") as f:
+            f.write(_speaker_list(measure(spoken, seconds)))
+    named = rename(spoken, names)
+    measured = measure(named, seconds)
+    store.save_text(example, "transcript", readable(about.get("title", ""), named))
+    store.save(example, "measures", measured)
+    _show(file.parent, measured)
+    return 0
+
+
+def _speaker_list(measured: dict) -> str:
+    lines = [
+        f'  {number}: ""  # first at {clock(values["first_at"])}, {values["share_of_talk"]:.0%} of the talk time\n'
+        for number, values in enumerate(measured["speakers"].values(), 1)
+    ]
+    return SPEAKERS + "".join(lines)
 
 
 def _never_use(config: dict) -> list[str]:
@@ -125,14 +183,11 @@ def _known(store: EpisodeStore, link: str) -> Path | None:
     return None
 
 
-def _show(folder: Path, measured: dict, may_read: bool, reason: str) -> None:
+def _show(folder: Path, measured: dict) -> None:
     print(f"\nSaved in {folder}")
     for name, values in measured["speakers"].items():
-        print(f"  {name}: {values['share_of_talk']:.0%} of the talk time")
+        print(f"  {name}: {values['share_of_talk']:.0%} of the talk time, first at {clock(values['first_at'])}")
     print(f"  Speakers take turns {measured['handovers']} times, {measured['words_per_minute']} words per minute")
     if sentence := measured["words_per_sentence"]:
         print(f"  A typical sentence has {sentence['typical']} words")
-    if not may_read:
-        print(f"  The transcript is not given to an AI, only the numbers and your notes ({reason})")
-    print("Check a few handovers in transcript.md. If the number of speakers is wrong, delete the folder and")
-    print("start again with --speakers <number>.")
+    print("Speakers can get names in about.yaml. The same name joins two that are one voice. Then: main.py speakers")

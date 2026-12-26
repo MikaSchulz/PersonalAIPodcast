@@ -4,7 +4,7 @@ Everything here is plain calculation, so the same transcript always gives the sa
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from statistics import mean, median
 
 LONG_PAUSE = 2.0  # seconds without a word after which a new passage begins
@@ -30,7 +30,7 @@ class Turn:
 class Passage:
     start: float
     end: float
-    speaker: int
+    speaker: int | str  # a number as recognised, or a name given by the owner
     text: str
 
 
@@ -60,6 +60,32 @@ def passages(words: list[Word], turns: list[Turn]) -> list[Passage]:
         )
         for group in groups
     ]
+
+
+def label(speaker: int | str) -> str:
+    return speaker if isinstance(speaker, str) else f"Speaker {speaker}"
+
+
+def rename(spoken: list[Passage], names: dict[int, str | int]) -> list[Passage]:
+    """Gives speakers their names. Two with the same name become one, and so does "5: 1" with speaker 1."""
+
+    def name(speaker: int | str) -> str:
+        seen = set()
+        while isinstance(names.get(speaker), int) and speaker not in seen:
+            seen.add(speaker)
+            speaker = names[speaker]
+        found = names.get(speaker)
+        return found.strip() if isinstance(found, str) and found.strip() else label(speaker)
+
+    merged: list[Passage] = []
+    for passage in spoken:
+        passage = replace(passage, speaker=name(passage.speaker))
+        before = merged[-1] if merged else None
+        if before and before.speaker == passage.speaker and passage.start - before.end < LONG_PAUSE:
+            merged[-1] = replace(before, end=passage.end, text=f"{before.text} {passage.text}")
+        else:
+            merged.append(passage)
+    return merged
 
 
 def _speaker(word: Word, turns: list[Turn]) -> int:
@@ -98,12 +124,16 @@ def measure(spoken: list[Passage], seconds: float) -> dict:
     words = [word for passage in spoken for word in passage.text.split()]
     sentences = [length for turn in every_turn for length in _sentence_lengths(turn["words"])]
     speakers = {}
-    for number in sorted({passage.speaker for passage in spoken}):
-        own = [passage for passage in spoken if passage.speaker == number]
+    for speaker in dict.fromkeys(passage.speaker for passage in spoken):
+        own = [passage for passage in spoken if passage.speaker == speaker]
         own_talk = sum(passage.end - passage.start for passage in own)
-        speakers[f"Speaker {number}"] = {
+        own_turns = [turn for turn in turns if turn["speaker"] == speaker]
+        speakers[label(speaker)] = {
+            "first_at": own[0].start,
             "share_of_talk": round(own_talk / talk, 3) if talk else 0,
             "words": sum(len(passage.text.split()) for passage in own),
+            "seconds_per_turn": _spread([turn["end"] - turn["start"] for turn in own_turns]),
+            "words_per_turn": _spread([len(turn["words"]) for turn in own_turns]),
         }
     changes = list(zip(turns, turns[1:]))
     return {
@@ -178,9 +208,12 @@ def _spread(values: list[float]) -> dict | None:
     }
 
 
+def clock(seconds: float) -> str:
+    return f"{int(seconds) // 60:02}:{int(seconds) % 60:02}"
+
+
 def readable(title: str, spoken: list[Passage]) -> str:
     lines = [f"# {title}", ""]
     for passage in spoken:
-        minutes, seconds = divmod(int(passage.start), 60)
-        lines += [f"**{minutes:02}:{seconds:02} Speaker {passage.speaker}:** {passage.text}", ""]
+        lines += [f"**{clock(passage.start)} {label(passage.speaker)}:** {passage.text}", ""]
     return "\n".join(lines)

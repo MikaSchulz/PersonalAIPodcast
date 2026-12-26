@@ -62,7 +62,8 @@ The first time, it also loads about 0.5 GB of speech models. Each episode gets a
 | `measures.json` | how long a speaker talks in one go, handovers, sentence length, pace. Up to four words in between, such as "Ja, genau.", count as an interjection, not as a handover |
 
 - If the title is not found or fits several shows, add `--show "Name of the show"`. An audio file works instead of a link.
-- If the number of speakers is wrong, delete the folder and start again with `--speakers 2`.
+- **Who is who:** at the end of `about.yaml`, write a name behind each speaker. If one voice was split into two speakers, give both the same name. Then `.venv/bin/python main.py speakers` updates transcript and measurements in a moment, without transcribing again.
+- `--speakers 5` sets the number of voices, station voice and interviewed people included. Only use it if you know the number exactly, because a number that is too small mixes different voices.
 - Shows that exist only on Spotify do not work, because their audio is copy-protected.
 - `about.yaml` says whether an AI may read the transcript. Why, and what may go into this repo: [decision 0035](docs/decisions/0035-real-episodes-as-private-style-references.md).
 

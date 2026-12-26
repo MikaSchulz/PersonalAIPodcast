@@ -5,6 +5,7 @@ python3 main.py episode private/order.yaml     # start one
 python3 main.py continue <episode>             # go on after an interruption
 python3 main.py costs <episode>                # what it has cost
 python3 main.py transcribe <Spotify link>      # keep a real episode as a style reference
+python3 main.py speakers                       # apply the names you gave its speakers in about.yaml
 """
 
 import argparse
@@ -47,8 +48,10 @@ def parse_args() -> argparse.Namespace:
     transcribe_parser.add_argument("--show", help="Name of the show, if its episode is not found by the title alone")
     transcribe_parser.add_argument(
         "--speakers", type=int, choices=range(1, 11), metavar="1-10",
-        help="Number of speakers, if it is not recognised correctly",
+        help="Number of all voices, only if you know it exactly",
     )
+    speakers_parser = commands.add_parser("speakers", help="Apply the names of speakers from an about.yaml")
+    speakers_parser.add_argument("example", nargs="?", help="Folder of the example (default: the one changed last)")
     return parser.parse_args()
 
 
@@ -61,6 +64,8 @@ def main() -> int:
         return episode.resume(args.episode, config, assume_yes=args.yes, way=args.ai)
     if args.command == "transcribe":
         return library.run(args.source, config, show=args.show, speakers=args.speakers)
+    if args.command == "speakers":
+        return library.name_speakers(args.example, config)
     return episode.show_costs(args.episode, config)
 
 
