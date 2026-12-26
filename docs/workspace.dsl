@@ -96,6 +96,9 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                             "The styles" "${CODE}/podcast/styles"
                         }
                     }
+                    passages = component "passages" "Writes sample passages for a profile, for a human to choose from" {
+                        url "${CODE}/podcast/passages.py"
+                    }
                     choose = component "choose" "Reads a wish and picks the way of telling from the library" {
                         url "${CODE}/podcast/choose.py"
                         properties {
@@ -214,6 +217,10 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.finalEdit
         podcast.program.episode -> podcast.program.styles
         podcast.program.episode -> podcast.program.choose
+        podcast.program.episode -> podcast.program.passages
+        podcast.program.passages -> podcast.program.ai
+        podcast.program.passages -> podcast.program.prompting
+        podcast.program.passages -> podcast.program.styles
         podcast.program.episode -> podcast.program.profiles
         podcast.program.choose -> podcast.program.ai
         podcast.program.choose -> podcast.program.profiles
@@ -350,7 +357,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.styles podcast.program.choose podcast.program.profiles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.styles podcast.program.choose podcast.program.passages podcast.program.profiles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             exclude "podcast.program.script -> podcast.program.planning"

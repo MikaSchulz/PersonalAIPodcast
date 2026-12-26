@@ -13,6 +13,7 @@ from podcast import (
     final_edit,
     material,
     optout,
+    passages,
     planning,
     profiles,
     research,
@@ -421,6 +422,36 @@ def choose_style(wish: str | None, wishes_path: str | None, config: dict, way: s
             f"Missed, but offered as the second choice: {offered}. "
             f"The bar for going on is {bar} of {len(judged)}: {'reached' if hits >= bar else 'not reached'}."
         )
+    return 0
+
+
+def make_passages(names: list[str], config: dict, way: str = API) -> int:
+    """Writes sample passages for profiles of the library and keeps them for a human to choose from.
+
+    No episode is made. Every run is kept with its cost in the folder of the profiles, under `trials`.
+    """
+    settings = config["profiles"]
+    unknown = [name for name in names if name not in styles.library()]
+    if unknown or not names:
+        print(f"No such profile: {', '.join(unknown) or 'none given'}. There are: {', '.join(styles.library())}")
+        return 2
+    store = EpisodeStore(str(profiles.FileProfiles(settings["dir"]).root / "trials"))
+    trial = store.create("passages")
+    store.save(trial, "ai", {"way": way})
+    meter = costs.CostMeter(store, trial, settings["trial_limit_usd"])
+    claude, results = _connect(store, trial, meter), []
+    try:
+        for name in names:
+            results.append(passages.make(name, claude, settings["model"]))
+            store.save(trial, "passages", {"passages": results})
+            store.save_text(trial, "a_or_b", passages.readable(results))
+            print(f"{results[-1]['title']}: two passages to choose from")
+    except (AIError, ValueError, costs.LimitReached) as exc:
+        print(f"\nStopped: {exc}")
+        return 1
+    finally:
+        print(f"\nCost: {_spent(meter)}. Kept in {store.path(trial)}")
+    print(f"To read: {store.path(trial) / 'a_or_b.md'}")
     return 0
 
 
