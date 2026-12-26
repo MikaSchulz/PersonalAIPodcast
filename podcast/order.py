@@ -6,11 +6,12 @@ be changed by an order, see docs/decisions/0011-free-wish-fixed-order.md.
 """
 
 import difflib
-import os
 from dataclasses import asdict, dataclass
 from urllib.parse import urlparse
 
 import yaml
+
+from podcast import storage
 
 FORMATS = ("dialogue", "monologue")
 DEFAULTS = {
@@ -73,7 +74,7 @@ def load_order(order_path: str, profile_path: str, min_minutes: float, max_minut
     order = _read(order_path, ORDER_FIELDS, min_minutes, max_minutes)
     if not order.get("topic"):
         raise OrderError(order_path, ["'topic' is missing. What should the episode be about?"])
-    profile = _read(profile_path, PROFILE_FIELDS, min_minutes, max_minutes) if os.path.exists(profile_path) else {}
+    profile = load_profile(profile_path, min_minutes, max_minutes) if has_profile(profile_path) else {}
 
     merged = {**DEFAULTS, **profile, **order}
     for name in LIST_LIMITS:
@@ -82,21 +83,31 @@ def load_order(order_path: str, profile_path: str, min_minutes: float, max_minut
     return Order(**merged, from_profile=from_profile)
 
 
+def has_profile(profile_path: str) -> bool:
+    return storage.files().read(profile_path) is not None
+
+
+def load_profile(profile_path: str, min_minutes: float, max_minutes: float) -> dict:
+    return _read(profile_path, PROFILE_FIELDS, min_minutes, max_minutes)
+
+
 def with_profile(
     saved: dict, profile_path: str, min_minutes: float, max_minutes: float, fields: tuple[str, ...] = PERSONAL_FIELDS
 ) -> dict:
     """The saved order with these personal fields from the profile. They are not copied into the saved order."""
-    if all(name in saved for name in fields) or not os.path.exists(profile_path):
+    if all(name in saved for name in fields) or not has_profile(profile_path):
         return saved
-    profile = _read(profile_path, PROFILE_FIELDS, min_minutes, max_minutes)
+    profile = load_profile(profile_path, min_minutes, max_minutes)
     return {name: profile[name] for name in fields if name in profile} | saved
 
 
 def _read(path: str, allowed: tuple[str, ...], min_minutes: float, max_minutes: float) -> dict:
     """Returns the filled-in fields of a YAML file. Empty fields count as not given."""
     try:
-        with open(path, encoding="utf-8") as f:
-            data = yaml.safe_load(f)
+        text = storage.files().read(path)
+        if text is None:
+            raise OrderError(path, ["cannot be read: No such file or directory"])
+        data = yaml.safe_load(text)
     except OSError as exc:
         raise OrderError(path, [f"cannot be read: {exc.strerror}"]) from exc
     except (yaml.YAMLError, UnicodeDecodeError) as exc:

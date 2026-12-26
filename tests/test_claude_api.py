@@ -286,3 +286,34 @@ def test_answer_that_never_ends_is_given_up(meter):
 def test_sdk_does_not_retry_on_its_own(meter, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
     assert ClaudeAPI(meter)._client.max_retries == 0
+
+
+def test_on_google_cloud_the_job_signs_in_with_its_identity(monkeypatch):
+    asked = []
+    monkeypatch.setattr(claude_api.id_token, "fetch_id_token", lambda request, audience: asked.append(audience) or "t")
+    monkeypatch.setattr(claude_api, "WorkloadIdentityCredentials", SimpleNamespace)
+    assert claude_api._google_identity() is None  # elsewhere the SDK finds the sign-in
+
+    monkeypatch.setenv("ANTHROPIC_FEDERATION_RULE_ID", "fdrl_1")
+    monkeypatch.setenv("ANTHROPIC_ORGANIZATION_ID", "org")
+    monkeypatch.setenv("ANTHROPIC_SERVICE_ACCOUNT_ID", "svac_1")
+    identity = claude_api._google_identity()
+    assert (identity.federation_rule_id, identity.organization_id, identity.service_account_id) == (
+        "fdrl_1", "org", "svac_1",
+    )  # fmt: skip
+    assert identity.identity_token_provider() == "t" and asked == ["https://api.anthropic.com"]
+
+
+def test_episodes_and_the_check_sign_in_the_same_way(monkeypatch, meter):
+    given = []
+    monkeypatch.setattr(claude_api, "_google_identity", lambda: "identity")
+    monkeypatch.setattr(claude_api.anthropic, "Anthropic", lambda **options: given.append(options) or FakeSDK())
+    ClaudeAPI(meter)
+    monkeypatch.setattr(FakeSDK, "count_tokens", lambda self, **request: None)
+    claude_api.signed_in(SONNET)
+    assert given == [{"max_retries": 0, "credentials": "identity"}] * 2
+
+
+def test_a_missing_sign_in_is_found_without_paying():
+    with pytest.raises(AIError, match="ant auth login"):
+        claude_api.signed_in(SONNET)

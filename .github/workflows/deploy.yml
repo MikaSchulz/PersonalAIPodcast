@@ -1,0 +1,57 @@
+# Brings the program to Google Cloud after the checks on main have passed. It has no right to read orders or
+# episodes itself. The log of this workflow is public, so nothing the job prints may appear here.
+# Does nothing until the variables from `terraform output github_variables` are set: infra/README.md
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write  # proves to Google who this is, instead of a key
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.GCP_PROJECT != '' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.id == github.repository_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ vars.GCP_IMAGE }}:${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build and store the image
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          # Without the extra records, each image is one version, and the cleanup in infra/episodes.tf counts right
+          docker build --provenance=false --sbom=false --tag "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Use it, and go back if its check fails
+        run: |
+          image() { gcloud run jobs update podcast --region "$REGION" --image "$1" --quiet; }
+          before=$(gcloud run jobs describe podcast --region "$REGION" \
+            --format 'value(spec.template.spec.template.spec.containers[0].image)')
+          image "$IMAGE"
+          if ! gcloud run jobs execute podcast --region "$REGION" --args check --wait; then
+            image "$before"
+            echo "::error::The check failed on Google Cloud, so the version before is used again. The reason is in the messages of the job, which only the owner can read."
+            exit 1
+          fi

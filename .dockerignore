@@ -1,0 +1,7 @@
+# Only what is named here can get into the image, so nothing private ever does.
+*
+!requirements.txt
+!main.py
+!config.yaml
+!podcast
+**/__pycache__

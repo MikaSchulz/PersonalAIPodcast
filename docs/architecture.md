@@ -1,8 +1,8 @@
 # Architecture
 
-How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 25 December 2026.
+How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 26 December 2026.
 
-Today, a program on the owner's Mac takes an order, researches it, writes the script and checks it. Voice, app and Google Cloud are planned. For the voice, the code is there but not connected.
+Today, a program on the owner's Mac takes an order, researches it, writes the script and checks it. Voice and app are planned. Google Cloud is set up, but no episode has been made there. For the voice, the code is there but not connected.
 
 The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
 
@@ -54,31 +54,33 @@ Where it does not work:
 | 3 The steps, 4 The safeguards | the inside of the program |
 | 5 How an episode is made | the order of the steps |
 | 6 On the Mac, 7 On Google Cloud | where the same parts run |
+| 8 Files and setup | what decides between folder and bucket |
 
 Blue exists. A dashed border means planned. Grey is run by someone else. The diagrams follow the light or dark mode of the computer.
 
 ## Mac and cloud
 
-The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is decided in [0022](decisions/0022-episodes-as-cloud-run-jobs.md), but not built. Setting it up needs its own approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
+The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is decided in [0022](decisions/0022-episodes-as-cloud-run-jobs.md) and described in [infra](../infra/README.md). Its parts exist since 26 December 2026, but no episode has been made there. What is open is in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
 
 | | On the Mac | On Google Cloud | Go to |
 | --- | --- | --- | --- |
 | Used for | trying out changes | producing the real episodes | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
 | Program | the same | the same, as a Cloud Run job | [why one program](decisions/0023-one-program-with-saved-steps.md) |
-| Files | folder `private/` | private bucket | [code](../podcast/episode_store.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
+| Files | folder `private/` | private bucket | [code](../podcast/storage.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
 | Sign-in to Claude | browser, with `ant` | Google identity | [why no key](decisions/0014-sign-in-without-a-stored-key.md) |
 | Who answers | the Claude API. For own tests also Claude Code on the owner's plan, with `--ai plan` | only the Claude API | [0028](decisions/0028-ai-access-behind-a-port.md) |
-| Approving the plan | question in the terminal | before the production starts | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
-| New version | `git pull` | automatic after a merge | [checks](../.github/workflows/checks.yml) |
+| Writing guide, not used by a step yet | folder `private/stilwissen/` | copy in Firestore | [code](../podcast/guide.py) |
+| Approving the plan | question in the terminal | `plan` ends with the plan, `continue --yes` accepts it | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
+| New version | `git pull` | automatic after a merge, back to the last one if its check fails | [deploy](../.github/workflows/deploy.yml) |
 | Settings | `config.yaml` | the same file | [settings](../config.yaml) |
 
 **How both stay alike:** same program, same commands, same settings, and the same tests for both kinds of storage. Details are in [0022](decisions/0022-episodes-as-cloud-run-jobs.md).
 
-**What is still missing in the program for the cloud:** storage in the bucket, also for order and profile, sign-in through Google's identity, separate commands for planning and producing, and protection against running the same episode twice at once.
+**What has not been tried:** a whole episode on Google Cloud, the sign-in to Claude there and the deployment. Files, database and image have run against stand-ins, with `docker compose`.
 
 **Where the plan is made:** until the app exists, a short first run of the same program in the cloud makes only the plan and ends. After the approval, a second run produces the episode. Later the app makes the plan.
 
-0022 changes two points of #24: Firestore waits until M3 instead of being set up right away, and an episode takes two commands instead of one. A budget alert warns about costs but does not stop anything.
+0022 changes one point of #24: an episode takes two commands instead of one. [0036](decisions/0036-google-cloud-set-up-with-terraform.md) says how the setup is described and what stops the costs.
 
 ## How an episode is made
 
@@ -138,6 +140,5 @@ All decisions are in the [list](decisions/README.md). Checked against the code a
 
 | Question | When |
 | --- | --- |
-| Setting up Google Cloud with a script or with Terraform | with the approval of [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24) |
 | Voices for the dialogue | M2 |
 | How the listener signs in to the app | M4 |

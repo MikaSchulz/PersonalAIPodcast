@@ -41,7 +41,23 @@ After that it researches and saves a dossier: claims in our own words, each with
 
 Then it writes the script and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. If the length is off by more than a fifth, it is corrected once. A final edit then checks the [quality](docs/quality.md) and compares every fact with the dossier. Wrong or unsupported statements are corrected or cut, and weak passages are rewritten once. `script.md` lists every correction with its reason, and what is still missing. The check is made by an AI too and can miss mistakes.
 
-If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
+If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer, unless you use Google Cloud as described below.
+
+`.venv/bin/python main.py check` tests for free whether files, profile and sign-in work.
+
+## On Google Cloud
+
+The same program can run as a job on Google Cloud, with the files in a private bucket. **The parts exist, but no episode has been made there yet.** [infra](infra/README.md) describes the setup. Nobody can answer questions there, so an episode takes two commands:
+
+```
+export PODCAST_PROJECT=<your project>
+scripts/cloud.sh plan private/order.yaml
+scripts/cloud.sh change <episode> "what should be different"     # only if needed
+scripts/cloud.sh continue <episode> --yes
+scripts/cloud.sh get <episode>
+```
+
+With [Docker](https://docs.docker.com/desktop/), the setup runs on your own computer too, with stand-ins for bucket and database: `docker compose run --build --rm podcast check`.
 
 ## Try it out on your Claude plan
 

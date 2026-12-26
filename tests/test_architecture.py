@@ -91,7 +91,8 @@ def test_connections_match_the_imports():
 
 def test_only_the_start_of_an_episode_knows_who_answers():
     ways = {"claude_api", "claude_code"}
-    assert {name for name in MODULES if imports(name) & ways} == {"episode"}
+    # The check of the setup only tests the sign-in
+    assert {name for name in MODULES if imports(name) & ways} == {"episode", "setup_check"}
     assert imports("ai") == set()
 
 
