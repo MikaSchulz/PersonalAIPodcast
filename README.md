@@ -59,7 +59,7 @@ The first time, it also loads about 0.5 GB of speech models. Each episode gets a
 | `about.yaml` | show, publisher, date, genres, keywords, links, and `what_i_like` for your own notes |
 | `transcript.md` | the transcript for reading, with times and speakers |
 | `transcript.json` | the same for programs |
-| `measures.json` | talk time until the other speaker takes over, handovers, sentence length, pace |
+| `measures.json` | how long a speaker talks in one go, handovers, sentence length, pace. Up to four words in between, such as "Ja, genau.", count as an interjection, not as a handover |
 
 - If the title is not found or fits several shows, add `--show "Name of the show"`. An audio file works instead of a link.
 - If the number of speakers is wrong, delete the folder and start again with `--speakers 2`.

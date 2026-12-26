@@ -12,6 +12,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from functools import partial
 from urllib.parse import urlencode, urlsplit
 
@@ -23,6 +24,7 @@ SPOTIFY = "https://open.spotify.com/oembed"
 APPLE = "https://itunes.apple.com"
 MAX_FEED_BYTES = 40_000_000  # feeds of daily shows with all their episodes are long
 MAX_FEED_SECONDS = 120
+MAX_HITS = 200  # the most that Apple gives for one search
 
 
 class LookupFailed(Exception):
@@ -46,6 +48,11 @@ class Episode:
 
 def is_link(source: str) -> bool:
     return bool(re.match(r"(https?://|spotify:)", source.strip(), re.IGNORECASE))
+
+
+def is_spotify(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").rstrip(".")
+    return any(host == name or host.endswith(f".{name}") for name in ("spotify.com", "spotify.link"))
 
 
 def spotify_id(link: str) -> str:
@@ -75,10 +82,11 @@ def find(link: str, show: str | None = None, country: str = "DE", fetch=None) ->
             "If the show exists only on Spotify, it cannot be used."
         )
     if len(shows) > 1:
-        names = ", ".join(sorted(f'"{found["show"]}"' for found in shows.values()))
+        names = ", ".join(sorted(f'"{found["show"]}"' for found in shows))
         raise LookupFailed(f'"{title}" fits several shows: {names}. Say which one: --show "..."')
-    feed, found = next(iter(shows.items()))
-    return _episode(feed, title, found["genres"], fetch)
+    if not shows[0]["feed"]:
+        raise LookupFailed(f'"{shows[0]["show"]}" has no public feed, so it cannot be used.')
+    return _episode(shows[0]["feed"], title, shows[0]["genres"], fetch)
 
 
 def _title(episode_id: str, fetch) -> str:
@@ -89,26 +97,35 @@ def _title(episode_id: str, fetch) -> str:
     return title.strip()
 
 
-def _shows_by_episode(title: str, country: str, fetch) -> dict[str, dict]:
-    hits = _apple("search", fetch, term=title, media="podcast", entity="podcastEpisode", country=country, limit=50)
-    hits = [hit for hit in hits if _same(hit.get("trackName", "")) == _same(title)]
-    return _by_feed(hits, country, fetch)
+def _shows_by_episode(title: str, country: str, fetch) -> list[dict]:
+    found = _apple(
+        "search", fetch, term=title, media="podcast", entity="podcastEpisode", country=country, limit=MAX_HITS
+    )
+    hits = [hit for hit in found if _same(hit.get("trackName")) == _same(title)]
+    if len(found) >= MAX_HITS:
+        raise LookupFailed(f'Too many episodes are called something like "{title}". Say which show: --show "..."')
+    return _shows(hits, country, fetch)
 
 
-def _shows_by_name(name: str, country: str, fetch) -> dict[str, dict]:
-    hits = _apple("search", fetch, term=name, media="podcast", entity="podcast", country=country, limit=50)
-    return _by_feed([hit for hit in hits if _same(hit.get("collectionName", "")) == _same(name)], country, fetch)
+def _shows_by_name(name: str, country: str, fetch) -> list[dict]:
+    hits = _apple("search", fetch, term=name, media="podcast", entity="podcast", country=country, limit=MAX_HITS)
+    return _shows([hit for hit in hits if _same(hit.get("collectionName")) == _same(name)], country, fetch)
 
 
-def _by_feed(hits: list[dict], country: str, fetch) -> dict[str, dict]:
+def _shows(hits: list[dict], country: str, fetch) -> list[dict]:
+    """Each show once. One without a public feed is kept, because the link may mean exactly that one."""
     shows = {}
     for number in dict.fromkeys(hit.get("collectionId") for hit in hits):
         hit = next(hit for hit in hits if hit.get("collectionId") == number)
         if not hit.get("feedUrl") and number:
             hit = next(iter(_apple("lookup", fetch, id=number, country=country)), hit)
-        if hit.get("feedUrl"):
-            shows[hit["feedUrl"]] = {"show": hit.get("collectionName", ""), "genres": _genres(hit.get("genres"))}
-    return shows
+        feed = hit.get("feedUrl")
+        shows[feed or number] = {
+            "show": hit.get("collectionName") or "?",
+            "feed": feed,
+            "genres": _genres(hit.get("genres")),
+        }
+    return list(shows.values())
 
 
 def _genres(found) -> list[str]:
@@ -150,12 +167,11 @@ def _episode(feed: str, title: str, genres: list[str], fetch) -> Episode:
     audio = next((link["href"] for link in entry.get("enclosures", []) if _is_audio(link)), None)
     if not audio:
         raise LookupFailed(f'The feed has no audio file for "{title}".')
-    published = entry.get("published_parsed")
     return Episode(
         show=show.get("title", ""),
         title=entry.title,
         publisher=show.get("author"),
-        published=f"{datetime.fromtimestamp(calendar.timegm(published), UTC):%Y-%m-%d}" if published else None,
+        published=_date(entry),
         genres=genres or _tags(show),
         keywords=_tags(entry),
         language=show.get("language"),
@@ -166,6 +182,15 @@ def _episode(feed: str, title: str, genres: list[str], fetch) -> Episode:
     )
 
 
+def _date(entry) -> str | None:
+    """The day where the show is made. In UTC, an episode from just after midnight would be a day early."""
+    try:
+        return f"{parsedate_to_datetime(entry.get('published', '')):%Y-%m-%d}"
+    except ValueError:
+        parsed = entry.get("published_parsed")
+        return f"{datetime.fromtimestamp(calendar.timegm(parsed), UTC):%Y-%m-%d}" if parsed else None
+
+
 def _is_audio(link: dict) -> bool:
     return bool(link.get("href")) and (link.get("type") or "audio/").startswith("audio/")
 
@@ -174,7 +199,7 @@ def _tags(part) -> list[str]:
     return [tag["term"] for tag in part.get("tags", []) if tag.get("term")]
 
 
-def _same(title: str) -> str:
-    """What has to match in two titles: letters and digits, whatever their case and accents."""
-    text = unicodedata.normalize("NFKC", title).casefold()
-    return "".join(character for character in text if character.isalnum())
+def _same(title: str | None) -> str:
+    """What has to match in two titles: the words, whatever their case and the punctuation between them."""
+    text = unicodedata.normalize("NFKC", title or "").casefold()
+    return " ".join(re.findall(r"[\w+#&]+", text))

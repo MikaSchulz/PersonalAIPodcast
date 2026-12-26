@@ -9,7 +9,7 @@ from statistics import mean, median
 
 LONG_PAUSE = 2.0  # seconds without a word after which a new passage begins
 MOSTLY = 0.75  # a sentence goes to one speaker as a whole if this share of its words is theirs
-INTERJECTION = 4  # up to this many words, such as "Ja, genau.", a passage is no turn of its own
+INTERJECTION = 4  # up to this many words, such as "Ja, genau.", do not interrupt the other speaker
 
 
 @dataclass(frozen=True)
@@ -92,11 +92,11 @@ def _ends_sentence(word: str, following: str) -> bool:
 
 def measure(spoken: list[Passage], seconds: float) -> dict:
     """How the episode is spoken, in numbers. Talk times are in seconds."""
-    turns = _merge(spoken)
-    long_turns = [turn for turn in turns if len(turn["words"]) > INTERJECTION]
+    every_turn = _merge(spoken)
+    turns = _without_interjections(every_turn)
     talk = sum(passage.end - passage.start for passage in spoken)
     words = [word for passage in spoken for word in passage.text.split()]
-    sentences = [length for turn in turns for length in _sentence_lengths(turn["words"])]
+    sentences = [length for turn in every_turn for length in _sentence_lengths(turn["words"])]
     speakers = {}
     for number in sorted({passage.speaker for passage in spoken}):
         own = [passage for passage in spoken if passage.speaker == number]
@@ -113,12 +113,35 @@ def measure(spoken: list[Passage], seconds: float) -> dict:
         "words_per_minute": round(len(words) / talk * 60) if talk else 0,
         "speakers": speakers,
         "handovers": len(changes),
-        "interjections": len(turns) - len(long_turns),
-        "seconds_until_handover": _spread([turn["end"] - turn["start"] for turn in long_turns]),
-        "words_until_handover": _spread([len(turn["words"]) for turn in long_turns]),
+        "interjections": _count_interjections(every_turn),
+        "seconds_per_turn": _spread([turn["end"] - turn["start"] for turn in turns]),
+        "words_per_turn": _spread([len(turn["words"]) for turn in turns]),
         "pause_at_handover": _spread([max(0.0, after["start"] - before["end"]) for before, after in changes]),
         "words_per_sentence": _spread(sentences),
     }
+
+
+def _is_interjection(turns: list[dict], index: int) -> bool:
+    """A few words from someone else while one speaker goes on before and after."""
+    if not 0 < index < len(turns) - 1 or len(turns[index]["words"]) > INTERJECTION:
+        return False
+    return turns[index - 1]["speaker"] == turns[index + 1]["speaker"]
+
+
+def _count_interjections(turns: list[dict]) -> int:
+    return sum(_is_interjection(turns, index) for index in range(len(turns)))
+
+
+def _without_interjections(turns: list[dict]) -> list[dict]:
+    kept: list[dict] = []
+    for index, turn in enumerate(turns):
+        if _is_interjection(turns, index):
+            continue
+        if kept and kept[-1]["speaker"] == turn["speaker"]:
+            kept[-1] = kept[-1] | {"end": turn["end"], "words": kept[-1]["words"] + turn["words"]}
+        else:
+            kept.append(turn)
+    return kept
 
 
 def _merge(spoken: list[Passage]) -> list[dict]:

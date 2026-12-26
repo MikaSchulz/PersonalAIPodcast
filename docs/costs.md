@@ -150,6 +150,6 @@ Runs on the owner's computer and costs nothing ([decision 0035](decisions/0035-r
 | Speech to text, 60 seconds of audio | 4 seconds with Parakeet TDT 0.6b v3 |
 | Wrong words, on 93 seconds | 11% with Parakeet in 6 seconds, 10% with Whisper turbo in 29 seconds. Numbers written differently count as wrong |
 | The whole program | 2 minutes for 5.5 minutes of audio with 2 threads, without loading the models |
-| Handovers found within a second | 45 of 47, none invented |
+| Changes of speaker found within a second | 45 of 47, none invented |
 
 Real voices, music and people talking over each other are harder. A Mac has not been measured yet.

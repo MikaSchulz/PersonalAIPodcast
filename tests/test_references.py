@@ -90,6 +90,30 @@ def test_looks_up_the_feed_if_the_search_leaves_it_out():
     assert lookup.find(LINK, fetch=Net([hit(feedUrl=None)], shows=[hit()])).feed == FEED
 
 
+def test_a_show_without_a_feed_is_not_silently_passed_over():
+    exclusive = hit(collectionName="Exklusiv", collectionId=8, feedUrl=None)
+    with pytest.raises(lookup.LookupFailed, match="several shows.*Exklusiv"):
+        lookup.find(LINK, fetch=Net([hit(), exclusive]))
+    with pytest.raises(lookup.LookupFailed, match="no public feed"):
+        lookup.find(LINK, fetch=Net([exclusive]))
+
+
+def test_one_hit_proves_nothing_if_the_list_is_cut_off():
+    many = [hit(), *(hit(trackName=f"Folge {n}", collectionId=n) for n in range(100, 299))]
+    with pytest.raises(lookup.LookupFailed, match="--show"):
+        lookup.find(LINK, fetch=Net(many))
+
+
+@pytest.mark.parametrize("other", ["Folge 12", "Folge 1,2 Extra", None, "", "C"])
+def test_different_titles_stay_different(other):
+    assert lookup._same(other) not in (lookup._same("Folge 1.2"), lookup._same("C++"))
+
+
+def test_the_date_is_the_day_where_the_show_is_made():
+    late = feed("Folge 1: Über Öl").replace(b"19:00:00 GMT", b"00:05:00 +0100")
+    assert lookup.find(LINK, fetch=Net([hit()], feeds={FEED: late})).published == "2026-12-25"
+
+
 @pytest.mark.parametrize(
     "net, message",
     [
@@ -157,16 +181,28 @@ def test_measures():
         Passage(26, 36, 1, "Und so endet der Tag."),
     ]
     found = measure(spoken, 40)
-    assert found["handovers"] == 2
+    assert found["handovers"] == 0  # "Ja, genau." does not interrupt speaker 1
     assert found["interjections"] == 1
     assert found["first_word_at"] == 1
-    assert found["seconds_until_handover"]["longest"] == 23  # both passages in a row, with the pause
-    assert found["words_until_handover"] == {"typical": 9, "average": 9, "shortest": 5, "longest": 13}
-    assert found["pause_at_handover"]["typical"] == 0.5
+    assert found["seconds_per_turn"]["longest"] == 35
+    assert found["words_per_turn"]["longest"] == 18
+    assert found["pause_at_handover"] is None
     assert found["words_per_sentence"] == {"typical": 4, "average": 4, "shortest": 2, "longest": 6}
     assert found["words"] == 20
     assert found["words_per_minute"] == round(20 / 31 * 60)
     assert sum(speaker["share_of_talk"] for speaker in found["speakers"].values()) == pytest.approx(1, abs=0.01)
+
+
+def test_handovers_count_when_the_other_one_really_takes_over():
+    spoken = [
+        Passage(0, 1, 1, "Guten Abend."),
+        Passage(1.5, 5, 2, "Guten Abend, heute geht es um Strom."),
+        Passage(5.5, 9, 1, "Genau, und zwar um den Preis."),
+    ]
+    found = measure(spoken, 9)
+    assert (found["handovers"], found["interjections"]) == (2, 0)
+    assert found["words_per_turn"] == {"typical": 6, "average": 5, "shortest": 2, "longest": 7}
+    assert found["pause_at_handover"]["typical"] == 0.5
 
 
 def test_the_readable_version_has_times_and_speakers():
@@ -266,6 +302,36 @@ def test_an_ai_may_not_read_shows_that_opt_out_or_are_unclear(config, tmp_path, 
     run(config, rules=Rules(status))
     about = yaml.safe_load(next((tmp_path / "ex").glob("*/about.yaml")).read_text(encoding="utf-8"))
     assert about["ai_may_read_transcript"] is False
+
+
+@pytest.mark.parametrize(
+    "reserved, header, expected",
+    [
+        (None, {}, True),
+        (b'[{"location": "*", "tdm-reservation": 1}]', {}, False),
+        (None, {"tdm-reservation": "1"}, False),
+    ],
+)
+def test_an_opt_out_for_the_feed_counts_too(reserved, header, expected):
+    def fetch(url):
+        if url == FEED:
+            return web.Response(url, 200, {"content-type": "application/rss+xml"} | header, feed("x"))
+        if url == "https://feeds.example.org/.well-known/tdmrep.json" and reserved:
+            return web.Response(url, 200, {}, reserved)
+        if url == "https://show.example.org/":
+            return web.Response(url, 200, {"content-type": "text/html"}, b"<html><body>")
+        return web.Response(url, 404, {}, b"")
+
+    episode = lookup.Episode("Die Lage", "x", website="https://show.example.org/", feed=FEED)
+    assert library._ai_may_read(episode, optout.OptOutCheck(fetch))[0] is expected
+
+
+def test_the_check_loads_nothing_from_spotify():
+    def fetch(url):
+        pytest.fail(url)
+
+    episode = lookup.Episode("Die Lage", "x", website="https://open.spotify.com/show/x", feed=FEED)
+    assert library._ai_may_read(episode, optout.OptOutCheck(fetch))[0] is False
 
 
 def test_an_own_file_works_and_is_not_deleted(config, tmp_path):

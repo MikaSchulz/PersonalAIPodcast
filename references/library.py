@@ -10,7 +10,7 @@ import yaml
 
 from podcast import web
 from podcast.episode_store import EpisodeStore
-from podcast.optout import ALLOWED, OptOutCheck
+from podcast.optout import ALLOWED, NOT_A_WEB_PAGE, OptOutCheck
 from references import lookup, speech
 from references.transcript import measure, passages, readable
 
@@ -100,9 +100,11 @@ def _never_use(config: dict) -> list[str]:
 def _ai_may_read(episode: lookup.Episode, checker: OptOutCheck) -> tuple[bool, str]:
     """Whether the show lets an AI use its content. If it is unclear, it does not."""
     for address in (episode.website, episode.feed):
-        if not address:
-            return False, "the show names no website, so its rules are unknown"
-        result = checker.check(address) if address == episode.website else checker.check_site(address)
+        if not address or lookup.is_spotify(address):  # nothing but the title is loaded from Spotify
+            return False, "the show names no website of its own, so its rules are unknown"
+        result = checker.check(address)
+        if address == episode.feed and result.detail == NOT_A_WEB_PAGE:
+            continue  # a feed is none, and nothing on its site or in its header reserves it
         if result.status != ALLOWED:
             return False, f"{result.url}: {result.detail or result.status}"
     return True, "nothing found against it"
