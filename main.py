@@ -4,6 +4,7 @@
 python3 main.py episode private/order.yaml     # start one
 python3 main.py continue <episode>             # go on after an interruption
 python3 main.py costs <episode>                # what it has cost
+python3 main.py transcribe <Spotify link>      # keep a real episode as a style reference
 """
 
 import argparse
@@ -13,6 +14,7 @@ import sys
 import yaml
 
 from podcast import episode
+from references import library
 
 logging.basicConfig(
     level=logging.INFO,
@@ -40,6 +42,13 @@ def parse_args() -> argparse.Namespace:
     continue_parser.add_argument("--yes", action="store_true", help="Accept the plan without asking")
     costs_parser = commands.add_parser("costs", help="Show what an episode has cost, compared with the estimate")
     costs_parser.add_argument("episode", help="Name of the episode's folder")
+    transcribe_parser = commands.add_parser("transcribe", help="Keep a real episode as a style reference")
+    transcribe_parser.add_argument("source", help="Link to an episode on Spotify, or an audio file")
+    transcribe_parser.add_argument("--show", help="Name of the show, if its episode is not found by the title alone")
+    transcribe_parser.add_argument(
+        "--speakers", type=int, choices=range(1, 11), metavar="1-10",
+        help="Number of speakers, if it is not recognised correctly",
+    )
     return parser.parse_args()
 
 
@@ -50,6 +59,8 @@ def main() -> int:
         return episode.run(args.order, config, assume_yes=args.yes, way=args.ai)
     if args.command == "continue":
         return episode.resume(args.episode, config, assume_yes=args.yes, way=args.ai)
+    if args.command == "transcribe":
+        return library.run(args.source, config, show=args.show, speakers=args.speakers)
     return episode.show_costs(args.episode, config)
 
 

@@ -1,0 +1,163 @@
+"""Puts words and speakers together to passages, and measures how an episode is spoken.
+
+Everything here is plain calculation, so the same transcript always gives the same numbers.
+"""
+
+import re
+from dataclasses import dataclass
+from statistics import mean, median
+
+LONG_PAUSE = 2.0  # seconds without a word after which a new passage begins
+MOSTLY = 0.75  # a sentence goes to one speaker as a whole if this share of its words is theirs
+INTERJECTION = 4  # up to this many words, such as "Ja, genau.", a passage is no turn of its own
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
+class Turn:
+    start: float
+    end: float
+    speaker: int
+
+
+@dataclass(frozen=True)
+class Passage:
+    start: float
+    end: float
+    speaker: int
+    text: str
+
+
+def passages(words: list[Word], turns: list[Turn]) -> list[Passage]:
+    """What one speaker says in one go. Speakers are numbered in the order in which they begin."""
+    speakers = [_speaker(word, turns) for word in words]
+    for first, last in _sentences(words):
+        # The recognised change of speaker is a little off at times, but rarely falls into a sentence.
+        inside = speakers[first:last]
+        most = max(dict.fromkeys(inside), key=inside.count)
+        if inside.count(most) >= MOSTLY * len(inside):
+            speakers[first:last] = [most] * len(inside)
+    numbers = {speaker: number for number, speaker in enumerate(dict.fromkeys(speakers), 1)}
+    groups: list[list[int]] = []
+    for index, word in enumerate(words):
+        before = index - 1
+        if groups and speakers[before] == speakers[index] and word.start - words[before].end < LONG_PAUSE:
+            groups[-1].append(index)
+        else:
+            groups.append([index])
+    return [
+        Passage(
+            round(words[group[0]].start, 2),
+            round(words[group[-1]].end, 2),
+            numbers[speakers[group[0]]],
+            " ".join(words[index].text for index in group),
+        )
+        for group in groups
+    ]
+
+
+def _speaker(word: Word, turns: list[Turn]) -> int:
+    if not turns:
+        return 0
+
+    def distance(turn: Turn) -> tuple[float, float]:
+        overlap = min(word.end, turn.end) - max(word.start, turn.start)
+        return -overlap, turn.start  # without overlap this is the gap between the two
+
+    return min(turns, key=distance).speaker
+
+
+def _sentences(words: list[Word]) -> list[tuple[int, int]]:
+    """First and last position of each sentence, the last one excluded."""
+    borders = [0]
+    for index, word in enumerate(words[:-1]):
+        if _ends_sentence(word.text, words[index + 1].text):
+            borders.append(index + 1)
+    return list(zip(borders, [*borders[1:], len(words)])) if words else []
+
+
+def _ends_sentence(word: str, following: str) -> bool:
+    if not re.search(r"[.!?…][\"'“”»«)]*$", word):
+        return False
+    if re.fullmatch(r"\W*(\d+|\w|z\.B|u\.a|d\.h|Dr|Prof|St|Nr|ca|bzw|usw)\.", word):  # "23. Dezember", "Dr. Meier"
+        return False
+    return not following[:1].islower()
+
+
+def measure(spoken: list[Passage], seconds: float) -> dict:
+    """How the episode is spoken, in numbers. Talk times are in seconds."""
+    turns = _merge(spoken)
+    long_turns = [turn for turn in turns if len(turn["words"]) > INTERJECTION]
+    talk = sum(passage.end - passage.start for passage in spoken)
+    words = [word for passage in spoken for word in passage.text.split()]
+    sentences = [length for turn in turns for length in _sentence_lengths(turn["words"])]
+    speakers = {}
+    for number in sorted({passage.speaker for passage in spoken}):
+        own = [passage for passage in spoken if passage.speaker == number]
+        own_talk = sum(passage.end - passage.start for passage in own)
+        speakers[f"Speaker {number}"] = {
+            "share_of_talk": round(own_talk / talk, 3) if talk else 0,
+            "words": sum(len(passage.text.split()) for passage in own),
+        }
+    changes = list(zip(turns, turns[1:]))
+    return {
+        "length_seconds": round(seconds, 1),
+        "first_word_at": spoken[0].start if spoken else None,
+        "words": len(words),
+        "words_per_minute": round(len(words) / talk * 60) if talk else 0,
+        "speakers": speakers,
+        "handovers": len(changes),
+        "interjections": len(turns) - len(long_turns),
+        "seconds_until_handover": _spread([turn["end"] - turn["start"] for turn in long_turns]),
+        "words_until_handover": _spread([len(turn["words"]) for turn in long_turns]),
+        "pause_at_handover": _spread([max(0.0, after["start"] - before["end"]) for before, after in changes]),
+        "words_per_sentence": _spread(sentences),
+    }
+
+
+def _merge(spoken: list[Passage]) -> list[dict]:
+    """Passages of the same speaker in a row are one turn, even with a pause in between."""
+    turns = []
+    for passage in spoken:
+        if turns and turns[-1]["speaker"] == passage.speaker:
+            turns[-1]["end"] = passage.end
+            turns[-1]["words"] += passage.text.split()
+        else:
+            turns.append(
+                {
+                    "speaker": passage.speaker,
+                    "start": passage.start,
+                    "end": passage.end,
+                    "words": passage.text.split(),
+                }
+            )
+    return turns
+
+
+def _sentence_lengths(words: list[str]) -> list[int]:
+    return [last - first for first, last in _sentences([Word(word, 0, 0) for word in words])]
+
+
+def _spread(values: list[float]) -> dict | None:
+    if not values:
+        return None
+    return {
+        "typical": round(median(values), 1),
+        "average": round(mean(values), 1),
+        "shortest": round(min(values), 1),
+        "longest": round(max(values), 1),
+    }
+
+
+def readable(title: str, spoken: list[Passage]) -> str:
+    lines = [f"# {title}", ""]
+    for passage in spoken:
+        minutes, seconds = divmod(int(passage.start), 60)
+        lines += [f"**{minutes:02}:{seconds:02} Speaker {passage.speaker}:** {passage.text}", ""]
+    return "\n".join(lines)

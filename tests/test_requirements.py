@@ -7,7 +7,7 @@ import pytest
 from packaging.requirements import Requirement
 
 ROOT = Path(__file__).parent.parent
-FILES = ("requirements", "requirements-dev")
+FILES = ("requirements", "requirements-dev", "requirements-transcribe")
 
 
 def wanted(file_name: str) -> list[Requirement]:
@@ -35,11 +35,11 @@ def test_every_wanted_package_has_an_exact_version_in_its_range(name):
         assert version and package.specifier.contains(version), f"{package}: update {name}.txt, see {name}.in"
 
 
-def test_program_and_checks_agree_on_shared_packages():
-    program, checks = (locked(f"{name}.txt") for name in FILES)
-    assert {name: checks[name] for name in checks if name in program} == {
-        name: program[name] for name in checks if name in program
-    }
+def test_all_lists_agree_on_shared_packages():
+    versions = {}
+    for name in FILES:
+        for package, version in locked(f"{name}.txt").items():
+            assert versions.setdefault(package, version) == version, f"{package} in {name}.txt"
 
 
 def test_actions_are_pinned_to_a_commit():

@@ -1,0 +1,294 @@
+"""Example episodes: from the link to the feed, from words to passages, and into a private folder."""
+
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+import yaml
+
+from podcast import optout, web
+from references import library, lookup, speech
+from references.transcript import Passage, Turn, Word, measure, passages, readable
+
+ID = "0123456789abcdefABCDEF"
+LINK = f"https://open.spotify.com/intl-de/episode/{ID}?si=abc"
+FEED = "https://feeds.example.org/show"
+ITEM = (
+    "<item><title>{title}</title><pubDate>Fri, 25 Dec 2026 19:00:00 GMT</pubDate>"
+    '<itunes:keywords>lage</itunes:keywords><enclosure url="https://cdn.example.org/{file}" type="{kind}"/></item>'
+)
+
+
+def feed(*titles, kind="audio/mpeg"):
+    items = "".join(ITEM.format(title=title, file=f"{n}.mp3", kind=kind) for n, title in enumerate(titles))
+    return (
+        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Die Lage</title>'
+        "<link>https://show.example.org/</link><language>de</language><itunes:author>Haus</itunes:author>"
+        f"{items}</channel></rss>"
+    ).encode()
+
+
+def hit(**changes):
+    return {
+        "trackName": "Folge 1: Über Öl",
+        "collectionName": "Die Lage",
+        "collectionId": 7,
+        "feedUrl": FEED,
+        "genres": [{"name": "News"}, {"name": "Podcasts"}],
+    } | changes
+
+
+class Net:
+    """Stands in for Spotify, Apple and the feeds."""
+
+    def __init__(self, hits=(), title="Folge 1: Über Öl", feeds=None, shows=()):
+        self.hits, self.title, self.shows = list(hits), title, list(shows)
+        self.feeds = feeds or {FEED: feed("Folge 1: Über Öl", "Folge 2")}
+        self.asked = []
+
+    def __call__(self, url):
+        self.asked.append(url)
+        parts, query = urlsplit(url), parse_qs(urlsplit(url).query)
+        if parts.hostname == "open.spotify.com":
+            assert parts.path == "/oembed"
+            return web.Response(url, 200, {}, json.dumps({"title": self.title}).encode())
+        if parts.hostname == "itunes.apple.com":
+            if parts.path == "/lookup" or query["entity"] == ["podcast"]:
+                return web.Response(url, 200, {}, json.dumps({"results": self.shows}).encode())
+            return web.Response(url, 200, {}, json.dumps({"results": self.hits}).encode())
+        return web.Response(url, 200, {}, self.feeds[url])
+
+
+def test_finds_the_episode_in_the_public_feed():
+    net = Net([hit(), hit(trackName="Something else", collectionId=8, feedUrl="https://other.example.org")])
+    found = lookup.find(LINK, fetch=net)
+    assert (found.show, found.title, found.published) == ("Die Lage", "Folge 1: Über Öl", "2026-12-25")
+    assert (found.publisher, found.language, found.genres, found.keywords) == ("Haus", "de", ["News"], ["lage"])
+    assert found.audio == "https://cdn.example.org/0.mp3"
+
+
+def test_titles_match_despite_small_differences():
+    assert lookup.find(LINK, fetch=Net([hit(trackName="FOLGE 1 – Über Öl ")])).show == "Die Lage"
+
+
+def test_asks_for_the_show_if_several_fit():
+    other = hit(collectionName="Andere", collectionId=8, feedUrl="https://other.example.org")
+    with pytest.raises(lookup.LookupFailed, match='"Andere", "Die Lage"'):
+        lookup.find(LINK, fetch=Net([hit(), other]))
+
+
+def test_the_name_of_the_show_leads_to_the_feed():
+    show = hit()
+    del show["trackName"]
+    assert lookup.find(LINK, show="die lage", fetch=Net(shows=[show])).title == "Folge 1: Über Öl"
+
+
+def test_looks_up_the_feed_if_the_search_leaves_it_out():
+    assert lookup.find(LINK, fetch=Net([hit(feedUrl=None)], shows=[hit()])).feed == FEED
+
+
+@pytest.mark.parametrize(
+    "net, message",
+    [
+        (Net(), "only on Spotify"),
+        (Net([hit()], feeds={FEED: feed("Folge 2")}), "is not in"),
+        (Net([hit()], feeds={FEED: feed("Folge 1: Über Öl", "Folge 1: Über Öl")}), "more than once"),
+        (Net([hit()], feeds={FEED: feed("Folge 1: Über Öl", kind="video/mp4")}), "no audio"),
+        (Net([hit()], title=""), "no title"),
+    ],
+)
+def test_does_not_guess(net, message):
+    with pytest.raises(lookup.LookupFailed, match=message):
+        lookup.find(LINK, fetch=net)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        f"https://open.spotify.com/show/{ID}",
+        f"https://open.spotify.com/track/{ID}",
+        f"https://evil.example.org/episode/{ID}",
+        "spotify:track:x",
+    ],
+)
+def test_accepts_only_links_to_an_episode(link):
+    with pytest.raises(lookup.LookupFailed):
+        lookup.spotify_id(link)
+
+
+def test_accepts_the_other_form_of_the_link():
+    assert lookup.spotify_id(f"spotify:episode:{ID}") == ID == lookup.spotify_id(LINK)
+
+
+def words(text, start=0.0, each=0.4):
+    return [Word(word, start + n * each, start + (n + 1) * each) for n, word in enumerate(text.split())]
+
+
+def test_passages_follow_the_speakers():
+    spoken = passages(words("Guten Abend zusammen. Ja, genau so."), [Turn(0, 1.2, 5), Turn(1.2, 9, 2)])
+    assert [(p.speaker, p.text) for p in spoken] == [(1, "Guten Abend zusammen."), (2, "Ja, genau so.")]
+
+
+def test_a_sentence_is_not_torn_apart_by_an_inexact_change():
+    # The change is recognised one word too early
+    spoken = passages(words("Das ist heute unser Thema. Und zwar dieses."), [Turn(0, 1.6, 0), Turn(1.6, 9, 1)])
+    assert [p.text for p in spoken] == ["Das ist heute unser Thema.", "Und zwar dieses."]
+
+
+def test_a_real_change_within_a_sentence_stays():
+    spoken = passages(words("ich dachte eigentlich nein das stimmt nicht"), [Turn(0, 1.2, 0), Turn(1.2, 9, 1)])
+    assert len(spoken) == 2
+
+
+def test_words_between_two_turns_go_to_the_nearer_one():
+    spoken = passages([Word("Hallo", 5.0, 5.2)], [Turn(0, 1, 0), Turn(5.5, 9, 1), Turn(20, 30, 2)])
+    assert len(spoken) == 1
+    assert passages(words("Hallo du"), [])[0].speaker == 1
+
+
+def test_measures():
+    spoken = [
+        Passage(1, 11, 1, "Am 23. Dezember war es ruhig. Dr. Meier kam."),
+        Passage(14, 24, 1, "Dann ging es weiter."),
+        Passage(24.5, 25.5, 2, "Ja, genau."),
+        Passage(26, 36, 1, "Und so endet der Tag."),
+    ]
+    found = measure(spoken, 40)
+    assert found["handovers"] == 2
+    assert found["interjections"] == 1
+    assert found["first_word_at"] == 1
+    assert found["seconds_until_handover"]["longest"] == 23  # both passages in a row, with the pause
+    assert found["words_until_handover"] == {"typical": 9, "average": 9, "shortest": 5, "longest": 13}
+    assert found["pause_at_handover"]["typical"] == 0.5
+    assert found["words_per_sentence"] == {"typical": 4, "average": 4, "shortest": 2, "longest": 6}
+    assert found["words"] == 20
+    assert found["words_per_minute"] == round(20 / 31 * 60)
+    assert sum(speaker["share_of_talk"] for speaker in found["speakers"].values()) == pytest.approx(1, abs=0.01)
+
+
+def test_the_readable_version_has_times_and_speakers():
+    assert "**01:05 Speaker 2:** Ja." in readable("Titel", [Passage(65.4, 66, 2, "Ja.")])
+
+
+def test_pieces_become_words():
+    joined = speech.join_tokens([" Gu", "ten", " Tag", "."], [0.0, 0.2, 0.5, 0.8], [0.1, 0.2, 0.2, 0.1], 10)
+    assert [word.text for word in joined] == ["Guten", "Tag."]
+    assert (joined[0].start, joined[1].end) == (10, pytest.approx(10.9))
+
+
+def test_cuts_where_it_is_quiet():
+    loudness = [1.0] * 100
+    loudness[27] = loudness[52] = 0.0
+    found = speech.cuts(loudness, window=30, search=8)
+    assert found[:2] == [28, 53]
+    assert all(after - before <= 30 for before, after in zip([0, *found], [*found, 100]))
+
+
+def test_only_accepts_the_model_that_was_tested(tmp_path):
+    good = speech.Model("m.onnx", "https://example.org/m.onnx", hashlib.sha256(b"model").hexdigest(), 1)
+
+    def gives(content):
+        return lambda url, target, **limits: target.write_bytes(content)
+
+    with pytest.raises(speech.SpeechError, match="not the file we tested"):
+        speech._model(good, tmp_path, gives(b"other"))
+    assert list(tmp_path.iterdir()) == []
+    assert speech._model(good, tmp_path, gives(b"model")).read_bytes() == b"model"
+    assert speech._model(good, tmp_path, gives(b"other")).read_bytes() == b"model"  # not loaded again
+
+
+class Rules:
+    def __init__(self, status=optout.ALLOWED):
+        self.status = status
+
+    def check(self, url):
+        return optout.Result(self.status, url, "robots.txt")
+
+    check_site = check
+
+
+@pytest.fixture
+def config(tmp_path):
+    return {
+        "episode": {},
+        "references": {"examples_dir": str(tmp_path / "ex"), "models_dir": str(tmp_path / "m"), "country": "DE"},
+    }
+
+
+def run(config, source=LINK, rules=None, **changes):
+    used = []
+
+    def download(url, target, **limits):
+        used.append(target)
+        target.write_bytes(b"audio")
+
+    def transcribe(audio, models, speakers):
+        assert audio.read_bytes() == b"audio"
+        return words("Guten Abend zusammen. Ja, genau so."), [Turn(0, 1.2, 0), Turn(1.2, 9, 1)], 3.0
+
+    given = {
+        "find": lambda link, **_: lookup.find(link, fetch=Net([hit()])),
+        "download": download,
+        "transcribe": transcribe,
+        "checker": rules or Rules(),
+    } | changes
+    return library.run(source, config, **given), used
+
+
+def test_saves_everything_and_deletes_the_audio(config, tmp_path):
+    code, used = run(config)
+    assert code == 0
+    assert not used[0].exists()
+    (folder,) = (tmp_path / "ex").iterdir()
+    assert folder.name.startswith("2026-12-25-die-lage")
+    assert {file.name for file in folder.iterdir()} == {
+        "about.yaml", "transcript.json", "transcript.md", "measures.json",
+    }  # fmt: skip
+    about = yaml.safe_load((folder / "about.yaml").read_text(encoding="utf-8"))
+    assert about["what_i_like"] == ""
+    assert (about["show"], about["genres"], about["ai_may_read_transcript"]) == ("Die Lage", ["News"], True)
+    first = json.loads((folder / "transcript.json").read_text(encoding="utf-8"))["passages"][0]
+    assert first == {"start": 0.0, "end": 1.2, "speaker": 1, "text": "Guten Abend zusammen."}
+
+
+def test_does_not_transcribe_an_episode_twice(config, capsys):
+    run(config)
+    code, used = run(config)
+    assert (code, used) == (0, [])
+    assert "Already transcribed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("status", [optout.OPTED_OUT, optout.UNCLEAR, optout.UNREADABLE])
+def test_an_ai_may_not_read_shows_that_opt_out_or_are_unclear(config, tmp_path, status):
+    run(config, rules=Rules(status))
+    about = yaml.safe_load(next((tmp_path / "ex").glob("*/about.yaml")).read_text(encoding="utf-8"))
+    assert about["ai_may_read_transcript"] is False
+
+
+def test_an_own_file_works_and_is_not_deleted(config, tmp_path):
+    file = tmp_path / "Meine Folge.mp3"
+    file.write_bytes(b"audio")
+    code, used = run(config, source=str(file))
+    assert (code, used, file.exists()) == (0, [], True)
+    about = yaml.safe_load(next((tmp_path / "ex").glob("*/about.yaml")).read_text(encoding="utf-8"))
+    assert (about["title"], about["ai_may_read_transcript"]) == ("Meine Folge", False)
+
+
+def test_a_failure_is_explained_and_leaves_nothing(config, tmp_path, capsys):
+    def broken(*_, **__):
+        raise web.WebError("status 404")
+
+    assert run(config, download=broken)[0] == 1
+    assert "status 404" in capsys.readouterr().out
+    assert not (tmp_path / "ex").exists()
+
+
+def test_git_ignores_examples_and_models():
+    root = Path(__file__).parent.parent
+    settings = yaml.safe_load((root / "config.yaml").read_text(encoding="utf-8"))["references"]
+    for name in ("examples_dir", "models_dir"):
+        path = f"{settings[name]}/x/transcript.md"
+        assert subprocess.run(["git", "check-ignore", "-q", path], cwd=root).returncode == 0, path

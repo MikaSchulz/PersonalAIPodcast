@@ -1,0 +1,6 @@
+# Packages only needed to transcribe example episodes on the owner's computer. The exact versions are in
+# requirements-transcribe.txt, made from this file:
+# uv pip compile requirements-transcribe.in --universal --python-version 3.12 --generate-hashes --output-file requirements-transcribe.txt
+sherpa-onnx>=2.0,<3
+av>=19
+numpy>=2

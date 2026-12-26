@@ -161,6 +161,9 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                     }
                 }
             }
+            references = container "Style references" "Transcribes real episodes the owner likes, only on the Mac" "Python 3.12" {
+                url "{workspace}/decisions#35"
+            }
             files = container "Episode files" "Results of every step, later audio" "Files" "Storage" {
                 url "{workspace}/decisions#6"
             }
@@ -227,6 +230,9 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.web -> sites "feeds, opt-outs"
         claude -> sites "searches, reads articles"
         podcast.program.store -> podcast.files "every step"
+        listener -> podcast.references "link to an episode"
+        podcast.references -> sites "title, feed, audio"
+        podcast.references -> podcast.files "transcript, measurements"
         podcast.program.finalEdit -> podcast.program.research "a missing fact" "" "Planned"
         podcast.program.episode -> podcast.program.speaker "" "" "Planned"
         podcast.program.speaker -> voice "script" "" "Planned"

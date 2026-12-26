@@ -30,6 +30,8 @@ The repo also serves as a template for how a human and an AI take a project from
 
 **What makes a good episode:** it grips, its key points stick, and examples come from everyday life. The AI checks every script against fixed criteria, the human has the final say, see [quality criteria](quality.md).
 
+**Learning from real episodes:** episodes the owner likes are transcribed on their own computer and measured. From that come descriptions of a style and newly written examples, which the AI gets as a model when it writes, see [decision 0035](decisions/0035-real-episodes-as-private-style-references.md).
+
 **Knowledge that grows:** research is stored in a structured way from M1 on, so later episodes can build on it and a semantic search (RAG) can be added without a rebuild, see [decision 0008](decisions/0008-structured-knowledge-rag-later.md).
 
 **What is kept and for how long:** fast-moving news expires after about two weeks, developments after at most six months, and basics are not stored. The listening history prevents repetition but never blocks a requested episode, see [decision 0010](decisions/0010-knowledge-expires.md).

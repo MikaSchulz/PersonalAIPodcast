@@ -69,3 +69,41 @@ def test_redirects_are_followed_but_not_forever():
     assert web.fetch_following("https://example.org/old", fetch).url == "https://example.org/new"
     with pytest.raises(WebError, match="too many"):
         web.fetch_following("https://example.org", lambda url: web.Response(url, 302, {"location": url}, b""))
+
+
+class Stream:
+    """An answer of a server, given out in pieces."""
+
+    def __init__(self, status=200, headers=None, pieces=()):
+        self.status_code, self.headers, self.pieces = status, headers or {}, pieces
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def iter_content(self, _):
+        yield from self.pieces
+
+
+def test_download_follows_redirects_and_checks_every_stop(monkeypatch, tmp_path):
+    answers = {
+        "https://example.org/a": Stream(302, {"Location": "https://cdn.example.org/a.mp3"}),
+        "https://cdn.example.org/a.mp3": Stream(pieces=[b"ab", b"cd"]),
+    }
+    checked = []
+    monkeypatch.setattr(web, "_require_public", checked.append)
+    monkeypatch.setattr(web.requests, "get", lambda url, **_: answers[url])
+    web.download("https://example.org/a", tmp_path / "a", max_bytes=10, max_seconds=5)
+    assert (tmp_path / "a").read_bytes() == b"abcd"
+    assert checked == list(answers)
+
+
+@pytest.mark.parametrize("answer", [Stream(404), Stream(pieces=[b"far too", b" long"])])
+def test_download_leaves_no_half_file(monkeypatch, tmp_path, answer):
+    monkeypatch.setattr(web, "_require_public", lambda url: None)
+    monkeypatch.setattr(web.requests, "get", lambda url, **_: answer)
+    with pytest.raises(WebError):
+        web.download("https://example.org/a", tmp_path / "a", max_bytes=8, max_seconds=5)
+    assert not (tmp_path / "a").exists()

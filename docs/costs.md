@@ -140,3 +140,16 @@ From real runs in M1.
 | 2026-12-25 | research only | $0.17 | $0.275 | Find: $0.270, 91,673 read, 3,711 written, 5 searches. Read: $0.005 for 2 pages, 29,037 read, 3,198 written. Stopped, because 9 of 11 pages opted out |
 | 2026-12-25 | research only | $0.17 | $0.137 | Plan: $0.040, 13,693 read, 1,268 written, with 236 titles. Find: $0.063, 5 searches of 10,000 to 28,000 read. Choose: $0.019, 3,906 read, 1,090 written. Read: $0.016 for 8 of 15 pages, on average 13,150 read, 1,340 written. Stopped, because one site shut out Claude ([#35](https://github.com/MikaSchulz/PersonalAIPodcast/issues/35)) |
 | 2026-12-25 | research only, with two extra rounds | $0.47 | $0.434 | The run above, continued to the end. Plan: $0.040, 13,693 read, 1,268 written. Find: $0.111, 9 searches, 160,597 read, 10,284 written. Choose: $0.046, 3 times, 7,959 read, 2,968 written. Read: $0.058, 34 calls for 18 sources, 372,591 read, 42,024 written. Check: $0.179, 3 times, 42,668 read, 9,394 written. With the steps still to be built, about $0.79 for the whole episode, estimated $0.82 |
+
+## Transcribing example episodes
+
+Runs on the owner's computer and costs nothing ([decision 0035](decisions/0035-real-episodes-as-private-style-references.md)). Measured on 26 December 2026 in the cloud with 4 processor cores and an invented dialogue of 5.5 minutes, read by two computer voices:
+
+| Question | Result |
+| --- | --- |
+| Speech to text, 60 seconds of audio | 4 seconds with Parakeet TDT 0.6b v3 |
+| Wrong words, on 93 seconds | 11% with Parakeet in 6 seconds, 10% with Whisper turbo in 29 seconds. Numbers written differently count as wrong |
+| The whole program | 2 minutes for 5.5 minutes of audio with 2 threads, without loading the models |
+| Handovers found within a second | 45 of 47, none invented |
+
+Real voices, music and people talking over each other are harder. A Mac has not been measured yet.
