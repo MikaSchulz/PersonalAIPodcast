@@ -47,7 +47,7 @@ If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the 
 
 ## On Google Cloud
 
-The same program can run as a job on Google Cloud, with the files in a private bucket. **Prepared, but not set up yet.** [infra](infra/README.md) describes the setup. Nobody can answer questions there, so an episode takes two commands:
+The same program can run as a job on Google Cloud, with the files in a private bucket. **The parts exist, but no episode has been made there yet.** [infra](infra/README.md) describes the setup. Nobody can answer questions there, so an episode takes two commands:
 
 ```
 export PODCAST_PROJECT=<your project>

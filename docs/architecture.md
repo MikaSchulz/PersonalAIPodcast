@@ -2,7 +2,7 @@
 
 How the podcast is built today, how it would run on Google Cloud, and where the reasons are. As of 26 December 2026.
 
-Today, a program on the owner's Mac takes an order, researches it, writes the script and checks it. Voice and app are planned. For Google Cloud, everything is written but not set up. For the voice, the code is there but not connected.
+Today, a program on the owner's Mac takes an order, researches it, writes the script and checks it. Voice and app are planned. Google Cloud is set up, but no episode has been made there. For the voice, the code is there but not connected.
 
 The diagrams are in [workspace.dsl](workspace.dsl): one model of the podcast in the [C4 style](https://c4model.com), drawn by [Structurizr](https://structurizr.com) ([why](decisions/0024-structurizr-for-the-architecture.md)). This page only holds what does not fit into a diagram.
 
@@ -60,7 +60,7 @@ Blue exists. A dashed border means planned. Grey is run by someone else. The dia
 
 ## Mac and cloud
 
-The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is decided in [0022](decisions/0022-episodes-as-cloud-run-jobs.md) and described in [infra](../infra/README.md), but has not run yet. Setting it up needs its own approval in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
+The same program in two places, only the parts around it differ. The Mac side exists. The cloud side is decided in [0022](decisions/0022-episodes-as-cloud-run-jobs.md) and described in [infra](../infra/README.md). Its parts exist since 26 December 2026, but no episode has been made there. What is open is in [#24](https://github.com/MikaSchulz/PersonalAIPodcast/issues/24).
 
 | | On the Mac | On Google Cloud | Go to |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ The same program in two places, only the parts around it differ. The Mac side ex
 
 **How both stay alike:** same program, same commands, same settings, and the same tests for both kinds of storage. Details are in [0022](decisions/0022-episodes-as-cloud-run-jobs.md).
 
-**What has not been tried:** everything that needs the real Google Cloud, above all the rights, the sign-in to Claude and the deployment. Files, database and image have run against stand-ins, with `docker compose`.
+**What has not been tried:** a whole episode on Google Cloud, the sign-in to Claude there and the deployment. Files, database and image have run against stand-ins, with `docker compose`.
 
 **Where the plan is made:** until the app exists, a short first run of the same program in the cloud makes only the plan and ends. After the approval, a second run produces the episode. Later the app makes the plan.
 

@@ -31,9 +31,12 @@ arguments=$(printf '%s~~' "$@")
 status=0
 run=$(gcloud run jobs execute podcast --project "$project" --region "$region" \
     --args "^~~^${arguments%\~\~}" --wait --format 'value(metadata.name)') || status=$?
+# A run that failed does not say its name
+[ -n "$run" ] || run=$(gcloud run jobs describe podcast --project "$project" --region "$region" \
+    --format 'value(status.latestCreatedExecution.name)')
 
 sleep 5  # messages take a moment to arrive
-gcloud logging read "resource.type=\"cloud_run_job\"${run:+ AND labels.\"run.googleapis.com/execution_name\"=\"$run\"}" \
+gcloud logging read "resource.type=\"cloud_run_job\" AND labels.\"run.googleapis.com/execution_name\"=\"$run\"" \
     --project "$project" --location "$region" --bucket podcast --view _AllLogs \
     --freshness 2h --limit 1000 --order asc --format 'value(textPayload)'
 exit "$status"

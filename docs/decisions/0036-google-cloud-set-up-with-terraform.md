@@ -24,7 +24,7 @@ date: 2026-12-26
 
 **How spending is limited**
 
-- **Google's spend cap on Cloud Run plus warning mails for the rest (chosen):** since October 2026, Google can [pause a service at an amount](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps). It covers Cloud Run, but not storage or the database, and it takes effect with a delay. Terraform cannot set it yet, so it takes a few clicks.
+- **Google's spend cap on Cloud Run plus warning mails for the rest (chosen):** since October 2026, Google can [pause a service at an amount](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps). It covers Cloud Run, but not storage or the database, and it takes effect with a delay. Terraform cannot set it yet, so it is set separately, by hand or through Google's interface.
 - **Taking the billing account away automatically at an amount:** stops everything, but Google [may delete what is stored](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications), and it is one more program to run.
 - **Warnings only:** simplest, stops nothing.
 
@@ -42,5 +42,5 @@ date: 2026-12-26
 - An episode on Google Cloud takes two commands, `plan` and `continue --yes`, with `change` in between if needed. [scripts/cloud.sh](../../scripts/cloud.sh) starts them until the app exists.
 - `docker compose` runs the same image against stand-ins for bucket and database, so the setup can be tried without Google.
 - Linking a billing account ends the hard stop of the free database: above its free limits it costs money instead of refusing.
-- Nothing of this has run on Google Cloud yet. The sign-in to Claude, the rights and the deployment show there for the first time.
+- The parts exist at Google since 26 December 2026, with a spend cap of 1 euro a month. The sign-in to Claude and the deployment have not been tried.
 - We decide again if a second person changes the setup, which needs a shared state, or when Terraform can set the spend cap.
