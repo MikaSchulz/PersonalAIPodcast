@@ -15,7 +15,7 @@ from pathlib import Path
 
 from podcast import web
 from references.progress import Progress
-from references.transcript import Turn, Word
+from references.transcript import Passage, Turn, Word
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,8 @@ RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 MAX_WINDOW = 30  # seconds of audio the speech model gets at once
 SEARCH = 8  # seconds before the end of a window in which a quiet moment is looked for
 FRAME = RATE // 50
-SAME_VOICE = 0.7  # voices that differ less than this count as one; at 0.5 one voice became several
+DIFFERENT_VOICES = 0.7  # voices that differ more than this are kept apart; at 0.5 one voice became several
+SHORTEST = 0.8  # seconds a passage needs, so that its voice can be recognised
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,27 @@ def transcribe(audio: Path, models: Path, speakers: int | None = None) -> tuple[
     with Progress("Speakers") as progress:
         turns = _turns(samples, changes, voices, speakers, progress)
     return words, turns, seconds
+
+
+def voices(audio: Path, models: Path, spoken: list[Passage]) -> dict[int, list[float]]:
+    """What each speaker sounds like. Only for comparing them, it is never saved."""
+    import numpy as np
+    import sherpa_onnx
+
+    config = sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(_model(VOICES, models)), num_threads=_threads())
+    extractor = sherpa_onnx.SpeakerEmbeddingExtractor(config)
+    samples = _read(audio)
+    found = {}
+    for passage in spoken:
+        length = passage.end - passage.start
+        if length < SHORTEST:
+            continue
+        stream = extractor.create_stream()
+        stream.accept_waveform(RATE, samples[int(passage.start * RATE) : int(passage.end * RATE)])
+        stream.input_finished()
+        voice = np.array(extractor.compute(stream))
+        found[passage.speaker] = found.get(passage.speaker, 0) + length * voice / np.linalg.norm(voice)
+    return {speaker: voice.tolist() for speaker, voice in found.items()}
 
 
 def _model(model: Model, folder: Path, download=web.download) -> Path:
@@ -194,7 +216,7 @@ def _turns(samples, changes: Path, voices: Path, speakers: int | None, progress:
             num_threads=_threads(),
         ),
         embedding=so.SpeakerEmbeddingExtractorConfig(model=str(voices), num_threads=_threads()),
-        clustering=so.FastClusteringConfig(num_clusters=speakers or -1, threshold=SAME_VOICE),
+        clustering=so.FastClusteringConfig(num_clusters=speakers or -1, threshold=DIFFERENT_VOICES),
     )
     found = so.OfflineSpeakerDiarization(config).process(samples, callback=progress).sort_by_start_time()
     return [Turn(turn.start, turn.end, turn.speaker) for turn in found]

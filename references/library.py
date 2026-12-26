@@ -13,7 +13,16 @@ from podcast.episode_store import EpisodeStore
 from podcast.optout import ALLOWED, NOT_A_WEB_PAGE, OptOutCheck
 from references import lookup, speech
 from references.progress import Progress
-from references.transcript import Passage, clock, measure, passages, readable, rename
+from references.transcript import (
+    Passage,
+    clock,
+    guess_names,
+    join_voices,
+    measure,
+    passages,
+    readable,
+    rename,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +36,8 @@ ABOUT = """\
 
 
 SPEAKERS = """
-# Who is who? Write a name behind the number, such as "Host A" or "Station voice". If one voice was split
-# into two speakers, give both the same name. Then run: main.py speakers
+# Who is who? Guessed from the sound of the voices, and from how long and where they are heard. You can
+# correct it: the same name joins two speakers. Then run: main.py speakers
 speakers:
 """
 
@@ -42,6 +51,7 @@ def run(
     find=lookup.find,
     download=web.download,
     transcribe=speech.transcribe,
+    voices=speech.voices,
     checker: OptOutCheck | None = None,
 ) -> int:
     settings = config["references"]
@@ -73,16 +83,22 @@ def run(
                     limits["refuse"] = lookup.is_spotify
                     download(episode.audio, audio, progress=progress, **limits)
                 words, turns, seconds = transcribe(audio, models, speakers)
+                spoken = passages(words, turns)
+                heard = {} if speakers else voices(audio, models, spoken)
         else:
             episode = lookup.Episode(show=show or "", title=file.stem)
             may_read, reason = False, "own file, nobody checked where it comes from"
             words, turns, seconds = transcribe(file, models, speakers)
+            spoken = passages(words, turns)
+            heard = {} if speakers else voices(file, models, spoken)
     except (lookup.LookupFailed, speech.SpeechError, web.WebError) as exc:
         print(exc if not isinstance(exc, web.WebError) else f"The audio could not be loaded ({exc}).")
         return 1
 
-    spoken = passages(words, turns)
-    measured = measure(spoken, seconds)
+    names = guess_names(spoken, join_voices(heard))
+    speaker_list = _speaker_list(measure(spoken, seconds), names)
+    named = rename(spoken, names)
+    measured = measure(named, seconds)
     about = {
         "what_i_like": "",
         **{name: value for name, value in asdict(episode).items() if value},
@@ -96,10 +112,10 @@ def run(
     published = datetime.fromisoformat(episode.published) if episode.published else None
     name = store.create(f"{episode.show} {episode.title}", published)
     store.save(name, "transcript", {"passages": [asdict(passage) for passage in spoken]})
-    store.save_text(name, "transcript", readable(episode.title, spoken))
+    store.save_text(name, "transcript", readable(episode.title, named))
     store.save(name, "measures", measured)
     # Last, because only an episode with this file counts as finished.
-    text = ABOUT + yaml.safe_dump(about, allow_unicode=True, sort_keys=False) + _speaker_list(measured)
+    text = ABOUT + yaml.safe_dump(about, allow_unicode=True, sort_keys=False) + speaker_list
     (store.path(name) / "about.yaml").write_text(text, encoding="utf-8")
     _show(store.path(name), measured)
     if not may_read:
@@ -145,7 +161,7 @@ def name_speakers(source: str | None, config: dict) -> int:
     seconds = measured["length_seconds"]
     if "speakers" not in about:  # transcribed before names were possible
         with file.open("a", encoding="utf-8") as f:
-            f.write(_speaker_list(measure(spoken, seconds)))
+            f.write(_speaker_list(measure(spoken, seconds), {}))
     named = rename(spoken, names)
     measured = measure(named, seconds)
     store.save_text(example, "transcript", readable(about.get("title", ""), named))
@@ -154,9 +170,10 @@ def name_speakers(source: str | None, config: dict) -> int:
     return 0
 
 
-def _speaker_list(measured: dict) -> str:
+def _speaker_list(measured: dict, names: dict[int, str]) -> str:
     lines = [
-        f'  {number}: ""  # first at {clock(values["first_at"])}, {values["share_of_talk"]:.0%} of the talk time\n'
+        f'  {number}: "{names.get(number, "")}"'
+        f"  # first at {clock(values['first_at'])}, {values['share_of_talk']:.0%} of the talk time\n"
         for number, values in enumerate(measured["speakers"].values(), 1)
     ]
     return SPEAKERS + "".join(lines)
@@ -199,4 +216,4 @@ def _show(folder: Path, measured: dict) -> None:
     print(f"  Speakers take turns {measured['handovers']} times, {measured['words_per_minute']} words per minute")
     if sentence := measured["words_per_sentence"]:
         print(f"  A typical sentence has {sentence['typical']} words")
-    print("Speakers can get names in about.yaml. The same name joins two that are one voice. Then: main.py speakers")
+    print("Who is who is a guess. Correct it in about.yaml if you like, then run: main.py speakers")

@@ -23,6 +23,8 @@ We guess how a good podcast sounds and correct the guess in rounds. Real episode
 4. **What goes into the repo** is a description of a style (structure, opening, handovers, sentence length, pace, keywords) and examples newly written on our own topics. Slightly reworded passages do not count as new, because they stay too close to the original. Neither the transcripts nor the list of shows go in.
 5. **"Training" means** that the AI gets the description and the examples as a model when it writes. No AI model is changed.
 
+6. **Who is who is worked out locally,** from the sound of the voices and from how long and where they are heard. What the voice model returns for a voice is only used for comparing within one episode and never saved.
+
 Transcribing runs on the owner's computer with sherpa-onnx and costs nothing. Whisper turbo made about as many mistakes in our test, but took five times as long, see [costs](../costs.md). Newer tools for Apple's own processors do not run on the owner's Intel Mac.
 
 This is an exception to points 1 and 2 of 0009, only for these examples. Everything else in 0009 stays.

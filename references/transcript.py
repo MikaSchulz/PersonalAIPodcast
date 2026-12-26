@@ -5,10 +5,15 @@ Everything here is plain calculation, so the same transcript always gives the sa
 
 import re
 from dataclasses import dataclass, replace
+from math import sqrt
 from statistics import mean, median
 
 LONG_PAUSE = 2.0  # seconds without a word after which a new passage begins
 MOSTLY = 0.75  # a sentence goes to one speaker as a whole if this share of its words is theirs
+SAME_VOICE = 0.65  # measured on one real episode: the same voice 0.70 and more, different ones 0.58 and less
+MAIN_SHARE = 0.2  # a host has at least this share of the talk time
+STATION_SHARE = 0.05  # a station voice has at most this one
+THROUGHOUT = 0.5  # hosts and station voice are heard over at least this part of the episode
 INTERJECTION = 4  # up to this many words, such as "Ja, genau.", do not interrupt the other speaker
 
 
@@ -86,6 +91,59 @@ def rename(spoken: list[Passage], names: dict[int, str | int]) -> list[Passage]:
         else:
             merged.append(passage)
     return merged
+
+
+def join_voices(voices: dict[int, list[float]]) -> dict[int, int]:
+    """Which speakers are one voice, as the lowest number of each group.
+
+    A voice is the sum of what the voice model returns for its passages, each weighted by its length.
+    The two most similar ones are joined first, and what they have in common is compared again.
+    """
+    groups = {number: ([number], list(vector)) for number, vector in voices.items()}
+    while len(groups) > 1:
+        pairs = [(first, second) for first in groups for second in groups if first < second]
+        first, second = max(pairs, key=lambda pair: _similarity(groups[pair[0]][1], groups[pair[1]][1]))
+        if _similarity(groups[first][1], groups[second][1]) < SAME_VOICE:
+            break
+        numbers, vector = groups.pop(second)
+        groups[first] = (groups[first][0] + numbers, [a + b for a, b in zip(groups[first][1], vector)])
+    return {number: group for group, (numbers, _) in groups.items() for number in numbers}
+
+
+def _similarity(first: list[float], second: list[float]) -> float:
+    lengths = sqrt(sum(a * a for a in first) * sum(b * b for b in second))
+    return sum(a * b for a, b in zip(first, second)) / lengths if lengths else 0.0
+
+
+def guess_names(spoken: list[Passage], groups: dict[int, int]) -> dict[int, str]:
+    """Names for speakers by how long and where they are heard, not by what they say.
+
+    Hosts talk a lot and throughout, a station voice little but throughout. Everybody else is a guest,
+    which can also be a clip.
+    """
+    if not spoken:
+        return {}
+    start, end = spoken[0].start, spoken[-1].end
+    talk = sum(passage.end - passage.start for passage in spoken)
+    names, used = {}, {"Host": 0, "Station voice": 0, "Guest": 0}
+    for group in dict.fromkeys(groups.get(passage.speaker, passage.speaker) for passage in spoken):
+        own = [passage for passage in spoken if groups.get(passage.speaker, passage.speaker) == group]
+        share = sum(passage.end - passage.start for passage in own) / talk if talk else 1
+        throughout = own[-1].end - own[0].start >= THROUGHOUT * (end - start)
+        if share >= MAIN_SHARE and throughout:
+            role = "Host"
+        elif share <= STATION_SHARE and throughout and len(own) > 1:
+            role = "Station voice"
+        else:
+            role = "Guest"
+        number = used[role]
+        used[role] += 1
+        if role == "Host":
+            name = f"Host {chr(ord('A') + number)}"  # at most five can have a fifth of the talk time
+        else:
+            name = role if role == "Station voice" and not number else f"{role} {number + 1}"
+        names |= {passage.speaker: name for passage in own}
+    return names
 
 
 def _speaker(word: Word, turns: list[Turn]) -> int:

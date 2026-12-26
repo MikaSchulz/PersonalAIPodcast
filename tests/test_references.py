@@ -16,7 +16,17 @@ import yaml
 from podcast import optout, web
 from references import library, lookup, speech
 from references.progress import Progress
-from references.transcript import Passage, Turn, Word, measure, passages, readable, rename
+from references.transcript import (
+    Passage,
+    Turn,
+    Word,
+    guess_names,
+    join_voices,
+    measure,
+    passages,
+    readable,
+    rename,
+)
 
 ID = "0123456789abcdefABCDEF"
 LINK = f"https://open.spotify.com/intl-de/episode/{ID}?si=abc"
@@ -274,6 +284,7 @@ def run(config, source=LINK, rules=None, **changes):
         "find": lambda link, **_: lookup.find(link, fetch=Net([hit()])),
         "download": download,
         "transcribe": transcribe,
+        "voices": lambda audio, models, spoken: {1: [1.0, 0.0], 2: [0.0, 1.0]},
         "checker": rules or Rules(),
     } | changes
     return library.run(source, config, **given), used
@@ -409,14 +420,14 @@ def test_names_from_about_reach_transcript_and_measures(config, tmp_path):
     run(config)
     (folder,) = (tmp_path / "ex").iterdir()
     recognised = (folder / "transcript.json").read_bytes()
-    edit(folder, '1: ""', '1: "Host A"')
+    edit(folder, '1: "Host A"', '1: "Anna"')
     assert library.name_speakers(None, config) == 0
-    assert "**00:00 Host A:** Guten Abend" in (folder / "transcript.md").read_text(encoding="utf-8")
+    assert "**00:00 Anna:** Guten Abend" in (folder / "transcript.md").read_text(encoding="utf-8")
     assert list(json.loads((folder / "measures.json").read_text(encoding="utf-8"))["speakers"]) == [
-        "Host A",
-        "Speaker 2",
+        "Anna",
+        "Host B",
     ]
-    edit(folder, '2: ""', '2: "Host A"')
+    edit(folder, '2: "Host B"', '2: "Anna"')
     assert library.name_speakers(str(folder), config) == 0
     assert json.loads((folder / "measures.json").read_text(encoding="utf-8"))["handovers"] == 0
     assert (folder / "transcript.json").read_bytes() == recognised
@@ -438,7 +449,7 @@ def test_a_broken_list_is_explained_and_changes_nothing(config, tmp_path, capsys
     run(config)
     (folder,) = (tmp_path / "ex").iterdir()
     before = (folder / "transcript.md").read_bytes()
-    edit(folder, '1: ""', broken)
+    edit(folder, '1: "Host A"', broken)
     assert library.name_speakers(None, config) == 1
     assert "cannot be read" in capsys.readouterr().out
     assert (folder / "transcript.md").read_bytes() == before
@@ -504,6 +515,48 @@ def test_a_second_transcript_stands_next_to_the_first(config, tmp_path):
 def test_a_line_that_fits_no_speaker_is_named(config, tmp_path, capsys, wrong):
     run(config)
     (folder,) = (tmp_path / "ex").iterdir()
-    edit(folder, '1: ""', wrong)
+    edit(folder, '1: "Host A"', wrong)
     assert library.name_speakers(None, config) == 1
     assert "fits no speaker" in capsys.readouterr().out
+
+
+def test_similar_voices_are_joined_step_by_step():
+    voices = {1: [10.0, 0, 0], 2: [0, 3.0, 1.0], 3: [2.0, 0.3, 0], 4: [0, 0, 5.0]}
+    assert join_voices(voices) == {1: 1, 3: 1, 2: 2, 4: 4}
+    assert join_voices({}) == {}
+    # 3 lies between 1 and 2. Once it belongs to 1, it does not pull 2 along
+    assert join_voices({1: [10.0, 0], 2: [0, 10.0], 3: [1.0, 0.9]}) == {1: 1, 3: 1, 2: 2}
+
+
+def test_names_follow_from_how_long_and_where_somebody_talks():
+    spoken = [
+        Passage(0, 100, 1, "a"),
+        Passage(100, 104, 2, "b"),
+        Passage(104, 200, 3, "c"),
+        Passage(200, 230, 4, "d"),
+        Passage(230, 300, 5, "e"),
+        Passage(300, 380, 3, "f"),
+        Passage(380, 384, 2, "g"),
+    ]
+    assert guess_names(spoken, {1: 1, 5: 1, 2: 2, 3: 3, 4: 4}) == {
+        1: "Host A", 5: "Host A", 2: "Station voice", 3: "Host B", 4: "Guest 1",
+    }  # fmt: skip
+    assert guess_names([Passage(0, 9, 1, "a")], {}) == {1: "Host A"}
+    assert guess_names([], {}) == {}
+
+
+def test_a_split_voice_is_joined_without_the_owner(config, tmp_path):
+    run(config, voices=lambda *_: {1: [1.0, 0.1], 2: [1.0, 0.0]})
+    (folder,) = (tmp_path / "ex").iterdir()
+    about = yaml.safe_load((folder / "about.yaml").read_text(encoding="utf-8"))
+    assert about["speakers"] == {1: "Host A", 2: "Host A"}
+    assert json.loads((folder / "measures.json").read_text(encoding="utf-8"))["handovers"] == 0
+    # What was recognised stays, so that a wrong guess can be taken back
+    saved = json.loads((folder / "transcript.json").read_text(encoding="utf-8"))["passages"]
+    assert [passage["speaker"] for passage in saved] == [1, 2]
+    assert "1.0" not in (folder / "about.yaml").read_text(encoding="utf-8")
+
+
+def test_a_number_given_by_the_owner_is_not_changed(config, tmp_path):
+    run(config, speakers=2, voices=lambda *_: pytest.fail("compared"))
+    assert len(list((tmp_path / "ex").iterdir())) == 1

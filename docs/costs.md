@@ -154,4 +154,4 @@ Runs on the owner's computer and costs nothing ([decision 0035](decisions/0035-r
 
 On the owner's Mac (Intel i9, 16 GB), an invented dialogue of 63 seconds took about 20 seconds, with all 10 changes of speaker right and 2 of 158 words wrong. The models take almost 0.7 GB there.
 
-Real voices, music and people talking over each other are harder. In the first real episode of 14 minutes, 8 speakers were recognised. How many of them are right has not been counted.
+Real voices, music and people talking over each other are harder. In the first real episode of 14 minutes, 8 speakers were recognised. Compared by sound, the pairs that belong together had a similarity of 0.70 to 0.96, all others at most 0.58. The limit is therefore 0.65. That is one episode, so other shows may need another value. `scripts/voice_similarity.py` measures it.
