@@ -1,4 +1,5 @@
-# Brings the program to Google Cloud after the checks on main have passed. It cannot see orders or episodes.
+# Brings the program to Google Cloud after the checks on main have passed. It has no right to read orders or
+# episodes itself. The log of this workflow is public, so nothing the job prints may appear here.
 # Does nothing until the variables from `terraform output github_variables` are set: infra/README.md
 name: Deploy
 
@@ -40,7 +41,8 @@ jobs:
       - name: Build and store the image
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build --tag "$IMAGE" .
+          # Without the extra records, each image is one version, and the cleanup in infra/episodes.tf counts right
+          docker build --provenance=false --sbom=false --tag "$IMAGE" .
           docker push "$IMAGE"
       - name: Use it, and go back if its check fails
         run: |

@@ -41,7 +41,7 @@ After that it researches and saves a dossier: claims in our own words, each with
 
 Then it writes the script and saves it as `script.md` for reading, with key points and sources. Under each section you see which claims it rests on. If the length is off by more than a fifth, it is corrected once. A final edit then checks the [quality](docs/quality.md) and compares every fact with the dossier. Wrong or unsupported statements are corrected or cut, and weak passages are rewritten once. `script.md` lists every correction with its reason, and what is still missing. The check is made by an AI too and can miss mistakes.
 
-If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer.
+If a run stops, `.venv/bin/python main.py continue <episode>` goes on after the last finished step. `.venv/bin/python main.py costs <episode>` shows what an episode has cost. Everything in `private/` stays on your computer, unless you use Google Cloud as described below.
 
 `.venv/bin/python main.py check` tests for free whether files, profile and sign-in work.
 

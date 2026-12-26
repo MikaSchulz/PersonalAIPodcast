@@ -1,5 +1,6 @@
 # GitHub brings new versions after a merge. It proves who it is with a token of its own, so no key is stored.
-# It may replace the program, but sees neither files nor messages.
+# It has no right to read files or messages. But it replaces the program that does, so whoever can change main
+# could reach them. That is why main has to be protected.
 
 resource "google_iam_workload_identity_pool" "github" {
   count = local.billed

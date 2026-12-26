@@ -58,7 +58,7 @@ class ClaudeAPI:
         # The SDK's own retries are off: after a lost connection the first attempt may have
         # been charged, and only we can count it.
         try:
-            self._client = client or anthropic.Anthropic(max_retries=0, credentials=_google_identity())
+            self._client = client or _connect()
         except anthropic.AnthropicError as exc:
             raise AIError(f"{_sign_in_help()}\n{exc}") from exc
         self._meter = meter
@@ -151,10 +151,13 @@ def _server_tool(tool: WebTool) -> ServerTool:
 def signed_in(model: str) -> None:
     """Raises an AIError if Claude does not accept the sign-in. Counting tokens is free."""
     try:
-        client = anthropic.Anthropic(max_retries=0, credentials=_google_identity())
-        client.messages.count_tokens(model=model, messages=[{"role": "user", "content": "Hello"}])
+        _connect().messages.count_tokens(model=model, messages=[{"role": "user", "content": "Hello"}])
     except (anthropic.AnthropicError, GoogleAuthError, TypeError) as exc:
         raise AIError(f"{_sign_in_help()}\n{exc}") from exc
+
+
+def _connect() -> anthropic.Anthropic:
+    return anthropic.Anthropic(max_retries=0, credentials=_google_identity())
 
 
 def _google_identity() -> WorkloadIdentityCredentials | None:

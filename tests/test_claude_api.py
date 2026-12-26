@@ -304,6 +304,16 @@ def test_on_google_cloud_the_job_signs_in_with_its_identity(monkeypatch):
     assert identity.identity_token_provider() == "t" and asked == ["https://api.anthropic.com"]
 
 
+def test_episodes_and_the_check_sign_in_the_same_way(monkeypatch, meter):
+    given = []
+    monkeypatch.setattr(claude_api, "_google_identity", lambda: "identity")
+    monkeypatch.setattr(claude_api.anthropic, "Anthropic", lambda **options: given.append(options) or FakeSDK())
+    ClaudeAPI(meter)
+    monkeypatch.setattr(FakeSDK, "count_tokens", lambda self, **request: None)
+    claude_api.signed_in(SONNET)
+    assert given == [{"max_retries": 0, "credentials": "identity"}] * 2
+
+
 def test_a_missing_sign_in_is_found_without_paying():
     with pytest.raises(AIError, match="ant auth login"):
         claude_api.signed_in(SONNET)

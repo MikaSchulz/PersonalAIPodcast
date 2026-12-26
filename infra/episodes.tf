@@ -54,12 +54,12 @@ resource "google_artifact_registry_repository" "images" {
   location      = var.region
   format        = "DOCKER"
 
-  # 0.5 GB are free, an image takes about 75 MB
+  # 0.5 GB are free, an image takes about 75 MB. A failed deployment goes back to an earlier image, so several stay
   cleanup_policies {
-    id     = "keep-the-last-two"
+    id     = "keep-the-last-five"
     action = "KEEP"
     most_recent_versions {
-      keep_count = 2
+      keep_count = 5
     }
   }
   cleanup_policies {

@@ -30,7 +30,7 @@ terraform apply new.tfplan                     # does exactly what was shown
 2. **Everything else:** add `billing_account` and run them again. The job starts with an example image from Google.
 3. **Spend cap:** Terraform cannot set it yet. Open [Budgets & alerts](https://console.cloud.google.com/billing/budgets), create a budget for this one project and the service "Cloud Run", per month, and choose the spend cap. Google then [pauses Cloud Run](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps) at the amount, with a delay. It does not count discounts, so free seconds may use it up too.
 4. **Claude:** in the [Claude Console](https://platform.claude.com/keys/workload-identity), connect the job as described for [Google Cloud](https://platform.claude.com/docs/en/manage-claude/wif-providers/gcp). It asks for what `terraform output job_identity` shows. Put the IDs you get into `claude` and apply again.
-5. **GitHub:** save each line of `terraform output github_variables` as a [variable of the repository](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables), not as a secret. From then on, every merge is deployed.
+5. **GitHub:** protect `main` first, because whoever can change it changes the program that reads your files. Then save each line of `terraform output github_variables` as a [variable of the repository](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables), not as a secret. They show up in the public log of the deployment, which does no harm without your sign-in. From then on, every merge is deployed.
 6. **Test:** `PODCAST_PROJECT=<project> scripts/cloud.sh check`
 
 ## What limits the cost
