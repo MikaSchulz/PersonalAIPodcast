@@ -80,7 +80,7 @@ The same program in two places, only the parts around it differ. The Mac side ex
 
 **Where the plan is made:** until the app exists, a short first run of the same program in the cloud makes only the plan and ends. After the approval, a second run produces the episode. Later the app makes the plan.
 
-0022 changes one point of #24: an episode takes two commands instead of one. [0036](decisions/0036-google-cloud-set-up-with-terraform.md), not accepted yet, says how the setup is described and what stops the costs.
+0022 changes one point of #24: an episode takes two commands instead of one. [0036](decisions/0036-google-cloud-set-up-with-terraform.md) says how the setup is described and what stops the costs.
 
 ## How an episode is made
 
