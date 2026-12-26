@@ -108,8 +108,9 @@ What the first opening gives is a start. After that the app learns, the way othe
 
 Rules for these notes:
 
-- **Short, with source and date.** One sentence, what it came from, when.
-- **Visible, changeable, deletable.** One list in the app. The user can correct a note, delete it, or delete all of them.
+- **The user sees one text, not a list** (owner, 2026-12-26). "About you" is a single readable text that the app keeps up to date and the user can edit like any text field, the way other AI programs show their memory. Where a sentence came from is of no interest to the user and is not shown. What the app added since the user last looked is marked briefly, so a change does not go unnoticed. The user can delete a sentence, or the whole text.
+- **Underneath, each sentence stays one note with source and date.** The text is the view, the notes are the record. Kept because the other rules need it: a note counts only after two or three events, a single one can be undone, and nothing sensitive may come from listening, which can only be checked if the origin is known. The steps that write an episode get the text, not the record.
+- **The user's own edit wins.** A sentence the user wrote or changed counts as said by them: it counts at once and nothing learned may overwrite it. If the app later learns the opposite, it leaves the sentence alone and at most asks once, after an episode, whether it still holds. A sentence the user deleted is remembered as deleted, so the app does not learn it again from the same events.
 - **A switch turns learning off.** Then nothing new is noted, and the profile stays as the user set it.
 - **One event moves little.** A note needs two or three events that point the same way before it changes a value, and a value moves one step at a time. One episode stopped on a train is not a taste. What the user says outright counts at once.
 - **Nothing sensitive is derived.** From the topics someone listens to, the app never concludes anything about health, religion, political views, sexuality or origin. Listening to episodes about an illness is not a note. Such a thing is only stored if the user writes it into their profile themselves.
@@ -206,7 +207,7 @@ Four kinds of records. Field names are a proposal.
 | `about` | a few sentences about oneself, in own words |
 | `topics` | a tree of topics, for example `sport/cycling`. For each: interested or not, how well known (optional), source |
 | `defaults` | length, format, purpose |
-| `notes` | what the app learned: one sentence each, with source, date and how many events back it |
+| `notes` | what the app learned: one sentence each, with source, date and how many events back it. Shown to the user as one text they can edit; a sentence they wrote or changed has the source "set by user", a deleted one is kept as deleted |
 | `learning` | on or off |
 
 **Style profile**, several per user. It starts as a copy of a library profile and changes with feedback. Each has a scope: `everything`, a topic area, or one series. The narrowest that fits an order wins. A user who never changes anything has no profile of their own, only the choice from the library stored with each episode.
@@ -357,3 +358,4 @@ Pull request 59 is not merged and its last state has not run with a real model. 
 3. The sample passage: keep it as a quiet offer in the detailed way, or leave it out for users and use it only for making the library?
 4. A limit of its own for the detailed way, proposed $0.25 per profile?
 5. Build steps 1 to 6 on top of pull request 59 without merging it first?
+6. Practical help ("how do I do X") has no profile of its own and falls to "from the start". Is a profile for it missing? To be answered after the second round.
