@@ -62,7 +62,12 @@ def note(*texts, **fields):
     """An answer of the reading step."""
     claims = [{"text": text, "topic": "Preise", "type": "fast-moving"} for text in texts or ("Eine Aussage",)]
     return {
-        "readable": True, "problem": "", "title": "T", "publisher": "P", "published": "2026-12-01", "claims": claims,
+        "readable": True,
+        "problem": "",
+        "title": "T",
+        "publisher": "P",
+        "published": "2026-12-01",
+        "claims": claims,
     } | fields
 
 
@@ -93,23 +98,46 @@ def scripted(characters=16_500, **fields):
     return {"title": "Folge", "key_points": key_points, "sections": sections} | fields
 
 
-def compared(line="2.1", verdict="supported", claims=("c1",), statement="Aussage", note=""):
-    return {"line": line, "statement": statement, "claims": list(claims), "verdict": verdict, "note": note}
+def boarded(characters=16_500, **fields):
+    """An answer of the storyboard step that fits `scripted`."""
+    part = {
+        "delivery": "blocks",
+        "idea": "Gedanke",
+        "scene": "Szene",
+        "key_points": [1, 2],
+        "claims": ["c1"],
+        "characters": characters // 3,
+    }
+    sections = [{"title": "Titel", "form": form} | part for form in ("opening", "explanation", "closing")]
+    key_points = [{"text": f"Punkt {number}", "claims": ["c1"]} for number in (1, 2)]
+    board = {
+        "listener": "Kennt die Nachrichten",
+        "explain": ["Vorlauftemperatur"],
+        "angle": "Dreh",
+        "views": "a hält es für nötig, b für zu spät",
+    }
+    return board | {"key_points": key_points, "sections": sections, "left_out": ["Nebensache"]} | fields
 
 
-def corrected(line, replacement, reason="Grund"):
-    return {"line": line, "replacement": replacement, "reason": reason}
+def compared(line="2.1", verdict="supported", claims=("c1",), statement="Aussage", reason="Grund"):
+    return {"line": line, "statement": statement, "claims": list(claims), "verdict": verdict, "reason": reason}
 
 
-def edited(*facts, corrections=(), missing=(), quote="xxx", key_points=True):
-    """An answer of the final edit. Without anything else, every section is fine."""
-    criteria = [
-        {"name": name, "met": name not in missing, "quote": quote, "missing": "Fehlt" if name in missing else ""}
-        for name in final_edit.CRITERIA
-    ]
+def edited(*facts, background=(), advice=(), not_met=(), key_points=True, plain=("k2", "1.2", "2.2", "3.3")):
+    """An answer of the final edit to `scripted`. Without anything else, every section is fine."""
     facts = facts or [compared(f"{number}.1") for number in (1, 2, 3)]
     facts = [compared("k1"), *facts] if key_points else facts
-    return {"facts": list(facts), "corrections": list(corrections), "criteria": criteria}
+    sorted_already = {fact["line"] for fact in facts} | set(background)
+    return {
+        "supported": [
+            {"line": fact["line"], "claims": fact["claims"]} for fact in facts if fact["verdict"] == "supported"
+        ],
+        "background": list(background),
+        "no_statement": [line for line in plain if line not in sorted_already],
+        "problems": [fact for fact in facts if fact["verdict"] != "supported"],
+        "advice": [{"section": number, "text": text} for number, text in advice],
+        "criteria_met": [name for name in final_edit.CRITERIA if name not in not_met],
+    }
 
 
 def allow(url):

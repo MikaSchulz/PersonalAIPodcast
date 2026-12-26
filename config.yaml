@@ -4,7 +4,12 @@ episode:
   profile_path: "private/profile.yaml"
   episodes_dir: "private/episodes"
   min_minutes: 3
-  max_minutes: 30
+  max_minutes: 30  # with the limit below, orders above 15 minutes are refused, see docs/costs.md
+  # How an episode is told. Styles are your own files in styles_dir, which Git ignores (see the README).
+  # style is the name of one of them, plain, or auto: the first style that says it is for this kind of
+  # episode. Without the folder every episode is told plainly.
+  styles_dir: "private/styles"
+  style: auto
   # A run stops before it would cost more than this, in US dollars per episode.
   limit_usd: 1.00
   # Sites that forbid our use in words, in the comments of their robots.txt or in their terms (read on
@@ -237,10 +242,11 @@ episode:
     choose: "claude-sonnet-5-6"  # decides which pages are read
     read: "claude-haiku-5-5"
     check: "claude-sonnet-5-6"  # finds contradictions and gaps in the material
+    storyboard: "claude-sonnet-5-6"  # angle, order and one idea per section
     write: "claude-sonnet-5-6"
-    final_edit: "claude-sonnet-5-6"  # quality and facts
-    revise: "claude-sonnet-5-6"
-    check_changes: "claude-sonnet-5-6"
+    final_edit: "claude-sonnet-5-6"  # marks unsupported statements, gives advice
+    revise: "claude-sonnet-5-6"  # the writer repairs what was marked
+    check_changes: "claude-sonnet-5-6"  # compares the repaired sections
 
 # Google's voice. Not connected yet, that follows in M2.
 tts:

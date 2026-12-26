@@ -20,7 +20,16 @@ def links(count=4, **fields):
 
 def read(claude, given=None, check=allow, before=None, so_far=None, save=lambda _: None):
     return research.read(
-        order(), given or links(), before or dossier(), claude, "reader", TODAY, check, MAX_READ, so_far, save,
+        order(),
+        given or links(),
+        before or dossier(),
+        claude,
+        "reader",
+        TODAY,
+        check,
+        MAX_READ,
+        so_far,
+        save,
         progress=lambda _: None,
     )
 

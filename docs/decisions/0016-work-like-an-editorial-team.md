@@ -24,7 +24,7 @@ The first design ran straight from research to script. The project owner wants t
 5. **Write.** Sonnet chooses the key points and writes the script.
 6. **Final edit.** A fresh call sees only the script, the material, the order and the criteria, not how the script came about. It checks quality and every factual claim in one go, and returns weak passages to step 5 or a missing fact to step 4. Afterwards, the changed passages are checked once more. What is still unsupported is cut.
 
-**Fixed ends:** at most two extra research rounds per episode, including one requested by the final edit, each with up to two searches and five pages. One revision. An extra round only starts if everything still to come fits below the limit. Remaining gaps are named with the script.
+**Fixed ends** (the numbers are changed by the proposed [0030](0030-storyboard-first-checker-marks-writer-repairs.md): one extra round, one repair)**:** at most two extra research rounds per episode, including one requested by the final edit, each with up to two searches and five pages. One revision. An extra round only starts if everything still to come fits below the limit. Remaining gaps are named with the script.
 
 **Knowledge of the model** is marked as such in the material and in the source list, never presented as a source. Figures, names, standards and anything the final edit doubts are looked up or cut. This amends [0010](0010-knowledge-expires.md): basics only need a source if they were looked up. The rule from #17 that a run needs three readable sources then applies only to episodes that need current sources.
 
