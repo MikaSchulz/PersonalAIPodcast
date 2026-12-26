@@ -158,13 +158,22 @@ def test_interest_and_knowledge_of_topics_reach_the_ai_apart():
 
 
 def test_someone_from_the_field_who_only_wants_to_keep_up_still_gets_the_dense_profile():
-    read = NEWS | {"material": "development", "knowledge": "works_in_it", "knowledge_said_in_wish": True}
+    read = NEWS | {"occasion": "once", "knowledge": "works_in_it", "knowledge_said_in_wish": True}
     assert choose.decide(REST | read)["profile"] == "deep_dive"
+    assert choose.decide(REST | read | {"purpose": "decide"})["profile"] == "deep_dive"
 
 
 def test_a_decision_gets_both_sides_even_when_the_wish_names_no_dispute():
-    read = NEWS | {"material": "timeless", "occasion": "single", "knowledge": "new", "purpose": "decide"}
+    read = NEWS | {"material": "development", "occasion": "once", "knowledge": "new", "purpose": "decide"}
     assert choose.decide(REST | read)["profile"] == "for_and_against"
+
+
+@pytest.mark.parametrize("purpose", ["understand", "learn", "keep_up"])
+@pytest.mark.parametrize("knowledge", ["new", "follows"])
+def test_without_a_decision_or_a_dispute_nobody_gets_two_hosts_taking_sides(purpose, knowledge):
+    read = NEWS | {"material": "timeless", "occasion": "once", "knowledge": knowledge, "purpose": purpose}
+    for gravity in ("normal", "grave"):
+        assert choose.decide(REST | read | {"gravity": gravity})["profile"] != "for_and_against"
 
 
 def test_the_instructions_say_when_someone_is_new_and_that_an_either_or_is_two_sides():

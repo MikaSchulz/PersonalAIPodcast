@@ -313,11 +313,13 @@ With the AI reading the wishes: **17 of 20 chosen right,** exactly the bar, for 
 
 | Wish (kind) | Chosen, right | Cause | General fix |
 |---|---|---|---|
-| news of the day from someone who says they hardly keep up | compact news, news with context | the AI read the knowledge as "follows" | the instructions now say that "new" is also someone who says they do not keep up, and that "follows" is the reading when nothing is known |
-| a current decision, from someone who works in that field | compact news, deep dive | read as "keep up", and the compact news claimed to fit people from the field as well | the compact news is made for people who follow the news, not for the field: someone from the field gets the dense profile for either purpose |
-| "should I buy X or wait" | from the start, for and against | read rightly as a decision, but as no dispute, and the weight of the shape kept "for and against" away | "for and against" fits a decision whatever the shape, and the instructions say that an either-or question is two sides |
+| news of the day from someone who says they hardly keep up | compact news, news with context | the AI read the knowledge as "follows" | the instructions now say that "new" is also someone who says they do not keep up with a topic or never understood it. Only a new run shows whether that is read right |
+| a current decision, from someone who works in that field | compact news, deep dive | read as "keep up", and the compact news claimed to fit people from the field as well | the compact news is made for people who follow the news, not for the field: someone from the field gets the dense profile whether they want to keep up, understand or decide |
+| "should I buy X or wait" | from the start, for and against | read rightly as a decision, but as no dispute, and the weight of the shape kept "for and against" away | the code treats a decision as two sides even when the wish names no dispute, unless the listener is from the field, and the instructions say that an either-or question is two sides. The profile itself is unchanged, so without a decision or a dispute nobody gets two hosts taking sides |
 
 Recomputed without AI from the readings saved in that run, the changed library picks 19 of the 20 right; the twentieth depends on the changed instructions and shows only in a new run. **This number is not a result:** the fixes were made looking at these very wishes.
+
+A first version of the third fix let "for and against" fit any wish without a shape. The independent review computed that it then won 41 combinations of properties that hold neither a decision nor a dispute, among them grave personal subjects. It was replaced by the narrow rule above, with a test that holds it.
 
 **Would "two to choose from" have caught the misses?** Only one of the three: the second was close and would have been offered. In the other two the right profile was not second, and in one it was not among the three nearest. Offering a choice softens close calls. It does not replace reading the wish right.
 

@@ -800,6 +800,33 @@ def test_the_second_round_counts_only_wishes_the_library_is_made_for(claude, tmp
     assert "of 22, the first-named profile" in output and "The bar for going on is 19 of 22" in output
 
 
+def test_the_count_tells_the_best_profile_from_a_defensible_one_and_a_miss_that_was_offered(
+    claude, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    close = STYLE | {"material": "development", "occasion": "weekly", "knowledge": "works_in_it"}
+    claude.replies["style"] = lambda prompt: close if "drei" in prompt else STYLE
+    lines = [
+        '- {wish: "eins", listener: {}, profiles: [news]}',
+        '- {wish: "zwei", listener: {}, profiles: [week_review, news]}',
+        '- {wish: "drei", listener: {}, profiles: [week_review]}',
+    ]
+    (tmp_path / "wishes.yaml").write_text("\n".join(lines))
+    assert run_command(monkeypatch, "choose", "--wishes", "wishes.yaml") == 0
+    output = capsys.readouterr().out
+    assert "Chosen right: 2 of 3, the first-named profile 1 times." in output
+    assert "Missed, but offered as the second choice: 1." in output
+    assert "The bar for going on is 3 of 3: not reached." in output
+
+
+def test_the_bar_is_reached_when_exactly_enough_are_right(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    (tmp_path / "wishes.yaml").write_text('- {wish: "eins", listener: {}, profiles: [news]}\n')
+    assert run_command(monkeypatch, "choose", "--wishes", "wishes.yaml") == 0
+    assert "The bar for going on is 1 of 1: reached." in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(
     "entry",
     [

@@ -146,6 +146,10 @@ def choose(wish: str, listener: dict, claude: AI, model: str) -> dict:
 
 def decide(properties: dict, listener: dict | None = None) -> dict:
     """The part of the choice that needs no AI."""
+    if properties["purpose"] == "decide" and properties["shape"] == "none" and properties["knowledge"] != "works_in_it":
+        # Someone who has to decide needs both sides, whether or not the wish names a dispute. Someone from
+        # the field decides on the dense account instead.
+        properties = properties | {"shape": "dispute"}
     wanted = target(properties, listener)
     (first, first_far), (second, second_far), *rest = nearest(properties, wanted)
     profile = styles.load(first)
