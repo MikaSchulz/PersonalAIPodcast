@@ -389,6 +389,19 @@ The one miss: a wish for this week in the economy, from someone who works in a b
 
 What this does and does not show: on 22 fresh wishes the choice holds. The owner's own five were not run again, so 2 of 5 is still the last measured value for them. The wishes of all three rounds were written by a model, not by users. And a right profile is not yet a good episode: nine of the eleven profiles exist only as a description, which is the next step.
 
+### Step 5, first run (2026-12-26): the pairs did not compare what they should
+
+Three profiles (practical help, from the start, background), $0.13 calculated. The owner read the three pairs and none convinced. What the run and the reading showed, and what the instructions for the passages now say:
+
+- **The passages had no context.** They were pieces from anywhere in an episode, half a minute long. Now each passage is the opening of the episode, about a minute, and says what it is about and why it matters.
+- **A and B showed different places of an episode,** so the choice could go by the place and not by the sound. Now all three open the same episode and cover the same part of the material.
+- **An invented person used only as an example felt random.** Made-up people and places only where the subject needs them.
+- **One passage added a comparison that was not in the material.** Now said outright: only what is in the material.
+- **The speakers changed too often** for these three profiles. How often the speaker changes follows the profile, and where one voice carries the telling, it speaks several sentences in a row. This stays a trait of a profile and is not a general rule.
+- **In all three profiles the third passage was dropped.** Three cases cannot tell order from quality. To watch in the next run, and if it shows again, the judge gets the passages in a mixed order.
+
+None of the three profiles is marked as checked. The changed instructions have not run in the program.
+
 **Where steps 1 to 4 are:** the records and their store in [profiles.py](../podcast/profiles.py), the library in [podcast/styles](../podcast/styles) (two profiles ready, nine on paper) with the scales and the composing in [styles.py](../podcast/styles.py), the table and the choice in [choose.py](../podcast/choose.py) with [its instructions](../podcast/prompts/style.md), and the twenty wishes in [examples/wishes.yaml](../examples/wishes.yaml). `python3 main.py choose "..."` says which way of telling a wish gets and why, and `python3 main.py choose --wishes examples/wishes.yaml` counts how many of the twenty are chosen right.
 
 What the build showed and changed against the design above:

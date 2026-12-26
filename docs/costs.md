@@ -105,7 +105,7 @@ Estimated on 2026-12-25, not measured. Before an episode, one call reads the wis
 
 **Measured on 2026-12-25** (first run of the twenty wishes, Sonnet 5.6, on the Claude plan, so calculated and not billed): **$0.17 for twenty wishes,** under 1 cent each, about 2,400 tokens read and 350 written per wish, 83 seconds in all. The estimate held; the prompt is longer than assumed, the answer shorter. **Second round, measured on 2026-12-26:** $0.21 for 24 wishes in 104 seconds, and $0.04 for five more in 25 seconds, again under 1 cent per wish. **Third round, measured on 2026-12-26:** $0.22 for 24 wishes in 97 seconds.
 
-**Sample passages for a profile** (`main.py passages`, estimated on 2026-12-26, not measured): one call writes three passages and a first draft, about 900 tokens read and 1,500 written with thinking, a second call reads about 1,300 and writes about 100, both Sonnet 5.6: **about 3 to 5 cents per profile.** It runs under the same limit of $0.50 per run as the choice.
+**Sample passages for a profile** (`main.py passages`, estimated on 2026-12-26, not measured): one call writes three passages and a first draft, about 900 tokens read and 1,500 written with thinking, a second call reads about 1,300 and writes about 100, both Sonnet 5.6: **about 3 to 5 cents per profile.** It runs under the same limit of $0.50 per run as the choice. **Measured on 2026-12-26:** $0.13 for three profiles, six calls, 94 seconds, so about 4 cents per profile.
 
 ## Later: series
 

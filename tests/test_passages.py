@@ -65,6 +65,8 @@ def test_the_instructions_ask_for_invented_material_and_have_no_open_fields():
         assert "{" not in system_prompt(name)
     assert "Nothing about real people, real companies or real events" in system_prompt("passages")
     assert "No jokes of your own" in system_prompt("passages")
+    assert "Each is the opening of the episode" in system_prompt("passages")
+    assert "a person who is only there as an example is left out" in system_prompt("passages")
 
 
 def test_the_command_keeps_the_pairs_to_read_and_makes_no_episode(claude, tmp_path, monkeypatch, capsys):
