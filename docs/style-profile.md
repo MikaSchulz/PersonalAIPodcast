@@ -117,6 +117,21 @@ Rules for these notes:
 - **Notes are about how to tell, not about what was heard.** Which topics a user has heard is the listening history of [0010](decisions/0010-knowledge-expires.md), kept in the same private profile and used so that nothing is repeated without reason.
 - Notes follow the same order of weight as everything else: what the user says now wins over what was noted.
 
+### An interest is a topic, not a tone
+
+Decided by the owner on 2026-12-26. What someone is interested in says what episodes may be about. It does not say how they should sound. Someone who likes comedy does not get funny episodes, and someone who follows true crime does not get everything told as a thriller.
+
+**Humour only when the user asks for it, and with its kind.** Taste in humour differs too much to guess: light, dry, sarcastic and black humour are different wishes. So the app adds humour only if the wish, the detailed way or the user's own text about themselves says so, and it keeps the words the user used for the kind. A serious subject still caps it, whatever was asked.
+
+Where what is built today does otherwise, to be changed with the build step that brings the user's profile into the choice (not built with this note):
+
+| Today | What the rule needs |
+| --- | --- |
+| The choice passes the listener's interests to the AI that describes the wish, and its instructions do not say that interests leave the tone alone | the instructions say it, and a test holds that interests alone never change `gravity`, `purpose` or the style wishes |
+| `lightness` is one number from 1 to 5. A purpose of "entertained" sets it to 4 and a "light" subject raises it by one, although nobody asked for jokes | lightness means an easy, relaxed way of telling, not jokes. Humour becomes its own entry of the style, empty by default, with the kind in the user's words |
+| The first opening asks "what you listen for" with "be entertained" as one answer, used as a default purpose | kept, since it is the user's own answer, but it sets no humour |
+| Notes may be learned from wishes and feedback | a note about humour needs the user's own words ("gern sarkastisch"), never an interest and never the topics heard |
+
 ### The quick way, the default
 
 1. **The wish.** One text field.
