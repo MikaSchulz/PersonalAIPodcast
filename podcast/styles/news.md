@@ -5,7 +5,7 @@ checked: the owner chose this way of telling from six versions of one section. N
 fits_when:
   material: [events_of_day]
   occasion: [daily, once]
-  knowledge: [follows, works_in_it]
+  knowledge: [follows]
   purpose: [keep_up]
   shape: [none]
 values: {density: 4, explanation: 1, sentences: 1, conversation: 1, assessment: 3, distance: 2, pace: 4, lightness: 1}

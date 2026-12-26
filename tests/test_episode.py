@@ -772,7 +772,8 @@ def test_the_twenty_wishes_are_counted_and_a_miss_is_named(claude, tmp_path, mon
     assert run_command(monkeypatch, "choose", "--wishes", wishes) == 0
     output = capsys.readouterr().out
     assert claude.steps() == ["style"] * 20
-    assert "Chosen right: 2 of 20. The bar for going on is 17 of 20." in output
+    assert "Chosen right: 2 of 20, the first-named profile 2 times." in output
+    assert "The bar for going on is 17 of 20: not reached." in output
     assert "MISSED (right: news_context)" in output
     assert "<work>Kreditberater in einer Bank</work>" in claude.prompts("style")[4]
 
@@ -787,6 +788,16 @@ def test_choosing_stops_at_its_own_limit(claude, tmp_path, monkeypatch, capsys):
 def test_choose_needs_one_wish_or_a_file(monkeypatch, capsys):
     assert run_command(monkeypatch, "choose") == 2
     assert "either one wish or --wishes" in capsys.readouterr().out
+
+
+def test_the_second_round_counts_only_wishes_the_library_is_made_for(claude, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    claude.replies["style"] = STYLE
+    wishes = str(REPO / "examples" / "wishes_round2.yaml")
+    assert run_command(monkeypatch, "choose", "--wishes", wishes) == 0
+    output = capsys.readouterr().out
+    assert claude.steps() == ["style"] * 24
+    assert "of 22, the first-named profile" in output and "The bar for going on is 19 of 22" in output
 
 
 @pytest.mark.parametrize(

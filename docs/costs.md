@@ -103,6 +103,8 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 Estimated on 2026-12-25, not measured. Before an episode, one call reads the wish and describes it with a few properties, and code picks the profile from the library ([design](style-profile.md)). Assumptions: about 900 tokens read (instructions, wish, what is known about the listener) and about 400 written with Sonnet 5.6: **under 1 cent per wish.** Running the twenty wishes of `examples/wishes.yaml` once is about 20 cents at most. `main.py choose` has its own limit of $0.50 per run in `config.yaml` and is not part of an episode's limit. It is not yet part of an episode.
 
+**Measured on 2026-12-25** (first run of the twenty wishes, Sonnet 5.6, on the Claude plan, so calculated and not billed): **$0.17 for twenty wishes,** under 1 cent each, about 2,400 tokens read and 350 written per wish, 83 seconds in all. The estimate held; the prompt is longer than assumed, the answer shorter. A second round with the 24 wishes of `examples/wishes_round2.yaml` comes to about 20 cents by the same measure.
+
 ## Later: series
 
 Calculated with the earlier estimate of $0.60 per episode. It is redone with measured values when series are built in M3.

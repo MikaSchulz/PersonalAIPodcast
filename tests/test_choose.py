@@ -155,3 +155,18 @@ def test_interest_and_knowledge_of_topics_reach_the_ai_apart():
     assert "<said_about_topics>sport/cycling: follows</said_about_topics>" in prompt
     assert "<about_themselves>Ich fahre viel Rad.</about_themselves>" in prompt
     assert "Being interested in something does not mean knowing it" in claude.calls[0][2]
+
+
+def test_someone_from_the_field_who_only_wants_to_keep_up_still_gets_the_dense_profile():
+    read = NEWS | {"material": "development", "knowledge": "works_in_it", "knowledge_said_in_wish": True}
+    assert choose.decide(REST | read)["profile"] == "deep_dive"
+
+
+def test_a_decision_gets_both_sides_even_when_the_wish_names_no_dispute():
+    read = NEWS | {"material": "timeless", "occasion": "single", "knowledge": "new", "purpose": "decide"}
+    assert choose.decide(REST | read)["profile"] == "for_and_against"
+
+
+def test_the_instructions_say_when_someone_is_new_and_that_an_either_or_is_two_sides():
+    text = (REPO / "podcast" / "prompts" / "style.md").read_text(encoding="utf-8")
+    assert "do not keep up with it" in text and "either-or question" in text

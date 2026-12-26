@@ -1,5 +1,6 @@
 """Runs an episode on request: confirm the order, approve the plan, research in rounds, write, then check."""
 
+import math
 import os
 from collections.abc import Callable
 from datetime import date
@@ -408,7 +409,18 @@ def choose_style(wish: str | None, wishes_path: str | None, config: dict, way: s
     judged = [result for result in results if result["right"]]
     if judged:
         hits = sum(result["profile"] in result["right"] for result in judged)
-        print(f"Chosen right: {hits} of {len(judged)}. The bar for going on is {settings['right_of_twenty']} of 20.")
+        best = sum(result["profile"] == result["right"][0] for result in judged)
+        offered = sum(
+            result["offer_choice"] and result["others"][0] in result["right"]
+            for result in judged
+            if result["profile"] not in result["right"]
+        )
+        bar = math.ceil(len(judged) * settings["right_of_twenty"] / 20)
+        print(
+            f"Chosen right: {hits} of {len(judged)}, the first-named profile {best} times. "
+            f"Missed, but offered as the second choice: {offered}. "
+            f"The bar for going on is {bar} of {len(judged)}: {'reached' if hits >= bar else 'not reached'}."
+        )
     return 0
 
 

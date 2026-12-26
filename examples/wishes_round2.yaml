@@ -1,0 +1,127 @@
+# Second round: twenty-four wishes that were not used to tune the selection, typed the way people type on a phone.
+# Wishes and invented listeners were written by a model that knew neither the profiles nor the table. A second
+# one, which knew only the ten descriptions, named the right profiles before any run: the first is the best,
+# the others an editor could defend as well. `fits` says how well the library covers the wish at all. Two
+# wishes are made for none of the ten (fiction for a child, comedy): they have no right profile and are not
+# counted, the run only shows what the app does with them. See docs/style-profile.md.
+# Run: python3 main.py choose --wishes examples/wishes_round2.yaml
+
+- wish: "was is diese woche in der welt passiert, kurz"
+  listener: {}
+  fits: well
+  profiles: [week_review]
+
+- wish: "jahresrückblick 2026 wirtschaft"
+  listener: {areas: ["economy", "politics"], work: "Steuerberaterin", study: "BWL"}
+  fits: roughly
+  profiles: [week_review, deep_dive, background]
+
+- wish: "erklär mir wärmepumpe ob sich das lohnt für unser altes haus"
+  listener: {areas: ["everyday life"], work: "Grundschullehrer", study: "Lehramt"}
+  fits: well
+  profiles: [for_and_against, from_the_start]
+
+- wish: "bundesliga hinrunde"
+  listener: {areas: ["sport"]}
+  fits: roughly
+  profiles: [week_review, news]
+
+- wish: "gute nacht geschichte für meine tochter 5, mit einem fuchs der nich schlafen will"
+  listener: {}
+  fits: not
+  profiles: []
+
+- wish: "stand bei ki agenten grad?? was is hype was nich"
+  listener: {areas: ["technology", "economy"], work: "Softwareentwickler", study: "Informatik"}
+  fits: well
+  profiles: [deep_dive, background]
+
+- wish: "römer"
+  listener: {}
+  fits: roughly
+  profiles: [from_the_start, story, conversation]
+
+- wish: "soll ich kündigen und mich selbstständig machen"
+  listener: {areas: ["everyday life", "culture"], work: "Grafikdesignerin", study: "Kommunikationsdesign"}
+  fits: well
+  profiles: [for_and_against]
+
+- wish: "neues zur alzheimer forschung. bitte mit studienlage, kein blabla"
+  listener: {areas: ["health", "science"], work: "Neurologin", study: "Medizin"}
+  fits: well
+  profiles: [deep_dive]
+
+- wish: "sauerteig wird nix hilfe"
+  listener: {}
+  fits: roughly
+  profiles: [from_the_start, lessons]
+
+- wish: "was geht grad im nahen osten ich blick nich mehr durch"
+  listener: {areas: ["sport", "technology"], work: "Elektriker", study: "Ausbildung Elektrotechnik"}
+  fits: well
+  profiles: [background, news_context, from_the_start]
+
+- wish: "irgendwas lustiges für die autofahrt zu oma"
+  listener: {}
+  fits: not
+  profiles: []
+
+- wish: "ETF oder wohnung kaufen?"
+  listener: {areas: ["technology"], work: "Maschinenbauingenieur", study: "Maschinenbau"}
+  fits: well
+  profiles: [for_and_against]
+
+- wish: "wie funktionieren schwarze löcher, so dass ichs wirklich kapier"
+  listener: {areas: ["nature"], work: "Gärtner"}
+  fits: well
+  profiles: [from_the_start, conversation]
+
+- wish: "meine mutter wird dement wie red ich mit ihr"
+  listener: {}
+  fits: roughly
+  profiles: [from_the_start]
+
+- wish: "neue pflegereform was ändert sich für uns auf station"
+  listener: {areas: ["health", "everyday life"], work: "Pflegefachkraft", study: "Ausbildung Pflege"}
+  fits: well
+  profiles: [deep_dive, background, news_context]
+
+- wish: "true crime aber nix brutales"
+  listener: {areas: ["culture"]}
+  fits: well
+  profiles: [story]
+
+- wish: "spanisch für urlaub, bestellen und so"
+  listener: {}
+  fits: well
+  profiles: [lessons, from_the_start]
+
+- wish: "warum sterben die bienen oder stimmt das gar nich mehr"
+  listener: {areas: ["nature", "science"], work: "Hobbyimker und Rentner"}
+  fits: well
+  profiles: [background, deep_dive]
+
+- wish: "mitarbeitergespräch nächste woche, will mehr gehalt. wie mach ich das"
+  listener: {areas: ["economy"], work: "Sachbearbeiterin"}
+  fits: roughly
+  profiles: [from_the_start, lessons]
+
+- wish: "klimakonferenz ergebnise"
+  listener: {areas: ["politics", "nature", "society"], study: "Politikwissenschaft"}
+  fits: well
+  profiles: [news, background]
+
+- wish: "marathon training ab januar, knie zickt bisschen"
+  listener: {}
+  fits: roughly
+  profiles: [from_the_start, lessons, conversation]
+
+- wish: "stoizismus für anfänger"
+  listener: {areas: ["history", "culture"], work: "Buchhändler", study: "Germanistik"}
+  fits: well
+  profiles: [from_the_start, conversation, lessons]
+
+- wish: "eu ai act was muss unser kleiner betrieb jetz beachten"
+  listener: {areas: ["economy", "politics", "society"], work: "Geschäftsführerin Handwerksbetrieb", study: "Meisterschule"}
+  fits: roughly
+  profiles: [from_the_start, background, deep_dive]

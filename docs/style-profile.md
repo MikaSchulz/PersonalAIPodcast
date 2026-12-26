@@ -307,6 +307,22 @@ Small, on the Mac, without the app. The selection from the library is tested fir
 
 If step 4 misses the bar, we look at the misses before anything else is built: more profiles, better descriptions, or a question in exactly those cases. If step 6 shows no clear gain, the library is reworked before step 7.
 
+### First run of the twenty wishes (2026-12-25)
+
+With the AI reading the wishes: **17 of 20 chosen right,** exactly the bar, for $0.17 calculated. In ten of the twenty the AI read at least one property differently from what we had written down, and seven of those still got a right profile, so the choice forgives a lot. The three misses and what they showed:
+
+| Wish (kind) | Chosen, right | Cause | General fix |
+|---|---|---|---|
+| news of the day from someone who says they hardly keep up | compact news, news with context | the AI read the knowledge as "follows" | the instructions now say that "new" is also someone who says they do not keep up, and that "follows" is the reading when nothing is known |
+| a current decision, from someone who works in that field | compact news, deep dive | read as "keep up", and the compact news claimed to fit people from the field as well | the compact news is made for people who follow the news, not for the field: someone from the field gets the dense profile for either purpose |
+| "should I buy X or wait" | from the start, for and against | read rightly as a decision, but as no dispute, and the weight of the shape kept "for and against" away | "for and against" fits a decision whatever the shape, and the instructions say that an either-or question is two sides |
+
+Recomputed without AI from the readings saved in that run, the changed library picks 19 of the 20 right; the twentieth depends on the changed instructions and shows only in a new run. **This number is not a result:** the fixes were made looking at these very wishes.
+
+**Would "two to choose from" have caught the misses?** Only one of the three: the second was close and would have been offered. In the other two the right profile was not second, and in one it was not among the three nearest. Offering a choice softens close calls. It does not replace reading the wish right.
+
+**The second round** is therefore on wishes nobody tuned to: [examples/wishes_round2.yaml](../examples/wishes_round2.yaml), 24 wishes typed the way people type on a phone, written by a model that knew neither the profiles nor the table, with the right profiles named before any run by a second one that knew only the ten descriptions. Two of them (a bedtime story for a child, "something funny") are made for none of the ten profiles and are not counted. The bar is the same share: 19 of the 22. The run also says how often the first-named profile was hit and how often a miss was at least offered as second choice. What the wishes already show before any run: **a third of them ask for practical help or advice** ("how do I ask for a raise", "my sourdough fails"), for which the library has no profile of its own. "From the start" is the nearest. Whether that is good enough is a question for the owner after the run.
+
 **Where steps 1 to 4 are:** the records and their store in [profiles.py](../podcast/profiles.py), the library in [podcast/styles](../podcast/styles) (two profiles ready, eight on paper) with the scales and the composing in [styles.py](../podcast/styles.py), the table and the choice in [choose.py](../podcast/choose.py) with [its instructions](../podcast/prompts/style.md), and the twenty wishes in [examples/wishes.yaml](../examples/wishes.yaml). `python3 main.py choose "..."` says which way of telling a wish gets and why, and `python3 main.py choose --wishes examples/wishes.yaml` counts how many of the twenty are chosen right.
 
 What the build showed and changed against the design above:
