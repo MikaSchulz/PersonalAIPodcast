@@ -867,6 +867,7 @@ def test_with_a_writing_guide_and_a_brief_the_episode_is_made_of_pieces(start, c
     own_guide(tmp_path)
     claude.replies |= {
         "pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}, {"title": "Zweites", "claims": ["c2"]}]},
+        "piece_facts": {"facts": [], "contradictions": [], "who": [], "missing": []},
         "piece_plan": Answer("Plan", None),
         "piece_check": Answer("Change: nothing", None),
         "piece_write": Answer("a: Text", None),
@@ -900,6 +901,7 @@ def test_each_piece_is_told_its_place_and_who_begins(start, claude, tmp_path):
     recipe.write_text(recipe.read_text(encoding="utf-8").replace("  Title:", line), encoding="utf-8")
     claude.replies |= {
         "pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}, {"title": "Zweites", "claims": ["c2"]}]},
+        "piece_facts": {"facts": [], "contradictions": [], "who": [], "missing": []},
         "piece_plan": Answer("Plan", None),
         "piece_check": Answer("Change: nothing", None),
         "piece_write": Answer("a: Text", None),
@@ -931,7 +933,8 @@ def test_a_begun_episode_of_pieces_goes_on_only_with_its_version_of_the_guide(
     start, claude, tmp_path, monkeypatch, capsys
 ):
     own_guide(tmp_path)
-    claude.replies |= {"pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}]}, "piece_plan": AIError("offline")}
+    claude.replies |= {"pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}]}}
+    claude.replies |= {"piece_facts": AIError("offline")}
     assert start(answer="y") == 1
     [folder] = (tmp_path / "private/episodes").iterdir()
     begun = json.loads((folder / "stories.json").read_text())

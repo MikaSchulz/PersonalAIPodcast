@@ -89,7 +89,7 @@ Every package has one exact version, so your computer and the checks use the sam
 
 The checks need neither network nor sign-in. Settings are in [config.yaml](config.yaml), among them `style` and `styles_dir`, see below. Rules for working with Claude in [CLAUDE.md](CLAUDE.md).
 
-**An episode made of pieces.** If you keep a writing guide (`private/stilwissen/`, in the cloud its copy in Firestore) and a brief, the program picks the stories of the episode and has each one planned, checked against the material, written and checked again, with the orders of your guide and nothing of its own. The guide holds every instruction and, as its part `ablauf`, the recipe that says which parts make up which order. The brief is `private/brief.yaml`:
+**An episode made of pieces.** If you keep a writing guide (`private/stilwissen/`, in the cloud its copy in Firestore) and a brief, the program picks the stories of the episode. For each it first makes a fact sheet: every fact once with all its sources, what they contradict each other on and what is missing. Then the story is planned, checked against the material, written and checked again, with the orders of your guide. The guide holds every instruction for that and, as its part `ablauf`, the recipe that says which parts make up which order. Its part `regeln` can hold rules with the steps and choices they are for ([format](podcast/rules.py)); where the recipe says `[[rules step]]`, the program puts in those that hold for the brief. The brief is `private/brief.yaml`:
 
 ```yaml
 listener: |        # lines about the listener, as your guide expects them
@@ -116,7 +116,7 @@ limits:            # all optional, the numbers are yours
 
 A choice on a scale can bring `limits` of its own, for example for one voice. If the recipe also has an order `reshape` (fields `text` and `marked`), the sentences that stand out are reworded once. Only they are replaced, and only if that helps and the check against the material finds nothing in them.
 
-The pieces stand one after the other in `script.md`. Nothing greets, joins or closes them yet. Without guide or brief, an episode is made from a storyboard as before. Why: [ADR 0037](docs/decisions/0037-pieces-written-by-a-private-guide.md).
+The pieces stand one after the other in `script.md`. Nothing greets, joins or closes them yet. Without guide or brief, an episode is made from a storyboard as before. Why: [ADR 0037](docs/decisions/0037-pieces-written-by-a-private-guide.md) and [0038](docs/decisions/0038-fact-sheet-and-rules-per-piece.md).
 
 **How an episode is told** is yours to say, and stays on your machine. A style is a Markdown file in `private/styles/`, a folder that Git ignores:
 

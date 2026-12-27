@@ -143,6 +143,8 @@ Measured on 2026-12-27, one run of three pieces of 58 to 102 words over the Clau
 
 That is about $0.16 per piece, inside the estimate. The check is more than half of it.
 
+Added on 2026-12-27, estimated and not measured yet, with the same assumptions: the fact sheet reads about 1,500 tokens and writes about 3,000, which is $0.033 per piece. Checking a corrected plan once more adds about $0.025, only if the plan was corrected. A piece is then about $0.15 to $0.27, an episode of three pieces about $0.50 to $0.85 without research. That is close to the limit of $1.00 per episode; the run stops there.
+
 ## Later: series
 
 Calculated with the earlier estimate of $0.60 per episode. It is redone with measured values when series are built in M3.

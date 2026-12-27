@@ -98,6 +98,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
                     pieces = component "pieces" "An episode made of short pieces: picks the stories and has each planned, checked and written with the orders of the listener's writing guide" {
                         url "${CODE}/podcast/pieces.py"
                     }
+                    facts = component "facts" "The fact sheet of a story: every fact once with all its sources, contradictions and gaps" {
+                        url "${CODE}/podcast/facts.py"
+                    }
+                    rules = component "rules" "Picks the rules of the writing guide that hold for a step and the listener's values, without AI" {
+                        url "${CODE}/podcast/rules.py"
+                    }
                     measure = component "measure" "Counts words per sentence, numbers and speaking time of a piece and reports what stands out, without AI" {
                         url "${CODE}/podcast/measure.py"
                     }
@@ -232,6 +238,12 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
         podcast.program.episode -> podcast.program.guide
         podcast.program.pieces -> podcast.program.guide
         podcast.program.pieces -> podcast.program.measure
+        podcast.program.pieces -> podcast.program.facts
+        podcast.program.pieces -> podcast.program.rules
+        podcast.program.facts -> podcast.program.material
+        podcast.program.facts -> podcast.program.ai
+        podcast.program.facts -> podcast.program.prompting
+        podcast.program.rules -> podcast.program.guide
         podcast.program.episode -> podcast.program.measure
         podcast.program.pieces -> podcast.program.material
         podcast.program.pieces -> podcast.program.script
@@ -379,7 +391,7 @@ workspace "Personal AI podcast" "How the podcast is built today, how it would ru
 
         component podcast.program "Program" "The steps of an episode and their connections. The safeguards have their own diagram" {
             title "3 Inside the program: the steps"
-            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.pieces podcast.program.measure podcast.program.styles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
+            include podcast.program.episode podcast.program.order podcast.program.planning podcast.program.research podcast.program.material podcast.program.storyboard podcast.program.script podcast.program.pieces podcast.program.facts podcast.program.rules podcast.program.measure podcast.program.styles podcast.program.finalEdit podcast.program.ai podcast.program.claudeApi podcast.program.claudeCode podcast.program.feeds podcast.program.prompting podcast.program.speaker
             exclude "podcast.program.episode -> podcast.program.ai"
             exclude "podcast.program.material -> podcast.program.planning"
             exclude "podcast.program.script -> podcast.program.planning"

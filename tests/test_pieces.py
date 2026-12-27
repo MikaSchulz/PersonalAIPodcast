@@ -78,6 +78,9 @@ BRIEF = {"listener": "Reads the news.\n", "values": {"calm": 7, "address": "du",
 WHO = "<who>\nTitle: Strike\nReads the news.\nTone: calm, says du\nBuild: news.\nLength: short\n</who>"
 
 
+SHEET = {"facts": [], "contradictions": [], "who": [], "missing": []}
+
+
 def the_guide(**parts):
     return {"version": 4, "parts": PARTS | parts, "scales": SCALES}
 
@@ -88,7 +91,7 @@ def asked(brief=BRIEF, **parts):
 
 def test_the_plan_order_is_put_together_as_the_recipe_says():
     wanted = f"Plan it. Today is Samstag, der 26. Dezember 2026.\n\n{WHO}\n\n<facts>\nA fact (P)\n</facts>\n"
-    assert asked().plan() == wanted
+    assert asked().plan("A fact (P)") == wanted
 
 
 FORMS = {
@@ -107,12 +110,12 @@ def with_form(form, **values):
 
 
 def test_a_choice_brings_starting_values_that_the_brief_can_change():
-    assert "Gap: know the same\nFirst speaks a.\n" in pieces.orders(*with_form("pair"), "T", "F", TODAY).plan()
-    assert "Gap: expert\n" in pieces.orders(*with_form("pair", gap=9), "T", "F", TODAY).plan()
+    assert "Gap: know the same\nFirst speaks a.\n" in pieces.orders(*with_form("pair"), "T", "F", TODAY).plan("F")
+    assert "Gap: expert\n" in pieces.orders(*with_form("pair", gap=9), "T", "F", TODAY).plan("F")
 
 
 def test_what_a_choice_takes_away_leaves_no_line_even_if_the_brief_sets_it():
-    order = pieces.orders(*with_form("alone", gap=9), "T", "F", TODAY).plan()
+    order = pieces.orders(*with_form("alone", gap=9), "T", "F", TODAY).plan("F")
     assert "Gap" not in order and " a.\n" not in order and "<who>\nBuild: news.\nTitle: T" in order
 
 
@@ -134,12 +137,12 @@ def test_the_recipe_can_say_where_the_piece_stands_in_the_episode():
     guide_with_place = the_guide(ablauf=recipe)
     brief = {"extra": "", "pieces": 3} | BRIEF
     order = pieces.orders(guide_with_place, brief, "Strike", "A fact (P)", TODAY, pieces.place(2, 3, "a: One"))
-    assert "Story 2 of 3, b begins" in order.plan() and "Story 2 of 3, b begins" in order.write("Plan")
+    assert "Story 2 of 3, b begins" in order.plan("F") and "Story 2 of 3, b begins" in order.write("Plan")
 
 
 def test_an_extra_line_of_the_brief_is_added_and_an_empty_one_leaves_no_gap():
-    assert "\nBuild: news.\nOnly once.\nLength: short\n" in asked(BRIEF | {"extra": "Only once."}).plan()
-    assert "\nBuild: news.\nLength: short\n" in asked().plan()
+    assert "\nBuild: news.\nOnly once.\nLength: short\n" in asked(BRIEF | {"extra": "Only once."}).plan("F")
+    assert "\nBuild: news.\nLength: short\n" in asked().plan("A fact (P)")
 
 
 def test_the_writing_order_takes_the_parts_the_kind_of_piece_names_and_skips_a_missing_optional_one():
@@ -175,7 +178,7 @@ def test_the_correction_gets_the_text_and_the_findings():
 def test_a_recipe_or_a_brief_that_does_not_fit_the_guide_is_refused(change, message):
     brief = BRIEF | {"values": BRIEF["values"] | change.get("values", {})}
     with pytest.raises(GuideError, match=message):
-        asked(brief, **change.get("parts", {})).plan()
+        asked(brief, **change.get("parts", {})).plan("A fact (P)")
 
 
 def test_a_guide_without_recipe_is_refused():
@@ -244,8 +247,9 @@ def test_only_the_last_line_of_a_check_says_that_nothing_is_to_change():
 
 def make(**replies):
     given = {"piece_plan": "**Plan**\nLeft out: x", "piece_check": "Change: nothing", "piece_write": "a: Text"}
+    given["piece_facts"] = SHEET
     claude = FakeClaude(**{step: answer(reply) for step, reply in (given | replies).items()})
-    models = {"storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
+    models = {"check": "m0", "storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
     story = {"title": "Strike", "claims": ["c1"]}
     piece = pieces.make(story, dossier(), the_guide(), {"extra": "", "pieces": 3} | BRIEF, claude, models, TODAY)
     return piece, claude
@@ -254,13 +258,13 @@ def make(**replies):
 def answer(reply):
     if callable(reply):
         return lambda prompt: Answer(reply(prompt), None)
-    return Answer(reply, None)
+    return Answer(reply, None) if isinstance(reply, str) else reply
 
 
 def test_a_piece_that_passes_both_checks_is_planned_written_and_never_corrected():
     piece, claude = make()
-    assert claude.steps() == ["piece_plan", "piece_check", "piece_write", "piece_check"]
-    assert [call[1] for call in claude.calls] == ["m1", "m2", "m4", "m2"]
+    assert claude.steps() == ["piece_facts", "piece_plan", "piece_check", "piece_write", "piece_check"]
+    assert [call[1] for call in claude.calls] == ["m0", "m1", "m2", "m4", "m2"]
     assert piece["plan"] == "Plan" and piece["text"] == "a: Text" and not piece["corrected"]
     assert "Plan" in claude.prompts("piece_write")[0] and "Left out" not in claude.prompts("piece_write")[0]
 
@@ -271,11 +275,13 @@ def test_what_the_checks_find_is_corrected_in_the_plan_and_in_the_text():
         piece_correct=lambda prompt: "a: Better" if "a: Text" in prompt else "Better plan",
     )
     assert claude.steps() == [
-        *("piece_plan", "piece_check", "piece_correct", "piece_write", "piece_check", "piece_correct", "piece_check")
+        *("piece_facts", "piece_plan", "piece_check", "piece_correct", "piece_check"),
+        *("piece_write", "piece_check", "piece_correct", "piece_check"),
     ]
-    assert piece["still_open"] == "Change: line 1"
+    assert piece["still_open"] == piece["plan_still_open"] == "Change: line 1"
     shown = pieces.readable({"topic": "T", "guide": 4, "pieces": [piece]})
-    assert "Nach der Berichtigung noch offen" in shown and "Befund der Belegprüfung" in shown
+    assert "Im Plan nach der Berichtigung noch offen" in shown
+    assert "**Nach der Berichtigung noch offen" in shown and "Befund der Belegprüfung" in shown
     assert "Better plan" in claude.prompts("piece_write")[0]
     assert piece["written"] == "a: Text" and piece["text"] == "a: Better" and piece["corrected"]
     assert "<found>\nChange: line 1\n</found>" in claude.prompts("piece_correct")[1]
@@ -353,8 +359,9 @@ LONG = "Eins zwei drei vier fünf sechs."
 
 def reshaped(text=f"a: Kurz ist gut.\nb: {LONG} Ende.", recipe=RECIPE + RESHAPE, **replies):
     given = {"piece_plan": "Plan", "piece_check": "Change: nothing", "piece_write": text}
+    given["piece_facts"] = SHEET
     claude = FakeClaude(**{step: answer(reply) for step, reply in (given | replies).items()})
-    models = {"storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
+    models = {"check": "m0", "storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
     written_by = the_guide(ablauf=recipe, smoother="Smooth it.")
     brief = {"extra": "", "pieces": 3} | BRIEF
     return pieces.make(
@@ -391,3 +398,36 @@ def test_nothing_is_asked_when_nothing_stands_out_or_the_guide_has_no_order_for_
     assert "piece_reshape" not in reshaped(text="a: Kurz ist gut.")[1].steps()
     piece, claude = reshaped(recipe=RECIPE + "limits:\n  sentence_words: 5\n")
     assert "piece_reshape" not in claude.steps() and piece["reshaped"] is None
+
+
+def test_a_corrected_plan_is_checked_again_and_a_good_one_leaves_nothing_open():
+    piece, claude = make(
+        piece_check=lambda prompt: "Change: nothing" if "Better" in prompt or "a: Text" in prompt else "Change: line 1",
+        piece_correct="Better plan",
+    )
+    assert piece["plan"] == "Better plan" and piece["plan_still_open"] == ""
+    assert "Better plan" in claude.prompts("piece_check")[1] and not piece["corrected"]
+
+
+def test_the_plan_is_made_from_the_fact_sheet_and_every_check_compares_with_the_claims():
+    joined = SHEET | {"facts": [{"text": "Eins, neu gesagt", "claims": ["c1"], "origin": ""}], "missing": ["Der Grund"]}
+    piece, claude = make(piece_facts=joined)
+    assert "Eins, neu gesagt (Blatt, 2026-12-24)" in claude.prompts("piece_plan")[0]
+    assert all("Eins (Blatt, 2026-12-24)" in prompt for prompt in claude.prompts("piece_check"))
+    assert not any("neu gesagt" in prompt for prompt in claude.prompts("piece_check"))
+    assert "- Nicht im Material: Der Grund" in pieces.readable({"topic": "T", "guide": 4, "pieces": [piece]})
+
+
+def test_a_plan_can_have_a_check_of_its_own():
+    order = asked(ablauf=RECIPE + "check_plan: |\n  Plan check\n  [[field text]]\n")
+    assert order.check_plan("One") == "Plan check\nOne\n"
+    assert order.check_text("One").startswith("Check it.")
+
+
+def test_the_recipe_puts_in_the_rules_for_the_step_and_leaves_no_line_without_one():
+    given = "- {name: one, schritte: {writing: Say it by {today}.}, gilt: {kind: [news]}}"
+    given = given.replace("Say it by {today}.", '"Say it by {today}."')
+    recipe = RECIPE.replace("[[part writer]]", "[[part writer]]\n  [[rules writing]]")
+    assert "Write it.\n- Say it by Samstag, der 26." in asked(ablauf=recipe, regeln=given).write("Plan")
+    with pytest.raises(GuideError, match="no part 'regeln'"):
+        asked(ablauf=recipe).write("Plan")

@@ -11,20 +11,21 @@ from datetime import date
 
 import yaml
 
-from podcast import material, measure, script, storage
+from podcast import facts, material, measure, rules, script, storage
 from podcast.ai import AI, AIError
 from podcast.guide import GuideError
 from podcast.prompting import TEXT, list_of, object_of, system_prompt
 
 RECIPE = "ablauf"  # the part of the guide that holds the recipe, as YAML
 ORDERS = ("plan", "check", "correct", "write")
+CHECK_PLAN = "check_plan"  # one more order, only if the recipe has it: a plan is checked for more than a text
 RESHAPE = "reshape"  # one more order, only if the recipe has it: new wording for the sentences that stand out
 NUMBERED = re.compile(r"^\s*(\d+)[:.)]\s*(.+)$", re.MULTILINE)
 SETTINGS = ("brief", "plan_ends_at", "plan_check_drops", "nothing_to_change", "today_mark")
 SCHEMA = object_of(stories=list_of(object_of(title=TEXT, claims=list_of(TEXT))))
 # The orders of the guide are complete in themselves and were tried as one message. This only frames them.
 SYSTEM = "Carry out the order in the message exactly as it says, and answer with nothing but what it asks for."
-PLACEHOLDER = re.compile(r"\[\[(part|value|field) ([^\]?]+?)( \?)?\]\]")
+PLACEHOLDER = re.compile(r"\[\[(part|value|field|rules) ([^\]?]+?)( \?)?\]\]")
 WEEKDAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 MONTHS = (
     "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
@@ -91,6 +92,7 @@ def render(template: str, guide: dict, values: dict, fields: dict, today: str, t
 
     `[[part name]]` is a part of the guide, `[[part via scale.key]]` the part that the chosen value of a scale
     names, `[[value scale]]` what a value means in words, `[[value scale.key]]` another entry of a chosen value,
+    `[[rules step]]` the rules of the guide that hold for a step and these values (podcast.rules),
     `[[field name]]` something the program supplies. With ` ?` before the brackets it may be empty, and the
     whole line is then left out.
     """
@@ -104,6 +106,8 @@ def render(template: str, guide: dict, values: dict, fields: dict, today: str, t
         kind, name, optional = found.group(1), found.group(2).strip(), bool(found.group(3))
         if kind == "field":
             text = fields.get(name) or ""
+        elif kind == "rules":
+            text = rules.lines(guide, name, values).replace(today_mark, today)
         elif kind == "value":
             scale, _, key = name.partition(".")
             chosen = {} if optional and scale not in values else _meaning(guide, scale, values)
@@ -174,13 +178,7 @@ def material_of(story: dict, dossier: dict) -> str:
     """The claims of a story as the text every step of the guide compares with."""
     publishers = {source["id"]: source["publisher"] for source in dossier["sources"]}
     wanted = [claim for claim in dossier["claims"] if claim["id"] in story["claims"]]
-    return "\n".join(f"{claim['text']} ({_origin(claim, publishers)})" for claim in wanted)
-
-
-def _origin(claim: dict, publishers: dict[str, str]) -> str:
-    if claim["origin"] == material.MODEL:
-        return "Allgemeinwissen"
-    return f"{publishers[claim['source']]}{', ' + claim['published'] if claim['published'] else ''}"
+    return "\n".join(f"{claim['text']} ({facts.source_of(claim, publishers)})" for claim in wanted)
 
 
 def place(number: int, count: int, before: str = "") -> dict[str, str]:
@@ -190,17 +188,17 @@ def place(number: int, count: int, before: str = "") -> dict[str, str]:
     return {"number": str(number), "count": str(count), "begins": begins}
 
 
-def orders(guide: dict, brief: dict, title: str, facts: str, today: date, where: dict | None = None) -> "Orders":
-    return Orders(guide, brief, title, facts, today, where or place(1, 1))
+def orders(guide: dict, brief: dict, title: str, claims: str, today: date, where: dict | None = None) -> "Orders":
+    return Orders(guide, brief, title, claims, today, where or place(1, 1))
 
 
 class Orders:
     """The orders for one piece, word for word as the recipe of the guide puts them together."""
 
-    def __init__(self, guide: dict, brief: dict, title: str, facts: str, today: date, where: dict[str, str]):
+    def __init__(self, guide: dict, brief: dict, title: str, claims: str, today: date, where: dict[str, str]):
         self.guide, self.values, self.recipe = guide, settle(guide, brief["values"]), recipe(guide)
         self.today = day(today)
-        self.fields = where | {"title": title, "listener": brief["listener"].strip(), "material": facts}
+        self.fields = where | {"title": title, "listener": brief["listener"].strip(), "material": claims}
         self.fields |= {"extra": brief["extra"], "length": brief["length"]}
         self.fields["brief"] = self._fill(self.recipe["brief"]).strip()
 
@@ -208,8 +206,9 @@ class Orders:
         fields = self.fields | more
         return render(template, self.guide, self.values, fields, self.today, self.recipe["today_mark"]) + "\n"
 
-    def plan(self) -> str:
-        return self._fill(self.recipe["plan"])
+    def plan(self, sheet: str) -> str:
+        """Planned from the fact sheet. Every check compares with the claims themselves."""
+        return self._fill(self.recipe["plan"], material=sheet)
 
     def plan_of(self, answer: str) -> str:
         """The plan without emphasis marks and without the list of what was left out."""
@@ -218,7 +217,7 @@ class Orders:
     def check_plan(self, plan: str) -> str:
         dropped = tuple(self.recipe["plan_check_drops"])
         kept = "\n".join(line for line in plan.split("\n") if not line.strip().startswith(dropped))
-        return self._fill(self.recipe["check"], text=kept)
+        return self._fill(self.recipe.get(CHECK_PLAN) or self.recipe["check"], text=kept)
 
     def check_text(self, text: str) -> str:
         return self._fill(self.recipe["check"], text=text)
@@ -244,7 +243,7 @@ class Orders:
 def check(guide: dict, brief: dict, today: date) -> None:
     """Puts every order together once, so that a brief that does not fit the guide is refused before it costs."""
     trial = orders(guide, brief, "-", "-", today)
-    trial.plan(), trial.check_text("-"), trial.correct("-", "-"), trial.write("-")
+    trial.plan("-"), trial.check_plan("-"), trial.check_text("-"), trial.correct("-", "-"), trial.write("-")
     if trial.can_reshape():
         trial.reshape("-", "-")
     limits(guide, brief)
@@ -260,7 +259,9 @@ def make(
     today: date,
     where: dict | None = None,
 ) -> dict:
-    """One piece: plan, check, correct, write, check, correct, and at most once new wording for what stands out.
+    """One piece: fact sheet, plan, check, correct, write, check, correct, at most once new wording for outliers.
+
+    What was corrected is checked again. What that check still finds is kept and shown, not repaired once more.
 
     Everything that was asked and answered is kept.
     """
@@ -269,10 +270,14 @@ def make(
         return claude.ask(f"piece_{step}", model, SYSTEM, order, MAX_WRITTEN[step]).text.strip()
 
     asked = orders(guide, brief, story["title"], material_of(story, dossier), today, where)
-    plan = asked.plan_of(ask("plan", models["storyboard"], asked.plan()))
+    sheet = facts.sheet(story, dossier, claude, models["check"])
+    plan = asked.plan_of(ask("plan", models["storyboard"], asked.plan(facts.as_text(sheet, dossier))))
     plan_findings = ask("check", models["final_edit"], asked.check_plan(plan))
+    plan_still = ""
     if not asked.is_fine(plan_findings):
         plan = asked.plan_of(ask("correct", models["revise"], asked.correct(plan, plan_findings)))
+        again = ask("check", models["final_edit"], asked.check_plan(plan))
+        plan_still = "" if asked.is_fine(again) else again
     text = ask("write", models["write"], asked.write(plan))
     first, findings = text, ask("check", models["final_edit"], asked.check_text(text))
     still = ""
@@ -283,7 +288,8 @@ def make(
     checked = text
     text, reshaped = _reshape(text, limits(guide, brief), asked, ask, models)
     return story | {
-        "plan": plan, "plan_findings": plan_findings, "written": first, "findings": findings, "text": text,
+        "facts": sheet, "plan": plan, "plan_findings": plan_findings, "plan_still_open": plan_still,
+        "written": first, "findings": findings, "text": text,
         "corrected": checked != first, "still_open": still, "reshaped": reshaped,
     }  # fmt: skip
 
@@ -328,6 +334,9 @@ def readable(pieces: dict) -> str:
             parts.append(f"Befund der Belegprüfung:\n\n{piece['findings']}")
         if piece["still_open"]:
             parts.append(f"**Nach der Berichtigung noch offen:**\n\n{piece['still_open']}")
+        if piece.get("plan_still_open"):
+            parts.append(f"Im Plan nach der Berichtigung noch offen:\n\n{piece['plan_still_open']}")
+        parts += _of_the_facts(piece["facts"]) if "facts" in piece else []
         if piece.get("reshaped"):
             used = piece["reshaped"]["used"]
             parts.append("Nach der Messung neu formuliert:" if used else "Neu formuliert, aber nicht übernommen:")
@@ -336,6 +345,13 @@ def readable(pieces: dict) -> str:
             parts.append(f"_{measure.summary(piece['measured'])}_")
             parts += [f"- Auffällig: {_named(outlier)}" for outlier in piece["measured"]["outliers"]]
     return "\n\n".join(parts) + "\n"
+
+
+def _of_the_facts(sheet: dict) -> list[str]:
+    """What a reader should see of the fact sheet: where sources disagree and what none of them says."""
+    rows = [f"- Widerspruch in den Quellen: {entry['note']}" for entry in sheet["contradictions"]]
+    rows += [f"- Nicht im Material: {text}" for text in sheet["missing"]]
+    return ["\n".join(rows)] if rows else []
 
 
 def _named(outlier: dict) -> str:
