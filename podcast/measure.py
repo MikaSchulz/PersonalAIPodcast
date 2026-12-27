@@ -143,8 +143,8 @@ def _outliers(values: dict, said: list[str], speaker: str, limits: dict) -> list
             least = _number(limits["least_spread"])
             name(f"Sätze fast gleich lang: Streuung {number('spread')} (sonst ab {least})", most_alike(said))
         if over("lix", "lix"):
-            hardest = max(said, key=lambda sentence: lix([sentence]))
-            name(f"Schwer verständlich: LIX {number('lix')} (Grenze {_number(limits['lix'])})", [hardest])
+            # Often it is the subject that brings the long words, such as titles. No single sentence is to blame.
+            name(f"Schwer verständlich: LIX {number('lix')} (Grenze {_number(limits['lix'])})")
     if over("numbers_per_100_words", "numbers_per_100_words"):
         most = _number(limits["numbers_per_100_words"])
         name(f"Viele Zahlen: {number('numbers_per_100_words')} je 100 Wörter (Grenze {most})")

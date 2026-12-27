@@ -85,8 +85,7 @@ def test_monotony_numbers_and_long_words_are_named():
         "3 Sätze hintereinander beginnen mit demselben Wort",
     ]
     same = ["Die Bahn fährt 3 mal.", "Die Bahn steht 2 mal.", "Die Bahn fährt 9 mal."]
-    hardest = "Verkehrsunternehmen entschuldigen Unannehmlichkeiten gegenüber Fahrgästen."
-    assert [outlier["sentences"] for outlier in outliers] == [[], same, [hardest], [], same]
+    assert [outlier["sentences"] for outlier in outliers] == [[], same, [], [], same]
 
 
 def test_the_sentences_most_alike_in_length_are_found():
