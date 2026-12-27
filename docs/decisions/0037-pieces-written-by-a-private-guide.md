@@ -19,6 +19,8 @@ The owner's writing guide was worked out and rated on single short pieces: one s
 
 C. With a guide and a brief (`private/brief.yaml`), an episode is made of pieces: one call picks the stories and their claims, then each story goes through plan, check, correction if the check asks for one, writing, check, correction. A corrected text is checked once more; what that check still finds is not repaired again but shown with the piece. Every order is put together word for word by the recipe, so a piece is made exactly the way the guide was tried. Without guide or brief the storyboard steps of 0030 stay in use.
 
+The recipe can also tell a piece its place in the episode and which speaker begins (`number`, `count`, `begins`). The program lets the speaker begin who did not have the last word, so that one speaker can tell a whole story and the other the next.
+
 The story choice is the only instruction that lives here ([pieces.md](../../podcast/prompts/pieces.md)); it says nothing about how a piece is told.
 
 ## Consequences

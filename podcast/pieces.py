@@ -158,17 +158,24 @@ def _origin(claim: dict, publishers: dict[str, str]) -> str:
     return f"{publishers[claim['source']]}{', ' + claim['published'] if claim['published'] else ''}"
 
 
-def orders(guide: dict, brief: dict, title: str, facts: str, today: date) -> "Orders":
-    return Orders(guide, brief, title, facts, today)
+def place(number: int, count: int, before: str = "") -> dict[str, str]:
+    """Where a piece stands in the episode, and who begins: the speaker who did not have the last word before it."""
+    lines = [line for line in before.split("\n") if line.startswith(("a:", "b:"))]
+    begins = "b" if lines and lines[-1].startswith("a:") else "a"
+    return {"number": str(number), "count": str(count), "begins": begins}
+
+
+def orders(guide: dict, brief: dict, title: str, facts: str, today: date, where: dict | None = None) -> "Orders":
+    return Orders(guide, brief, title, facts, today, where or place(1, 1))
 
 
 class Orders:
     """The orders for one piece, word for word as the recipe of the guide puts them together."""
 
-    def __init__(self, guide: dict, brief: dict, title: str, facts: str, today: date):
+    def __init__(self, guide: dict, brief: dict, title: str, facts: str, today: date, where: dict[str, str]):
         self.guide, self.values, self.recipe = guide, brief["values"], recipe(guide)
         self.today = day(today)
-        self.fields = {"title": title, "listener": brief["listener"].strip(), "material": facts}
+        self.fields = where | {"title": title, "listener": brief["listener"].strip(), "material": facts}
         self.fields |= {"extra": brief["extra"], "length": brief["length"]}
         self.fields["brief"] = self._fill(self.recipe["brief"]).strip()
 
@@ -203,13 +210,22 @@ class Orders:
         return bool(lines) and lines[-1].replace("**", "") == self.recipe["nothing_to_change"]
 
 
-def make(story: dict, dossier: dict, guide: dict, brief: dict, claude: AI, models: dict, today: date) -> dict:
+def make(
+    story: dict,
+    dossier: dict,
+    guide: dict,
+    brief: dict,
+    claude: AI,
+    models: dict,
+    today: date,
+    where: dict | None = None,
+) -> dict:
     """One piece: plan, check, correct, write, check, correct. Everything that was asked and answered is kept."""
 
     def ask(step: str, model: str, order: str) -> str:
         return claude.ask(f"piece_{step}", model, SYSTEM, order, MAX_WRITTEN[step]).text.strip()
 
-    asked = orders(guide, brief, story["title"], material_of(story, dossier), today)
+    asked = orders(guide, brief, story["title"], material_of(story, dossier), today, where)
     plan = asked.plan_of(ask("plan", models["storyboard"], asked.plan()))
     plan_findings = ask("check", models["final_edit"], asked.check_plan(plan))
     if not asked.is_fine(plan_findings):

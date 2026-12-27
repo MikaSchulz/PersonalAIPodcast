@@ -314,7 +314,9 @@ def _write_pieces(
             if number > len(stories):
                 return {}
             print(f"Piece {number}: {stories[number - 1]['title']} ...")
-            return pieces.make(stories[number - 1], usable, written_by, brief, claude, models, today)
+            before = results[f"piece_{number - 1}"]["text"] if number > 1 else ""
+            where = pieces.place(number, len(stories), before)
+            return pieces.make(stories[number - 1], usable, written_by, brief, claude, models, today, where)
 
         steps[f"piece_{number}"] = piece
     results = run_steps(store, episode_id, steps)

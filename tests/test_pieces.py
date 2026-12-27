@@ -91,6 +91,22 @@ def test_the_plan_order_is_put_together_as_the_recipe_says():
     assert asked().plan() == wanted
 
 
+def test_the_next_piece_begins_with_the_speaker_who_did_not_have_the_last_word():
+    assert pieces.place(1, 3) == {"number": "1", "count": "3", "begins": "a"}
+    assert pieces.place(2, 3, "a: One\na: Two\n")["begins"] == "b"
+    assert pieces.place(2, 3, "a: One\nb: Two")["begins"] == "a"
+
+
+def test_the_recipe_can_say_where_the_piece_stands_in_the_episode():
+    recipe = RECIPE.replace(
+        "  Title:", "  Story [[field number]] of [[field count]], [[field begins]] begins\n  Title:"
+    )
+    guide_with_place = the_guide(ablauf=recipe)
+    brief = {"extra": "", "pieces": 3} | BRIEF
+    order = pieces.orders(guide_with_place, brief, "Strike", "A fact (P)", TODAY, pieces.place(2, 3, "a: One"))
+    assert "Story 2 of 3, b begins" in order.plan() and "Story 2 of 3, b begins" in order.write("Plan")
+
+
 def test_an_extra_line_of_the_brief_is_added_and_an_empty_one_leaves_no_gap():
     assert "\nBuild: news.\nOnly once.\nLength: short\n" in asked(BRIEF | {"extra": "Only once."}).plan()
     assert "\nBuild: news.\nLength: short\n" in asked().plan()

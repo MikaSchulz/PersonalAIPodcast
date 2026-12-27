@@ -880,6 +880,22 @@ def test_with_a_writing_guide_and_a_brief_the_episode_is_made_of_pieces(start, c
     assert "Pieces: 2, written with version 4" in capsys.readouterr().out
 
 
+def test_each_piece_is_told_its_place_and_who_begins(start, claude, tmp_path):
+    own_guide(tmp_path)
+    recipe = tmp_path / "private/stilwissen/bausteine/ablauf/1.txt"
+    line = "  [[field number]]/[[field count]] [[field begins]]\n  Title:"
+    recipe.write_text(recipe.read_text(encoding="utf-8").replace("  Title:", line), encoding="utf-8")
+    claude.replies |= {
+        "pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}, {"title": "Zweites", "claims": ["c2"]}]},
+        "piece_plan": Answer("Plan", None),
+        "piece_check": Answer("Change: nothing", None),
+        "piece_write": Answer("a: Text", None),
+    }
+    assert start(answer="y") == 0
+    first, second = claude.prompts("piece_write")
+    assert "1/2 a" in first and "2/2 b" in second
+
+
 def test_a_guide_without_recipe_stops_the_episode_before_a_piece_is_paid(start, claude, tmp_path, capsys):
     own_guide(tmp_path)
     (tmp_path / "private/stilwissen/bausteine/ablauf/1.txt").write_text("plan: x", encoding="utf-8")
