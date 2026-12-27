@@ -143,7 +143,21 @@ Measured on 2026-12-27, one run of three pieces of 58 to 102 words over the Clau
 
 That is about $0.16 per piece, inside the estimate. The check is more than half of it.
 
-Added on 2026-12-27, estimated and not measured yet, with the same assumptions: the fact sheet reads about 1,500 tokens and writes about 3,000, which is $0.033 per piece. Checking a corrected plan once more adds about $0.025, only if the plan was corrected. A piece is then about $0.15 to $0.27, an episode of three pieces about $0.50 to $0.85 without research and without rewording, which adds up to two calls per piece. With about $0.25 for the research, the upper end is above the limit of $1.00 per episode. The run then stops, and `script.md` holds the pieces made until then. Fewer `pieces` in the brief lower the cost.
+Measured on 2026-12-27 with the fact sheet and the second check of a corrected plan ([0038](decisions/0038-fact-sheet-and-rules-per-piece.md)), one run of two pieces of 127 and 137 words from saved research, over the Claude plan, priced as if paid through the API:
+
+| Step | Calls | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Picking the stories | 1 | 10,307 | 684 | $0.028 |
+| Fact sheet | 2 | 8,688 | 10,767 | $0.125 |
+| Plan | 2 | 11,752 | 6,665 | $0.091 |
+| Check of the plan | 2 | 10,312 | 8,974 | $0.111 |
+| Correction of the plan | 2 | 13,238 | 2,536 | $0.052 |
+| Second check of the plan | 2 | 10,292 | 9,272 | $0.113 |
+| Writing | 2 | 9,136 | 5,224 | $0.070 |
+| Check of the text | 2 | 9,696 | 5,977 | $0.080 |
+| **Two pieces** | 15 | | | **$0.67** |
+
+That is about $0.32 per piece, twice as much as before and above the first estimate. The fact sheet costs $0.06, checking a corrected plan again $0.06, both without a correction of the text or rewording. Three pieces come to about $1.00 before the research, so the limit of $1.00 per episode stops such an episode. `script.md` then holds the pieces made until then. With research, two pieces fit just about. Fewer `pieces` in the brief lower the cost.
 
 ## Later: series
 

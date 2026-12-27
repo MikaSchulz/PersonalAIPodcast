@@ -10,7 +10,7 @@ You prepare the fact sheet for one story of a German podcast. The claims come fr
 
 `contradictions`: claims that cannot both be true. Name their numbers and say in one German sentence what they disagree on. Do not decide who is right. Those listed in `<known_contradictions>` belong here too.
 
-`who`: every person, organisation and abbreviation in the claims, with what the claims say they are, in a few German words, and the numbers of the claims that say it. If no claim says what someone or something is, leave `claims` empty. Do not fill in what you know yourself.
+`who`: every person, organisation and abbreviation in the claims, with what the claims say they are, in a few German words, and the numbers of the claims that say it. If no claim says what someone or something is, leave `claims` empty. Do not fill in what you know yourself. Leave out what everyone who follows the news knows and no claim explains, such as states, the EU or heads of large states.
 
 `missing`: what someone would need to understand the story and no claim says: the reason, the other side's view and its reason, the background, or what happens next. A few German words each, at most four, and only what is really missing.
 
