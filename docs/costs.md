@@ -159,6 +159,8 @@ Measured on 2026-12-27 with the fact sheet and the second check of a corrected p
 
 That is about $0.32 per piece, twice as much as before and above the first estimate. The fact sheet costs $0.06, checking a corrected plan again $0.06, both without a correction of the text or rewording. Three pieces come to about $1.00 before the research, so the limit of $1.00 per episode stops such an episode. `script.md` then holds the pieces made until then. With research, two pieces fit just about. Fewer `pieces` in the brief lower the cost.
 
+Since then plan and text can each be corrected a second time. By the values above a second round (correction and check) adds about $0.08, so at most $0.16 per piece. Not measured yet.
+
 ## Later: series
 
 Calculated with the earlier estimate of $0.60 per episode. It is redone with measured values when series are built in M3.

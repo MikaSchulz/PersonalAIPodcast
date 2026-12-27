@@ -31,12 +31,15 @@ C and E.
 
 **Rules.** The guide has a part `regeln`. The recipe asks for `[[rules step]]`, and the program puts in, in the order of the guide, every rule that has a wording for this step and holds for the listener's values. The same values always give the same order. The recipe can have a separate order `check_plan`, since a plan is checked for other things than a text.
 
-**Corrected plan.** It is checked once more, as a corrected text already is. What that check still finds is shown with the piece and not repaired again.
+**Corrected plan.** It is checked again, as a corrected text already is, and plan and text are each corrected at most twice. What is open after that is shown with the piece.
+
+First each was corrected only once. In the test runs of 2026-12-27 the second check found things the first had missed. The plan then went to the writer with a mistake the program knew of, and the check of the text let it pass, because it compares with the material on its own and was not told. So the check of the text now also gets what the checks of the plan objected to, where the recipe asks for it (`[[field objected ?]]`). Rejected: correcting until nothing is found, which has no upper cost; giving the findings to the writer, since naming a claim invites it back.
 
 ## Consequences
 
 - The program compares figures and numbers of claims, not meaning. That a joined fact says the same as its claims is the AI's word. A wrong one can still be found when plan and text are compared with the claims, a lost detail cannot.
-- One more call per piece, and one more if the plan was corrected. See [costs](../costs.md).
+- One more call per piece, one more if the plan was corrected, and two for every second correction. See [costs](../costs.md).
+- Checks judge unevenly: the same sentence passed one check and failed the next. More rounds catch more, not everything.
 - Contradictions and gaps are shown under each piece.
 - The sheet names what is missing, but does not start another search. The research has its own round for gaps, before the stories are chosen.
 - The program cannot see that two publishers took a report from the same agency unless a claim says so.

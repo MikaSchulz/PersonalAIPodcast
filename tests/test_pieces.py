@@ -245,13 +245,15 @@ def test_only_the_last_line_of_a_check_says_that_nothing_is_to_change():
     assert not asked().is_fine("")
 
 
-def make(**replies):
+def make(parts=None, /, **replies):
     given = {"piece_plan": "**Plan**\nLeft out: x", "piece_check": "Change: nothing", "piece_write": "a: Text"}
     given["piece_facts"] = SHEET
     claude = FakeClaude(**{step: answer(reply) for step, reply in (given | replies).items()})
     models = {"check": "m0", "storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
     story = {"title": "Strike", "claims": ["c1"]}
-    piece = pieces.make(story, dossier(), the_guide(), {"extra": "", "pieces": 3} | BRIEF, claude, models, TODAY)
+    piece = pieces.make(
+        story, dossier(), the_guide(**parts or {}), {"extra": "", "pieces": 3} | BRIEF, claude, models, TODAY
+    )
     return piece, claude
 
 
@@ -272,11 +274,13 @@ def test_a_piece_that_passes_both_checks_is_planned_written_and_never_corrected(
 def test_what_the_checks_find_is_corrected_in_the_plan_and_in_the_text():
     piece, claude = make(
         piece_check="Change: line 1",
-        piece_correct=lambda prompt: "a: Better" if "a: Text" in prompt else "Better plan",
+        piece_correct=lambda prompt: "a: Better" if "a: " in prompt else "Better plan",
     )
     assert claude.steps() == [
-        *("piece_facts", "piece_plan", "piece_check", "piece_correct", "piece_check"),
-        *("piece_write", "piece_check", "piece_correct", "piece_check"),
+        *("piece_facts", "piece_plan", "piece_check"),
+        *("piece_correct", "piece_check") * pieces.MAX_CORRECTIONS,
+        *("piece_write", "piece_check"),
+        *("piece_correct", "piece_check") * pieces.MAX_CORRECTIONS,
     ]
     assert piece["still_open"] == piece["plan_still_open"] == "Change: line 1"
     shown = pieces.readable({"topic": "T", "guide": 4, "pieces": [piece]})
@@ -293,6 +297,34 @@ def test_a_correction_that_passes_its_own_check_leaves_nothing_open():
         piece_correct="a: Better",
     )
     assert piece["corrected"] and piece["still_open"] == ""
+
+
+def test_what_only_the_check_after_a_correction_finds_is_corrected_too():
+    found = {"Plan\n": "Change: line 1", "Better plan\n": "Change: line 2", "Best plan\n": "Change: nothing"}
+
+    def checked(prompt):
+        return next((reply for plan, reply in found.items() if f"<text>\n{plan}" in prompt), "Change: nothing")
+
+    piece, claude = make(
+        piece_check=checked,
+        piece_correct=lambda prompt: "Best plan" if "Change: line 2" in prompt else "Better plan",
+    )
+    assert piece["plan"] == "Best plan" and piece["plan_still_open"] == ""
+    assert "Best plan" in claude.prompts("piece_write")[0]
+
+
+def test_the_check_of_the_text_is_told_what_was_objected_to_in_the_plan():
+    recipe = RECIPE.replace("  [[part checker]]\n", "  [[part checker]]\n  Not in the text: [[field objected ?]]\n")
+    replies = {
+        "piece_check": lambda prompt: "Change: line 1" if "\nPlan\n" in prompt else "Change: nothing",
+        "piece_correct": "Better plan",
+    }
+    _, claude = make({"ablauf": recipe}, **replies)
+    *of_the_plan, of_the_text = claude.prompts("piece_check")
+    assert "Not in the text: Change: line 1" in of_the_text
+    assert not any("Not in the text" in prompt for prompt in of_the_plan)
+    _, claude = make({"ablauf": recipe})
+    assert not any("Not in the text" in prompt for prompt in claude.prompts("piece_check"))
 
 
 def test_the_pieces_can_be_read_one_after_the_other():

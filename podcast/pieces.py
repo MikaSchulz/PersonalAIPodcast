@@ -32,6 +32,7 @@ MONTHS = (
     "Dezember",
 )  # fmt: skip
 MAX_WRITTEN = {"choose": 4_000, "plan": 6_000, "check": 16_000, "correct": 6_000, "write": 6_000, "reshape": 4_000}
+MAX_CORRECTIONS = 2  # a check often finds in the corrected version what it missed before
 
 
 def recipe(guide: dict) -> dict:
@@ -219,8 +220,9 @@ class Orders:
         kept = "\n".join(line for line in plan.split("\n") if not line.strip().startswith(dropped))
         return self._fill(self.recipe.get(CHECK_PLAN) or self.recipe["check"], text=kept)
 
-    def check_text(self, text: str) -> str:
-        return self._fill(self.recipe["check"], text=text)
+    def check_text(self, text: str, objected: str = "") -> str:
+        """`[[field objected ?]]` in the recipe is what the checks of the plan found, empty if they found nothing."""
+        return self._fill(self.recipe["check"], text=text, objected=objected)
 
     def correct(self, text: str, findings: str) -> str:
         return self._fill(self.recipe["correct"], text=text, findings=findings.strip())
@@ -261,7 +263,8 @@ def make(
 ) -> dict:
     """One piece: fact sheet, plan, check, correct, write, check, correct, at most once new wording for outliers.
 
-    What was corrected is checked again. What that check still finds is kept and shown, not repaired once more.
+    What was corrected is checked again, and corrected at most MAX_CORRECTIONS times. What is open after that is kept
+    and shown. The checks of the text are told what was objected to in the plan, so that it does not come back unseen.
 
     Everything that was asked and answered is kept.
     """
@@ -272,29 +275,35 @@ def make(
     asked = orders(guide, brief, story["title"], material_of(story, dossier), today, where)
     sheet = facts.sheet(story, dossier, claude, models["check"])
     plan = asked.plan_of(ask("plan", models["storyboard"], asked.plan(facts.as_text(sheet, dossier))))
-    plan_findings = ask("check", models["final_edit"], asked.check_plan(plan))
-    plan_still = ""
-    if not asked.is_fine(plan_findings):
-        plan = asked.plan_of(ask("correct", models["revise"], asked.correct(plan, plan_findings)))
-        again = ask("check", models["final_edit"], asked.check_plan(plan))
-        plan_still = "" if asked.is_fine(again) else again
-    text = ask("write", models["write"], asked.write(plan))
-    first, findings = text, ask("check", models["final_edit"], asked.check_text(text))
-    still = ""
-    if not asked.is_fine(findings):
-        text = ask("correct", models["revise"], asked.correct(text, findings))
-        again = ask("check", models["final_edit"], asked.check_text(text))  # a correction is checked, not trusted
-        still = "" if asked.is_fine(again) else again
+
+    def until_fine(text: str, order: Callable[[str], str], tidy: Callable[[str], str] = str) -> tuple[str, list[str]]:
+        """The text, corrected and checked again while a check finds something, and what every check found."""
+        found = [ask("check", models["final_edit"], order(text))]
+        while not asked.is_fine(found[-1]) and len(found) <= MAX_CORRECTIONS:
+            text = tidy(ask("correct", models["revise"], asked.correct(text, found[-1])))
+            found.append(ask("check", models["final_edit"], order(text)))
+        return text, found
+
+    plan, in_plan = until_fine(plan, asked.check_plan, asked.plan_of)
+    objected = "\n\n".join(found for found in in_plan if not asked.is_fine(found))
+    first = ask("write", models["write"], asked.write(plan))
+    text, in_text = until_fine(first, lambda text: asked.check_text(text, objected))
+
+    def still_open(found: list[str]) -> str:
+        return "" if asked.is_fine(found[-1]) else found[-1]
+
     checked = text
-    text, reshaped = _reshape(text, limits(guide, brief), asked, ask, models)
+    text, reshaped = _reshape(text, objected, limits(guide, brief), asked, ask, models)
     return story | {
-        "facts": sheet, "plan": plan, "plan_findings": plan_findings, "plan_still_open": plan_still,
-        "written": first, "findings": findings, "text": text,
-        "corrected": checked != first, "still_open": still, "reshaped": reshaped,
+        "facts": sheet, "plan": plan, "plan_findings": in_plan[0], "plan_still_open": still_open(in_plan),
+        "written": first, "findings": in_text[0], "text": text,
+        "corrected": checked != first, "still_open": still_open(in_text), "reshaped": reshaped,
     }  # fmt: skip
 
 
-def _reshape(text: str, beyond: dict, asked: "Orders", ask: Callable, models: dict) -> tuple[str, dict | None]:
+def _reshape(
+    text: str, objected: str, beyond: dict, asked: "Orders", ask: Callable, models: dict
+) -> tuple[str, dict | None]:
     """Has only the sentences that stand out reworded, once. The program puts them in, so the rest stays as it is.
 
     The text stays unchanged if that does not help, or if the check finds anything in the new sentences.
@@ -318,7 +327,7 @@ def _reshape(text: str, beyond: dict, asked: "Orders", ask: Callable, models: di
     kept = {"changes": changes, "findings": "", "used": False}
     if not changes or len(measure.measure(result, beyond)["outliers"]) >= len(outliers):
         return text, kept
-    findings = ask("check", models["final_edit"], asked.check_text("\n".join(after for _, after in changes)))
+    findings = ask("check", models["final_edit"], asked.check_text("\n".join(after for _, after in changes), objected))
     if not asked.is_fine(findings):
         return text, kept | {"findings": findings}
     return result, kept | {"findings": findings, "used": True}
