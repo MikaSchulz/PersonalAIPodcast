@@ -75,8 +75,8 @@ def render(template: str, guide: dict, values: dict, fields: dict, today: str, t
 
     `[[part name]]` is a part of the guide, `[[part via scale.key]]` the part that the chosen value of a scale
     names, `[[value scale]]` what a value means in words, `[[value scale.key]]` another entry of a chosen value,
-    `[[field name]]` something the program supplies. With ` ?` before the brackets it may be empty, and a line
-    that holds nothing else is then left out.
+    `[[field name]]` something the program supplies. With ` ?` before the brackets it may be empty, and the
+    whole line is then left out.
     """
 
     def part(name: str) -> str:
@@ -90,7 +90,8 @@ def render(template: str, guide: dict, values: dict, fields: dict, today: str, t
             text = fields.get(name) or ""
         elif kind == "value":
             scale, _, key = name.partition(".")
-            text = _meaning(guide, scale, values).get(key or "text") or ""
+            chosen = {} if optional and scale not in values else _meaning(guide, scale, values)
+            text = chosen.get(key or "text") or ""
         elif name.startswith("via "):
             scale, _, key = name.removeprefix("via ").partition(".")
             named = _meaning(guide, scale, values).get(key)
@@ -102,11 +103,19 @@ def render(template: str, guide: dict, values: dict, fields: dict, today: str, t
         return text or DROPPED
 
     lines = [PLACEHOLDER.sub(fill, line) for line in template.strip().split("\n")]
-    kept = "\n".join(line for line in lines if line.strip() != DROPPED).replace(DROPPED, "")
+    kept = "\n".join(line for line in lines if DROPPED not in line)
     return re.sub(r"\n{3,}", "\n\n", kept)
 
 
 DROPPED = "\x00"
+
+
+def settle(guide: dict, values: dict) -> dict:
+    """The values with what a choice brings along: `startwerte` fill what is not set, `entfaellt` takes away."""
+    chosen = [_meaning(guide, name, values) for name in values if "auswahl" in guide["scales"].get(name, {})]
+    starting = {name: value for choice in chosen for name, value in choice.get("startwerte", {}).items()}
+    without = {name for choice in chosen for name in choice.get("entfaellt", [])}
+    return {name: value for name, value in (starting | values).items() if name not in without}
 
 
 def _meaning(guide: dict, scale: str, values: dict) -> dict:
@@ -173,7 +182,7 @@ class Orders:
     """The orders for one piece, word for word as the recipe of the guide puts them together."""
 
     def __init__(self, guide: dict, brief: dict, title: str, facts: str, today: date, where: dict[str, str]):
-        self.guide, self.values, self.recipe = guide, brief["values"], recipe(guide)
+        self.guide, self.values, self.recipe = guide, settle(guide, brief["values"]), recipe(guide)
         self.today = day(today)
         self.fields = where | {"title": title, "listener": brief["listener"].strip(), "material": facts}
         self.fields |= {"extra": brief["extra"], "length": brief["length"]}
@@ -208,6 +217,12 @@ class Orders:
         """A check ends with its verdict, so only its last line counts."""
         lines = [line.strip() for line in findings.split("\n") if line.strip()]
         return bool(lines) and lines[-1].replace("**", "") == self.recipe["nothing_to_change"]
+
+
+def check(guide: dict, brief: dict, today: date) -> None:
+    """Puts every order together once, so that a brief that does not fit the guide is refused before it costs."""
+    trial = orders(guide, brief, "-", "-", today)
+    trial.plan(), trial.check_text("-"), trial.correct("-", "-"), trial.write("-")
 
 
 def make(

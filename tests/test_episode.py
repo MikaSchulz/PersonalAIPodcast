@@ -880,6 +880,17 @@ def test_with_a_writing_guide_and_a_brief_the_episode_is_made_of_pieces(start, c
     assert "Pieces: 2, written with version 4" in capsys.readouterr().out
 
 
+def test_a_brief_that_does_not_fit_the_guide_stops_the_episode_before_the_stories_are_chosen(
+    start, claude, tmp_path, capsys
+):
+    own_guide(tmp_path)
+    brief = made_up.BRIEF | {"values": made_up.BRIEF["values"] | {"calm": 11}}
+    (tmp_path / "private/brief.yaml").write_text(yaml.safe_dump(brief), encoding="utf-8")
+    assert start(answer="y") == 1
+    assert "value 11 of the scale 'calm'" in capsys.readouterr().out
+    assert "pieces" not in claude.steps()
+
+
 def test_each_piece_is_told_its_place_and_who_begins(start, claude, tmp_path):
     own_guide(tmp_path)
     recipe = tmp_path / "private/stilwissen/bausteine/ablauf/1.txt"

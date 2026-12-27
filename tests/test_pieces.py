@@ -91,6 +91,36 @@ def test_the_plan_order_is_put_together_as_the_recipe_says():
     assert asked().plan() == wanted
 
 
+FORMS = {
+    "alone": {"rules": "build_news", "entfaellt": ["gap"]},
+    "pair": {"rules": "build_news", "starts": "First speaks", "startwerte": {"gap": 2}},
+    "planned": {},
+}
+GAP = {"stufen": [{"von": 1, "bis": 5, "text": "know the same"}, {"von": 6, "bis": 10, "text": "expert"}]}
+
+
+def with_form(form, **values):
+    lines = "  Gap: [[value gap ?]]\n  [[value form.starts ?]] [[field begins]].\n  [[part via form.rules]]\n  Title:"
+    given = the_guide(ablauf=RECIPE.replace("  Title:", lines))
+    given["scales"] = SCALES | {"gap": GAP, "form": {"auswahl": FORMS}}
+    return given, {"extra": "", "pieces": 3} | BRIEF | {"values": BRIEF["values"] | {"form": form} | values}
+
+
+def test_a_choice_brings_starting_values_that_the_brief_can_change():
+    assert "Gap: know the same\nFirst speaks a.\n" in pieces.orders(*with_form("pair"), "T", "F", TODAY).plan()
+    assert "Gap: expert\n" in pieces.orders(*with_form("pair", gap=9), "T", "F", TODAY).plan()
+
+
+def test_what_a_choice_takes_away_leaves_no_line_even_if_the_brief_sets_it():
+    order = pieces.orders(*with_form("alone", gap=9), "T", "F", TODAY).plan()
+    assert "Gap" not in order and " a.\n" not in order and "<who>\nBuild: news.\nTitle: T" in order
+
+
+def test_a_choice_that_is_only_planned_is_refused():
+    with pytest.raises(GuideError, match="nothing for it"):
+        pieces.check(*with_form("planned"), TODAY)
+
+
 def test_the_next_piece_begins_with_the_speaker_who_did_not_have_the_last_word():
     assert pieces.place(1, 3) == {"number": "1", "count": "3", "begins": "a"}
     assert pieces.place(2, 3, "a: One\na: Two\n")["begins"] == "b"

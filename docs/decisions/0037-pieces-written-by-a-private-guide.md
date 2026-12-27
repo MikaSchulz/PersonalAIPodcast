@@ -21,6 +21,8 @@ C. With a guide and a brief (`private/brief.yaml`), an episode is made of pieces
 
 The recipe can also tell a piece its place in the episode and which speaker begins (`number`, `count`, `begins`). The program lets the speaker begin who did not have the last word, so that one speaker can tell a whole story and the other the next.
 
+A choice in the guide can bring starting values for scales (`startwerte`) and take others away (`entfaellt`); what the brief sets goes first. Every order is put together once before anything is paid for the pieces, so a brief that does not fit the guide is refused early.
+
 The story choice is the only instruction that lives here ([pieces.md](../../podcast/prompts/pieces.md)); it says nothing about how a piece is told.
 
 ## Consequences

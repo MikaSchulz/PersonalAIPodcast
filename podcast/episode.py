@@ -292,7 +292,7 @@ def _write_pieces(
 ) -> dict:
     """The episode as short pieces, each made by the listener's own writing guide. Nothing joins them yet."""
     written_by = guide.load()
-    pieces.recipe(written_by)  # a guide without its recipe is refused before anything is paid
+    pieces.check(written_by, brief, today)
     print(f"\nWriting guide: version {written_by['version']}")
 
     def choose(results: dict) -> dict:
