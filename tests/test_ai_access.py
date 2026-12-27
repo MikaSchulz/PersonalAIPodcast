@@ -166,6 +166,14 @@ def test_plain_text_is_asked_for_without_a_form_so_that_no_answer_is_lost_for_mi
     assert "--json-schema" not in fake.calls[0][0]
 
 
+def test_a_plain_text_that_claude_code_continued_is_refused_because_its_beginning_is_missing(meter, program):
+    limit = 100
+    program(result(stop_reason="end_turn", result="the last part", written=limit + 1))
+    with pytest.raises(AnswerError, match="beginning is missing"):
+        ClaudeCode(meter, no_web).ask("x", SONNET, "s", "p", limit)
+    assert meter.spent > 0
+
+
 def test_nothing_from_this_computer_reaches_the_call(meter, program, monkeypatch):
     dangerous = {
         "ANTHROPIC_API_KEY": "k",

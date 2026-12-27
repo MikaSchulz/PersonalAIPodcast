@@ -118,6 +118,9 @@ class ClaudeCode:
         elif result.get("stop_reason") in FINISHED:
             self._meter.settle(number, Usage(read, written))
         # Otherwise the answer broke off. Its usage is too low, so the highest cost stays.
+        if not schema and written > max_written:
+            # Claude Code goes on by itself after a cut and then returns only the last part of the text.
+            raise AnswerError(f"Claude's answer is longer than {max_written} tokens, so its beginning is missing.")
         return _data(result, wants_text=not schema)
 
 
