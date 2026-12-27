@@ -56,8 +56,8 @@ def test_what_is_beyond_a_limit_is_named_with_the_sentence():
     measured = measure.measure("a: Eins zwei drei. Eins zwei drei vier fünf.\nb: Ja.", limits)
     assert measured["longest_turn_seconds"] == 8
     assert measured["outliers"] == [
-        "Satz mit 5 Wörtern (Grenze 4): Eins zwei drei vier fünf.",
-        "Sprecher a redet etwa 8 Sekunden am Stück (Grenze 7)",
+        {"reason": "Satz mit 5 Wörtern (Grenze 4)", "sentences": ["Eins zwei drei vier fünf."]},
+        {"reason": "Sprecher a redet etwa 8 Sekunden am Stück (Grenze 7)", "sentences": []},
     ]
 
 
@@ -76,13 +76,22 @@ SAME = "a: Die Bahn fährt 3 mal. Die Bahn steht 2 mal. Die Bahn fährt 9 mal. W
 def test_monotony_numbers_and_long_words_are_named():
     text = SAME + " Verkehrsunternehmen entschuldigen Unannehmlichkeiten gegenüber Fahrgästen."
     limits = {"average_words": [8, 15], "least_spread": 2, "lix": 20, "numbers_per_100_words": 4, "same_starts": 2}
-    assert measure.measure(text, limits)["outliers"] == [
+    outliers = measure.measure(text, limits)["outliers"]
+    assert [outlier["reason"] for outlier in outliers] == [
         "Im Schnitt 5 Wörter pro Satz (üblich 8 bis 15)",
         "Sätze fast gleich lang: Streuung 0 (sonst ab 2)",
         "Schwer verständlich: LIX 29 (Grenze 20)",
         "Viele Zahlen: 16 je 100 Wörter (Grenze 4)",
         "3 Sätze hintereinander beginnen mit demselben Wort",
     ]
+    same = ["Die Bahn fährt 3 mal.", "Die Bahn steht 2 mal.", "Die Bahn fährt 9 mal."]
+    hardest = "Verkehrsunternehmen entschuldigen Unannehmlichkeiten gegenüber Fahrgästen."
+    assert [outlier["sentences"] for outlier in outliers] == [[], same, [hardest], [], same]
+
+
+def test_the_sentences_most_alike_in_length_are_found():
+    said = ["Eins.", "Eins zwei drei vier fünf sechs.", "Eins zwei drei.", "Eins zwei drei vier.", "Eins zwei drei."]
+    assert measure.most_alike(said) == said[2:]
 
 
 def test_a_few_sentences_are_too_few_for_an_average():

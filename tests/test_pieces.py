@@ -334,3 +334,60 @@ def test_the_guide_brings_the_limits_and_a_choice_can_change_them():
 def test_limits_that_do_not_work_are_refused_before_anything_is_paid(wrong):
     with pytest.raises(GuideError, match="limits in the writing guide do not work"):
         pieces.check(*with_limits(wrong), TODAY)
+
+
+RESHAPE = """
+reshape: |
+  [[part smoother]]
+
+  [[field text]]
+
+  <marked>
+  [[field marked]]
+  </marked>
+limits:
+  sentence_words: 5
+"""
+LONG = "Eins zwei drei vier fünf sechs."
+
+
+def reshaped(text=f"a: Kurz ist gut.\nb: {LONG} Ende.", recipe=RECIPE + RESHAPE, **replies):
+    given = {"piece_plan": "Plan", "piece_check": "Change: nothing", "piece_write": text}
+    claude = FakeClaude(**{step: answer(reply) for step, reply in (given | replies).items()})
+    models = {"storyboard": "m1", "final_edit": "m2", "revise": "m3", "write": "m4"}
+    written_by = the_guide(ablauf=recipe, smoother="Smooth it.")
+    brief = {"extra": "", "pieces": 3} | BRIEF
+    return pieces.make(
+        {"title": "Strike", "claims": ["c1"]}, dossier(), written_by, brief, claude, models, TODAY
+    ), claude
+
+
+def test_only_the_sentence_that_stands_out_is_reworded_and_only_it_is_checked():
+    piece, claude = reshaped(piece_reshape="1: Eins zwei drei. Vier fünf sechs.")
+    assert piece["text"] == "a: Kurz ist gut.\nb: Eins zwei drei. Vier fünf sechs. Ende."
+    assert piece["reshaped"]["used"] and not piece["corrected"]
+    assert f"1: {LONG}\n   (Satz mit 6 Wörtern (Grenze 5))" in claude.prompts("piece_reshape")[0]
+    assert "<text>\nEins zwei drei. Vier fünf sechs.\n</text>" in claude.prompts("piece_check")[-1]
+    assert claude.steps().count("piece_reshape") == 1
+
+
+@pytest.mark.parametrize("reply", [f"1: {LONG}", "no idea", "7: Etwas.", f"1: {LONG[:-1]} sieben."])
+def test_new_wording_that_does_not_help_is_not_used_and_not_checked(reply):
+    piece, claude = reshaped(piece_reshape=reply)
+    assert LONG in piece["text"] and not piece["reshaped"]["used"]
+    assert claude.steps().count("piece_check") == 2
+
+
+def test_new_wording_the_material_does_not_back_is_not_used():
+    piece, _ = reshaped(
+        piece_reshape="1: Neun Tote.", piece_check=lambda p: "Change: line 1" if "Neun" in p else "Change: nothing"
+    )
+    assert LONG in piece["text"] and piece["reshaped"]["findings"] == "Change: line 1"
+    shown = pieces.readable({"topic": "T", "guide": 4, "pieces": [piece]})
+    assert "Neu formuliert, aber nicht übernommen:" in shown
+
+
+def test_nothing_is_asked_when_nothing_stands_out_or_the_guide_has_no_order_for_it():
+    assert "piece_reshape" not in reshaped(text="a: Kurz ist gut.")[1].steps()
+    piece, claude = reshaped(recipe=RECIPE + "limits:\n  sentence_words: 5\n")
+    assert "piece_reshape" not in claude.steps() and piece["reshaped"] is None

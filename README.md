@@ -100,7 +100,7 @@ pieces: 3          # how many stories, 3 if left out
 extra: ""          # optional: one more line for every piece
 ```
 
-Under each piece the program reports how it will sound: words per sentence and how much they vary, the longest sentence, the readability index LIX, numbers per 100 words, sentences in a row with the same first word, and the longest stretch of one speaker ([code](podcast/measure.py)). It only counts, asks no AI, changes nothing and stops nothing. What stands out is named if the recipe of your guide sets `limits`:
+Under each piece the program reports how it will sound: words per sentence and how much they vary, the longest sentence, the readability index LIX, numbers per 100 words, sentences in a row with the same first word, and the longest stretch of one speaker ([code](podcast/measure.py)). Counting needs no AI and stops nothing. What stands out is named if the recipe of your guide sets `limits`:
 
 ```yaml
 limits:            # all optional, the numbers are yours
@@ -114,7 +114,7 @@ limits:            # all optional, the numbers are yours
   same_starts: ...
 ```
 
-A choice on a scale can bring `limits` of its own, for example for one voice.
+A choice on a scale can bring `limits` of its own, for example for one voice. If the recipe also has an order `reshape` (fields `text` and `marked`), the sentences that stand out are reworded once. Only they are replaced, and only if that helps and the check against the material finds nothing in them.
 
 The pieces stand one after the other in `script.md`. Nothing greets, joins or closes them yet. Without guide or brief, an episode is made from a storyboard as before. Why: [ADR 0037](docs/decisions/0037-pieces-written-by-a-private-guide.md).
 

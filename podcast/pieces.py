@@ -6,6 +6,7 @@ pieces are written. Without guide or brief, the episode is made the other way, f
 """
 
 import re
+from collections.abc import Callable
 from datetime import date
 
 import yaml
@@ -17,6 +18,8 @@ from podcast.prompting import TEXT, list_of, object_of, system_prompt
 
 RECIPE = "ablauf"  # the part of the guide that holds the recipe, as YAML
 ORDERS = ("plan", "check", "correct", "write")
+RESHAPE = "reshape"  # one more order, only if the recipe has it: new wording for the sentences that stand out
+NUMBERED = re.compile(r"^\s*(\d+)[:.)]\s*(.+)$", re.MULTILINE)
 SETTINGS = ("brief", "plan_ends_at", "plan_check_drops", "nothing_to_change", "today_mark")
 SCHEMA = object_of(stories=list_of(object_of(title=TEXT, claims=list_of(TEXT))))
 # The orders of the guide are complete in themselves and were tried as one message. This only frames them.
@@ -27,7 +30,7 @@ MONTHS = (
     "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
     "Dezember",
 )  # fmt: skip
-MAX_WRITTEN = {"choose": 4_000, "plan": 6_000, "check": 8_000, "correct": 6_000, "write": 6_000}
+MAX_WRITTEN = {"choose": 4_000, "plan": 6_000, "check": 8_000, "correct": 6_000, "write": 6_000, "reshape": 4_000}
 
 
 def recipe(guide: dict) -> dict:
@@ -231,11 +234,19 @@ class Orders:
         lines = [line.strip() for line in findings.split("\n") if line.strip()]
         return bool(lines) and lines[-1].replace("**", "") == self.recipe["nothing_to_change"]
 
+    def can_reshape(self) -> bool:
+        return bool(self.recipe.get(RESHAPE))
+
+    def reshape(self, text: str, marked: str) -> str:
+        return self._fill(self.recipe[RESHAPE], text=text, marked=marked)
+
 
 def check(guide: dict, brief: dict, today: date) -> None:
     """Puts every order together once, so that a brief that does not fit the guide is refused before it costs."""
     trial = orders(guide, brief, "-", "-", today)
     trial.plan(), trial.check_text("-"), trial.correct("-", "-"), trial.write("-")
+    if trial.can_reshape():
+        trial.reshape("-", "-")
     limits(guide, brief)
 
 
@@ -249,7 +260,10 @@ def make(
     today: date,
     where: dict | None = None,
 ) -> dict:
-    """One piece: plan, check, correct, write, check, correct. Everything that was asked and answered is kept."""
+    """One piece: plan, check, correct, write, check, correct, and at most once new wording for what stands out.
+
+    Everything that was asked and answered is kept.
+    """
 
     def ask(step: str, model: str, order: str) -> str:
         return claude.ask(f"piece_{step}", model, SYSTEM, order, MAX_WRITTEN[step]).text.strip()
@@ -266,10 +280,42 @@ def make(
         text = ask("correct", models["revise"], asked.correct(text, findings))
         again = ask("check", models["final_edit"], asked.check_text(text))  # a correction is checked, not trusted
         still = "" if asked.is_fine(again) else again
+    checked = text
+    text, reshaped = _reshape(text, limits(guide, brief), asked, ask, models)
     return story | {
         "plan": plan, "plan_findings": plan_findings, "written": first, "findings": findings, "text": text,
-        "corrected": text != first, "still_open": still,
+        "corrected": checked != first, "still_open": still, "reshaped": reshaped,
     }  # fmt: skip
+
+
+def _reshape(text: str, beyond: dict, asked: "Orders", ask: Callable, models: dict) -> tuple[str, dict | None]:
+    """Has only the sentences that stand out reworded, once. The program puts them in, so the rest stays as it is.
+
+    The text stays unchanged if that does not help, or if the check finds anything in the new sentences.
+    """
+    outliers = measure.measure(text, beyond)["outliers"]
+    reasons: dict[str, list[str]] = {}
+    for outlier in outliers:
+        for sentence in outlier["sentences"]:
+            if text.count(sentence) == 1:
+                reasons.setdefault(sentence, []).append(outlier["reason"])
+    if not reasons or not asked.can_reshape():
+        return text, None
+    old = list(reasons)
+    marked = "\n".join(f"{at}: {sentence}\n   ({'; '.join(reasons[sentence])})" for at, sentence in enumerate(old, 1))
+    answer = ask("reshape", models["revise"], asked.reshape(text, marked))
+    new = {int(at): measure.SPEAKER.sub("", wording).strip() for at, wording in NUMBERED.findall(answer)}
+    changes = [[old[at - 1], new[at]] for at in sorted(new) if 1 <= at <= len(old) and new[at] != old[at - 1]]
+    result = text
+    for before, after in changes:
+        result = result.replace(before, after)
+    kept = {"changes": changes, "findings": "", "used": False}
+    if not changes or len(measure.measure(result, beyond)["outliers"]) >= len(outliers):
+        return text, kept
+    findings = ask("check", models["final_edit"], asked.check_text("\n".join(after for _, after in changes)))
+    if not asked.is_fine(findings):
+        return text, kept | {"findings": findings}
+    return result, kept | {"findings": findings, "used": True}
 
 
 def readable(pieces: dict) -> str:
@@ -282,17 +328,25 @@ def readable(pieces: dict) -> str:
             parts.append(f"Befund der Belegprüfung:\n\n{piece['findings']}")
         if piece["still_open"]:
             parts.append(f"**Nach der Berichtigung noch offen:**\n\n{piece['still_open']}")
+        if piece.get("reshaped"):
+            used = piece["reshaped"]["used"]
+            parts.append("Nach der Messung neu formuliert:" if used else "Neu formuliert, aber nicht übernommen:")
+            parts += [f"- alt: {before}\n- neu: {after}" for before, after in piece["reshaped"]["changes"]]
         if "measured" in piece:
             parts.append(f"_{measure.summary(piece['measured'])}_")
-            parts += [f"- Auffällig: {outlier}" for outlier in piece["measured"]["outliers"]]
+            parts += [f"- Auffällig: {_named(outlier)}" for outlier in piece["measured"]["outliers"]]
     return "\n\n".join(parts) + "\n"
+
+
+def _named(outlier: dict) -> str:
+    return ": ".join([outlier["reason"], *[" / ".join(outlier["sentences"])] * bool(outlier["sentences"])])
 
 
 def describe(pieces: dict) -> str:
     corrected = sum(piece["corrected"] for piece in pieces["pieces"])
     still = sum(bool(piece["still_open"]) for piece in pieces["pieces"])
     words = sum(len(piece["text"].split()) for piece in pieces["pieces"])
-    outliers = [(piece["title"], text) for piece in pieces["pieces"] for text in piece["measured"]["outliers"]]
+    outliers = [(piece["title"], _named(one)) for piece in pieces["pieces"] for one in piece["measured"]["outliers"]]
     return (
         f"Pieces: {len(pieces['pieces'])}, written with version {pieces['guide']} of the writing guide, "
         f"{words} words in all, {corrected} corrected after the check against the material, "

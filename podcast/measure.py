@@ -1,7 +1,7 @@
 """Measures how a written piece will sound: its sentences, its numbers and how long one speaker talks.
 
-It only counts and reports. It asks no AI, changes no text and stops no run. What counts as too long is the
-listener's own business and comes from the private writing guide; without limits only the values are shown.
+It only counts. It asks no AI and changes no text. What counts as too long is the listener's own business and
+comes from the private writing guide; without limits only the values are shown.
 """
 
 import re
@@ -56,14 +56,25 @@ def lix(said: list[str]) -> float:
     return len(every) / len(said) + 100 * sum(len(word.strip(".,:/-")) > 6 for word in every) / len(every)
 
 
-def same_starts(said: list[str]) -> int:
-    """How many sentences in a row begin with the same word, at most."""
-    most = run = 1
-    firsts = [WORD.findall(sentence)[0].casefold() for sentence in said]
-    for before, first in zip(firsts, firsts[1:], strict=False):
-        run = run + 1 if first == before else 1
-        most = max(most, run)
-    return most
+def same_starts(said: list[str]) -> list[str]:
+    """The longest row of sentences that begin with the same word."""
+    rows: list[list[str]] = []
+    for sentence in said:
+        if rows and _first(rows[-1][-1]) == _first(sentence):
+            rows[-1].append(sentence)
+        else:
+            rows.append([sentence])
+    return max(rows, key=len)
+
+
+def _first(sentence: str) -> str:
+    return WORD.findall(sentence)[0].casefold()
+
+
+def most_alike(said: list[str]) -> list[str]:
+    """The three sentences in a row that differ least in length."""
+    rows = [said[at : at + 3] for at in range(len(said) - 2)]
+    return min(rows, key=lambda row: max(map(words, row)) - min(map(words, row)))
 
 
 def turns(text: str) -> list[tuple[str, str]]:
@@ -83,7 +94,10 @@ def turns(text: str) -> list[tuple[str, str]]:
 
 
 def measure(text: str, limits: dict) -> dict:
-    """The values of a text, and as `outliers` what is beyond the limits, in German for the reader."""
+    """The values of a text, and as `outliers` what is beyond the limits.
+
+    Each outlier has a `reason` in German and, where single sentences cause it, those `sentences`.
+    """
     stretches = turns(text)
     said = [sentence for _, spoken in stretches for line in spoken.split("\n") for sentence in sentences(line)]
     if not said:
@@ -97,7 +111,7 @@ def measure(text: str, limits: dict) -> dict:
         "longest_words": max(lengths),
         "lix": round(lix(said)),
         "numbers_per_100_words": round(100 * len(NUMBER.findall(" ".join(said))) / sum(lengths), 1),
-        "same_starts": same_starts(said),
+        "same_starts": len(same_starts(said)),
         "turns": len(stretches),
         "longest_turn_words": words(stretch),
     }
@@ -106,40 +120,39 @@ def measure(text: str, limits: dict) -> dict:
     return values | {"outliers": _outliers(values, said, speaker, limits)}
 
 
-def _outliers(values: dict, said: list[str], speaker: str, limits: dict) -> list[str]:
+def _outliers(values: dict, said: list[str], speaker: str, limits: dict) -> list[dict]:
+    found: list[dict] = []
+
+    def name(reason: str, sentences: list[str] | None = None) -> None:
+        found.append({"reason": reason, "sentences": sentences or []})
+
     def over(limit: str, value: str) -> bool:
         return limit in limits and value in values and values[value] > limits[limit]
 
-    def number(name: str) -> str:
-        return _number(values[name])
+    def number(value: str) -> str:
+        return _number(values[value])
 
-    found = [
-        f"Satz mit {words(sentence)} Wörtern (Grenze {_number(limits['sentence_words'])}): {sentence}"
-        for sentence in said
-        if words(sentence) > limits.get("sentence_words", float("inf"))
-    ]
+    for sentence in said:
+        if words(sentence) > limits.get("sentence_words", float("inf")):
+            name(f"Satz mit {words(sentence)} Wörtern (Grenze {_number(limits['sentence_words'])})", [sentence])
     if len(said) >= FEW:
         low, high = limits.get("average_words", (0, float("inf")))
         if not low <= values["average_words"] <= high:
-            found.append(
-                f"Im Schnitt {number('average_words')} Wörter pro Satz (üblich {_number(low)} bis {_number(high)})"
-            )
+            name(f"Im Schnitt {number('average_words')} Wörter pro Satz (üblich {_number(low)} bis {_number(high)})")
         if values["spread"] < limits.get("least_spread", 0):
-            found.append(
-                f"Sätze fast gleich lang: Streuung {number('spread')} (sonst ab {_number(limits['least_spread'])})"
-            )
+            least = _number(limits["least_spread"])
+            name(f"Sätze fast gleich lang: Streuung {number('spread')} (sonst ab {least})", most_alike(said))
         if over("lix", "lix"):
-            found.append(f"Schwer verständlich: LIX {number('lix')} (Grenze {_number(limits['lix'])})")
+            hardest = max(said, key=lambda sentence: lix([sentence]))
+            name(f"Schwer verständlich: LIX {number('lix')} (Grenze {_number(limits['lix'])})", [hardest])
     if over("numbers_per_100_words", "numbers_per_100_words"):
         most = _number(limits["numbers_per_100_words"])
-        found.append(f"Viele Zahlen: {number('numbers_per_100_words')} je 100 Wörter (Grenze {most})")
+        name(f"Viele Zahlen: {number('numbers_per_100_words')} je 100 Wörter (Grenze {most})")
     if over("same_starts", "same_starts"):
-        found.append(f"{values['same_starts']} Sätze hintereinander beginnen mit demselben Wort")
+        name(f"{values['same_starts']} Sätze hintereinander beginnen mit demselben Wort", same_starts(said))
     if over("turn_seconds", "longest_turn_seconds"):
         most = _number(limits["turn_seconds"])
-        found.append(
-            f"Sprecher {speaker} redet etwa {values['longest_turn_seconds']} Sekunden am Stück (Grenze {most})"
-        )
+        name(f"Sprecher {speaker} redet etwa {values['longest_turn_seconds']} Sekunden am Stück (Grenze {most})")
     return found
 
 
