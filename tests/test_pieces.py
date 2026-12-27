@@ -431,3 +431,10 @@ def test_the_recipe_puts_in_the_rules_for_the_step_and_leaves_no_line_without_on
     assert "Write it.\n- Say it by Samstag, der 26." in asked(ablauf=recipe, regeln=given).write("Plan")
     with pytest.raises(GuideError, match="no part 'regeln'"):
         asked(ablauf=recipe).write("Plan")
+
+
+def test_a_broken_check_of_the_plan_is_refused_before_anything_is_paid():
+    with pytest.raises(GuideError, match="no part 'nobody'"):
+        pieces.check(
+            the_guide(ablauf=RECIPE + "check_plan: '[[part nobody]]'"), {"extra": "", "pieces": 3} | BRIEF, TODAY
+        )

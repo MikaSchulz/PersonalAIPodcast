@@ -949,3 +949,17 @@ def test_without_a_brief_the_episode_is_made_from_a_storyboard(start, claude, tm
     (tmp_path / "private/brief.yaml").unlink()
     assert start(answer="y") == 0
     assert "storyboard" in claude.steps() and "pieces" not in claude.steps()
+
+
+def test_the_pieces_made_so_far_can_be_read_if_the_next_one_stops(start, claude, tmp_path):
+    own_guide(tmp_path)
+    claude.replies |= {
+        "pieces": {"stories": [{"title": "Erstes", "claims": ["c1"]}, {"title": "Zweites", "claims": ["c2"]}]},
+        "piece_facts": {"facts": [], "contradictions": [], "who": [], "missing": []},
+        "piece_plan": lambda prompt: AIError("offline") if "Zweites" in prompt else Answer("Plan", None),
+        "piece_check": Answer("Change: nothing", None),
+        "piece_write": Answer("a: Text", None),
+    }
+    assert start(answer="y") == 1
+    [folder] = (tmp_path / "private/episodes").iterdir()
+    assert "## Erstes\n\na: Text" in (folder / "script.md").read_text()

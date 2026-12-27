@@ -350,6 +350,7 @@ def readable(pieces: dict) -> str:
 def _of_the_facts(sheet: dict) -> list[str]:
     """What a reader should see of the fact sheet: where sources disagree and what none of them says."""
     rows = [f"- Widerspruch in den Quellen: {entry['note']}" for entry in sheet["contradictions"]]
+    rows += [f"- Nicht im Material: wer oder was {name} ist" for name in sheet["unexplained"]]
     rows += [f"- Nicht im Material: {text}" for text in sheet["missing"]]
     return ["\n".join(rows)] if rows else []
 

@@ -49,6 +49,9 @@ def test_a_rule_holds_only_if_the_brief_fits_on_every_scale_it_names():
         ([{"name": "x", "schritte": {"write": "A"}, "gilt": {"kind": ["poem"]}}], "does not exist"),
         ([{"name": "x", "schritte": {"write": "A"}, "gilt": {"nobody": ["news"]}}], "does not exist"),
         ([{"name": "x", "schritte": {"write": "A"}, "gilt": {"kind": []}}], "does not exist"),
+        ([{"name": "x", "schritte": {"write": "A"}, "gilt": None}], "for which choices"),
+        ([{"name": "x", "schritte": {"write": "A"}, "gilt": {"kind": None}}], "for which choices"),
+        ([{"name": "x", "schritte": {"write": "A"}, "zusatz": {"kind": ["news"]}}], "for which choices"),
         ([{"name": "x", "schritte": {"write": "A"}, "zusatz": {"kind": {"poem": "B"}}}], "does not exist"),
     ],
 )

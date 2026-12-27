@@ -41,9 +41,15 @@ def sheet(story: dict, dossier: dict, claude: AI, model: str) -> dict:
         for entry in answer["contradictions"]
         if len(ids := material.known(entry["claims"], claims)) > 1
     ]
+    # What the research already found is not dropped quietly if this answer leaves it out.
+    contradictions += [
+        {"claims": material.known(entry["claims"], claims), "note": entry["note"]}
+        for entry in known
+        if not any(set(material.known(entry["claims"], claims)) <= set(found["claims"]) for found in contradictions)
+    ]
     who = [entry | {"claims": material.known(entry["claims"], claims)} for entry in answer["who"]]
     return {
-        "facts": _merged(answer["facts"], claims, known + contradictions),
+        "facts": _merged(answer["facts"], claims, contradictions),
         "contradictions": contradictions,
         "who": [entry for entry in who if entry["claims"] and entry["what"].strip()],
         "unexplained": [entry["name"] for entry in who if not entry["claims"] or not entry["what"].strip()],
@@ -61,7 +67,7 @@ def _merged(given: list[dict], claims: dict[str, dict], contradictions: list[dic
         placed |= set(ids)
         disagree = any(len(set(ids) & set(entry["claims"])) > 1 for entry in contradictions)
         same_figures = _figures(fact["text"]) == _figures(" ".join(claims[number]["text"] for number in ids))
-        if disagree or not same_figures:
+        if disagree or not same_figures or not fact["text"].strip():
             result += [_alone(claims[number]) for number in ids]
         else:
             result.append({"text": fact["text"].strip(), "claims": ids, "origin": fact["origin"].strip()})

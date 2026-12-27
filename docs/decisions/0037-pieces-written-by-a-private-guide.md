@@ -25,7 +25,7 @@ A choice in the guide can bring starting values for scales (`startwerte`) and ta
 
 Every finished piece is measured without AI: sentence lengths, readability, numbers, repeated sentence starts, speaking time at a stretch. The program reports, and names what is beyond the `limits` of the guide. The numbers are part of the private guide, since they come from texts its owner liked. The writer is not given the numbers: a fixed target makes texts uniform, and these values describe a text without saying whether it is good. If the guide has an order for it, only the sentences that stand out are reworded, once, and put in by the program, so the rest stays word for word. New wording is dropped if it does not help or if the check against the material finds anything in it. Rejected: rewriting the whole piece, which costs far more and changes what was fine; only reporting, which leaves the work to the owner. Left out are values that need a language model or a dictionary to be right: share of content words, names, Flesch with its syllables.
 
-The story choice is the only instruction that lives here ([pieces.md](../../podcast/prompts/pieces.md)); it says nothing about how a piece is told.
+Only the story choice ([pieces.md](../../podcast/prompts/pieces.md)) and the fact sheet ([0038](0038-fact-sheet-and-rules-per-piece.md)) have their instructions here; they say nothing about how a piece is told.
 
 ## Consequences
 

@@ -57,7 +57,10 @@ def _check(rule: dict, scales: dict) -> None:
     if not all(isinstance(text, str) and text.strip() for text in rule["schritte"].values()):
         raise GuideError(f"The rule '{name}' has a step without wording.")
     for key in ("gilt", "zusatz"):
-        for scale, choices in rule.get(key, {}).items():
+        given, kind = rule.get(key, {}), list if key == "gilt" else dict
+        if not isinstance(given, dict) or not all(isinstance(choices, kind) for choices in given.values()):
+            raise GuideError(f"The rule '{name}' does not say for which choices '{key}' is meant.")
+        for scale, choices in given.items():
             unknown = [choice for choice in choices if choice not in scales.get(scale, {}).get("auswahl", {})]
             if unknown or not choices:
                 raise GuideError(f"The rule '{name}' names a choice that does not exist: {scale} {unknown}")

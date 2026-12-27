@@ -302,6 +302,14 @@ def _write_pieces(
         chosen = pieces.choose(order, usable, brief["pieces"], claude, models["storyboard"])
         return {"stories": chosen, "guide": written_by["version"]}
 
+    limits = pieces.limits(written_by, brief)
+
+    def finish(made: list[dict]) -> dict:
+        measured = [piece | {"measured": measure.measure(piece["text"], limits)} for piece in made]
+        final = {"topic": order["topic"], "guide": written_by["version"], "pieces": measured}
+        store.save_text(episode_id, "script", pieces.readable(final))
+        return final
+
     steps = {"stories": choose}
     for number in range(1, brief["pieces"] + 1):
 
@@ -317,16 +325,14 @@ def _write_pieces(
             print(f"Piece {number}: {stories[number - 1]['title']} ...")
             before = results[f"piece_{number - 1}"]["text"] if number > 1 else ""
             where = pieces.place(number, len(stories), before)
-            return pieces.make(stories[number - 1], usable, written_by, brief, claude, models, today, where)
+            new = pieces.make(stories[number - 1], usable, written_by, brief, claude, models, today, where)
+            finish([results[f"piece_{earlier}"] for earlier in range(1, number)] + [new])  # readable if the next stops
+            return new
 
         steps[f"piece_{number}"] = piece
     results = run_steps(store, episode_id, steps)
-    made = [results[name] for name in steps if name != "stories" and results[name]]
-    limits = pieces.limits(written_by, brief)
-    made = [piece | {"measured": measure.measure(piece["text"], limits)} for piece in made]
-    final = {"topic": order["topic"], "guide": written_by["version"], "pieces": made}
+    final = finish([results[name] for name in steps if name != "stories" and results[name]])
     store.save(episode_id, "pieces", final)
-    store.save_text(episode_id, "script", pieces.readable(final))
     return final
 
 

@@ -27,7 +27,7 @@ For the rules:
 
 C and E.
 
-**Fact sheet.** Before the plan, one call says which claims of the story say the same, what they contradict each other on, who or what everyone named in them is, and what is missing. The AI only gives numbers of claims; the program looks up the sources. It puts back the claims themselves if a joined fact has other figures than its claims or joins two that contradict each other, and adds every claim the answer forgot. Who someone is counts only if a claim says so. Otherwise it is listed as missing. The plan is made from the sheet. The checks still compare plan and text with the claims themselves, so a mistake in the sheet does not vouch for itself.
+**Fact sheet.** Before the plan, one call says which claims of the story say the same, what they contradict each other on, who or what everyone named in them is, and what is missing. The AI only gives numbers of claims; the program looks up the sources. It puts back the claims themselves if a joined fact is empty, has other figures than its claims or joins two that contradict each other. It adds every claim and every contradiction the research found that the answer forgot. Who someone is counts only if the answer names a claim for it. Otherwise it is listed as missing. The plan is made from the sheet. The checks still compare plan and text with the claims themselves, so a mistake in the sheet does not vouch for itself.
 
 **Rules.** The guide has a part `regeln`. The recipe asks for `[[rules step]]`, and the program puts in, in the order of the guide, every rule that has a wording for this step and holds for the listener's values. The same values always give the same order. The recipe can have a separate order `check_plan`, since a plan is checked for other things than a text.
 
@@ -35,6 +35,7 @@ C and E.
 
 ## Consequences
 
+- The program compares figures and numbers of claims, not meaning. That a joined fact says the same as its claims is the AI's word. A wrong one can still be found when plan and text are compared with the claims, a lost detail cannot.
 - One more call per piece, and one more if the plan was corrected. See [costs](../costs.md).
 - Contradictions and gaps are shown under each piece.
 - The sheet names what is missing, but does not start another search. The research has its own round for gaps, before the stories are chosen.

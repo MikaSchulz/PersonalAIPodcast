@@ -93,3 +93,21 @@ def test_who_someone_is_counts_only_if_a_claim_says_so():
     assert "Wer und was:\n- Amt: die Bauaufsicht (Blatt, 2026-12-24)" in shown
     assert "ein Verein" not in shown and "Nicht im Material:\n- wer oder was XY ist\n- Der Grund" in shown
     assert len(sheet["missing"]) == facts.MAX_MISSING
+
+
+def test_a_contradiction_the_research_found_reaches_the_plan_even_if_the_answer_forgets_it():
+    sheet, _ = made(facts=[fact("5 oder 8 Wochen", "c3", "c4")])
+    assert sheet["contradictions"] == [{"claims": ["c3", "c4"], "note": "Dauer unklar"}]
+    assert "5 oder 8 Wochen" not in texts(sheet) and "Dauer unklar" in facts.as_text(sheet, DOSSIER)
+
+
+def test_a_new_contradiction_keeps_claims_apart_too():
+    sheet, _ = made(
+        facts=[fact("Seit 3 Tagen zu", "c1", "c2")], contradictions=[{"claims": ["c1", "c2"], "note": "Neu"}]
+    )
+    assert "Seit 3 Tagen zu" not in texts(sheet) and len(sheet["contradictions"]) == 2
+
+
+def test_an_empty_fact_does_not_swallow_its_claim():
+    sheet, _ = made(facts=[fact(" ", "c5")])
+    assert "Die Brücke ist alt" in texts(sheet)

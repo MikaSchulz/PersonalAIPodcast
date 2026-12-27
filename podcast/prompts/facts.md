@@ -8,7 +8,7 @@ You prepare the fact sheet for one story of a German podcast. The claims come fr
 - Claims that differ in a figure, a day, a cause or in who did it are not the same fact. Keep them apart and list them under `contradictions`
 - `origin`: if all claims of the fact go back to the same agency, company, authority or person, say to whom, in a few German words. Several publishers repeating one agency are one source. Otherwise leave it empty
 
-`contradictions`: claims that cannot both be true. Name their numbers and say in one German sentence what they disagree on. Do not decide who is right. Those listed in `<known_contradictions>` belong here too, unless the claims do not bear them out.
+`contradictions`: claims that cannot both be true. Name their numbers and say in one German sentence what they disagree on. Do not decide who is right. Those listed in `<known_contradictions>` belong here too.
 
 `who`: every person, organisation and abbreviation in the claims, with what the claims say they are, in a few German words, and the numbers of the claims that say it. If no claim says what someone or something is, leave `claims` empty. Do not fill in what you know yourself.
 
