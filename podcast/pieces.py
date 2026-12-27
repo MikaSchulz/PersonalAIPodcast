@@ -10,7 +10,7 @@ from datetime import date
 
 import yaml
 
-from podcast import material, script, storage
+from podcast import material, measure, script, storage
 from podcast.ai import AI, AIError
 from podcast.guide import GuideError
 from podcast.prompting import TEXT, list_of, object_of, system_prompt
@@ -45,6 +45,19 @@ def recipe(guide: dict) -> dict:
     if empty:
         raise GuideError(f"The recipe of the writing guide says nothing for: {', '.join(empty)}")
     return given
+
+
+def limits(guide: dict, brief: dict) -> dict:
+    """What the guide counts as too long for this brief. A choice, such as one voice, can bring limits of its own."""
+    values = settle(guide, brief["values"])
+    chosen = [_meaning(guide, name, values) for name in values if "auswahl" in guide["scales"].get(name, {})]
+    found: dict = {}
+    for given in [recipe(guide), *chosen]:
+        wrong = measure.problem(given.get("limits", {}))
+        if wrong:
+            raise GuideError(f"The limits in the writing guide do not work: {wrong}.")
+        found |= given.get("limits", {})
+    return found
 
 
 def load_brief(path: str) -> dict | None:
@@ -223,6 +236,7 @@ def check(guide: dict, brief: dict, today: date) -> None:
     """Puts every order together once, so that a brief that does not fit the guide is refused before it costs."""
     trial = orders(guide, brief, "-", "-", today)
     trial.plan(), trial.check_text("-"), trial.correct("-", "-"), trial.write("-")
+    limits(guide, brief)
 
 
 def make(
@@ -268,6 +282,9 @@ def readable(pieces: dict) -> str:
             parts.append(f"Befund der Belegprüfung:\n\n{piece['findings']}")
         if piece["still_open"]:
             parts.append(f"**Nach der Berichtigung noch offen:**\n\n{piece['still_open']}")
+        if "measured" in piece:
+            parts.append(f"_{measure.summary(piece['measured'])}_")
+            parts += [f"- Auffällig: {outlier}" for outlier in piece["measured"]["outliers"]]
     return "\n\n".join(parts) + "\n"
 
 
@@ -275,8 +292,10 @@ def describe(pieces: dict) -> str:
     corrected = sum(piece["corrected"] for piece in pieces["pieces"])
     still = sum(bool(piece["still_open"]) for piece in pieces["pieces"])
     words = sum(len(piece["text"].split()) for piece in pieces["pieces"])
+    outliers = [(piece["title"], text) for piece in pieces["pieces"] for text in piece["measured"]["outliers"]]
     return (
         f"Pieces: {len(pieces['pieces'])}, written with version {pieces['guide']} of the writing guide, "
         f"{words} words in all, {corrected} corrected after the check against the material, "
-        f"{still} with findings still open"
+        f"{still} with findings still open, {len(outliers)} outliers in what was measured"
+        + "".join(f"\n  {title}: {text}" for title, text in outliers)
     )

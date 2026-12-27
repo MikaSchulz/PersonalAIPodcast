@@ -877,6 +877,8 @@ def test_with_a_writing_guide_and_a_brief_the_episode_is_made_of_pieces(start, c
     made = json.loads((folder / "pieces.json").read_text())
     assert made["guide"] == 4 and [piece["title"] for piece in made["pieces"]] == ["Erstes", "Zweites"]
     assert "## Zweites\n\na: Text" in (folder / "script.md").read_text()
+    assert made["pieces"][0]["measured"]["sentences"] == 1
+    assert "Am Stück höchstens 1 Wörter" in (folder / "script.md").read_text()
     assert "Pieces: 2, written with version 4" in capsys.readouterr().out
 
 

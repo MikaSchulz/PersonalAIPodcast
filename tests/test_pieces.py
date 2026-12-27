@@ -6,7 +6,7 @@ import pytest
 import yaml
 from fakes import FakeClaude
 
-from podcast import guide, material, pieces
+from podcast import guide, material, measure, pieces
 from podcast.ai import AIError, Answer
 from podcast.guide import GuideError
 
@@ -290,10 +290,13 @@ def test_a_correction_that_passes_its_own_check_leaves_nothing_open():
 
 
 def test_the_pieces_can_be_read_one_after_the_other():
-    piece, _ = make()
+    piece, _ = make(piece_write="a: Text 5")
+    piece["measured"] = measure.measure(piece["text"], {"numbers_per_100_words": 1})
     done = {"topic": "Thema", "guide": 4, "pieces": [piece]}
+    assert "- Auffällig: Viele Zahlen: 50 je 100 Wörter (Grenze 1)" in pieces.readable(done)
+    assert "1 outliers in what was measured\n  Strike: Viele Zahlen" in pieces.describe(done)
     assert pieces.readable(done).startswith("# Thema\n\n")
-    assert "## Strike\n\na: Text\n\n" in pieces.readable(done)
+    assert "## Strike\n\na: Text 5\n\n" in pieces.readable(done)
     assert "Pieces: 1, written with version 4" in pieces.describe(done)
 
 
@@ -309,3 +312,25 @@ def test_the_real_guide_format_carries_a_recipe(tmp_path):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text, encoding="utf-8")
     assert pieces.recipe(guide._from_folder(root))["nothing_to_change"] == "Change: nothing"
+
+
+def with_limits(recipe_limits, choice_limits=None):
+    given = the_guide(ablauf=RECIPE + yaml.safe_dump({"limits": recipe_limits}))
+    news = SCALES["kind"]["auswahl"]["news"] | ({"limits": choice_limits} if choice_limits else {})
+    given["scales"] = SCALES | {"kind": {"auswahl": {"news": news}}}
+    return given, {"extra": "", "pieces": 3} | BRIEF
+
+
+def test_the_guide_brings_the_limits_and_a_choice_can_change_them():
+    assert pieces.limits(*with_limits({"sentence_words": 20}, {"turn_seconds": 60})) == {
+        "sentence_words": 20,
+        "turn_seconds": 60,
+    }
+    assert pieces.limits(*with_limits({"turn_seconds": 60}, {"turn_seconds": 300})) == {"turn_seconds": 300}
+    assert pieces.limits(the_guide(), {"extra": "", "pieces": 3} | BRIEF) == {}
+
+
+@pytest.mark.parametrize("wrong", [{"sentence_length": 20}, {"sentence_words": "many"}, {"average_words": 12}, [1]])
+def test_limits_that_do_not_work_are_refused_before_anything_is_paid(wrong):
+    with pytest.raises(GuideError, match="limits in the writing guide do not work"):
+        pieces.check(*with_limits(wrong), TODAY)

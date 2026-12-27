@@ -23,6 +23,8 @@ The recipe can also tell a piece its place in the episode and which speaker begi
 
 A choice in the guide can bring starting values for scales (`startwerte`) and take others away (`entfaellt`); what the brief sets goes first. Every order is put together once before anything is paid for the pieces, so a brief that does not fit the guide is refused early.
 
+Every finished piece is measured without AI: sentence lengths, readability, numbers, repeated sentence starts, speaking time at a stretch. The program reports, and names what is beyond the `limits` of the guide. The numbers are part of the private guide, since they come from texts its owner liked. The result is not fed back into the writing: a fixed target makes texts uniform, and these values describe a text without saying whether it is good. Left out are values that need a language model or a dictionary to be right: share of content words, names, Flesch with its syllables.
+
 The story choice is the only instruction that lives here ([pieces.md](../../podcast/prompts/pieces.md)); it says nothing about how a piece is told.
 
 ## Consequences

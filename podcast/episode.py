@@ -8,6 +8,7 @@ from podcast import (
     final_edit,
     guide,
     material,
+    measure,
     optout,
     pieces,
     planning,
@@ -321,6 +322,8 @@ def _write_pieces(
         steps[f"piece_{number}"] = piece
     results = run_steps(store, episode_id, steps)
     made = [results[name] for name in steps if name != "stories" and results[name]]
+    limits = pieces.limits(written_by, brief)
+    made = [piece | {"measured": measure.measure(piece["text"], limits)} for piece in made]
     final = {"topic": order["topic"], "guide": written_by["version"], "pieces": made}
     store.save(episode_id, "pieces", final)
     store.save_text(episode_id, "script", pieces.readable(final))

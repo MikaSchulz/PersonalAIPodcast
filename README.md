@@ -100,6 +100,22 @@ pieces: 3          # how many stories, 3 if left out
 extra: ""          # optional: one more line for every piece
 ```
 
+Under each piece the program reports how it will sound: words per sentence and how much they vary, the longest sentence, the readability index LIX, numbers per 100 words, sentences in a row with the same first word, and the longest stretch of one speaker ([code](podcast/measure.py)). It only counts, asks no AI, changes nothing and stops nothing. What stands out is named if the recipe of your guide sets `limits`:
+
+```yaml
+limits:            # all optional, the numbers are yours
+  words_per_minute: ...
+  average_words: [..., ...]   # from, to
+  sentence_words: ...         # the longest sentence
+  turn_seconds: ...           # one speaker at a stretch
+  least_spread: ...           # below it, sentences are too alike in length
+  lix: ...
+  numbers_per_100_words: ...
+  same_starts: ...
+```
+
+A choice on a scale can bring `limits` of its own, for example for one voice.
+
 The pieces stand one after the other in `script.md`. Nothing greets, joins or closes them yet. Without guide or brief, an episode is made from a storyboard as before. Why: [ADR 0037](docs/decisions/0037-pieces-written-by-a-private-guide.md).
 
 **How an episode is told** is yours to say, and stays on your machine. A style is a Markdown file in `private/styles/`, a folder that Git ignores:
