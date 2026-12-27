@@ -119,7 +119,7 @@ Only the size of a search result, the amounts for "Read" and the prices are back
 
 ## An episode made of pieces
 
-Estimated on 2026-12-26, nothing measured yet. Assumptions: orders of 6,000 to 10,000 characters (about 2,000 to 3,500 tokens), pieces of 110 to 150 words, Sonnet for every step at the prices above, and three times as many tokens written as are kept, for the thinking.
+Estimated on 2026-12-26, measured on 2026-12-27 (below). Assumptions: orders of 6,000 to 10,000 characters (about 2,000 to 3,500 tokens), pieces of 110 to 150 words, Sonnet for every step at the prices above, and three times as many tokens written as are kept, for the thinking.
 
 | Step | Calls per piece | Read | Written | Cost |
 | --- | --- | --- | --- | --- |
@@ -130,6 +130,18 @@ Estimated on 2026-12-26, nothing measured yet. Assumptions: orders of 6,000 to 1
 | **One piece** | 4 to 7 | | | **$0.12 to $0.21** |
 
 Picking the stories reads the claims once, about $0.03. An episode of three pieces is then about $0.40 to $0.65 without research. The estimate printed before a run does not know this way yet; the limit per episode stops both ways.
+
+Measured on 2026-12-27, one run of three pieces of 58 to 102 words over the Claude plan, priced as if paid through the API. The stories were already chosen, so picking them is not included.
+
+| Step | Calls | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Plan | 3 | 16,995 | 7,010 | $0.104 |
+| Check | 8 | 33,357 | 19,881 | $0.266 |
+| Writing | 3 | 17,637 | 2,878 | $0.064 |
+| Correction | 2 | 9,806 | 1,293 | $0.033 |
+| **Three pieces** | 16 | | | **$0.47** |
+
+That is about $0.16 per piece, inside the estimate. The check is more than half of it.
 
 ## Later: series
 
