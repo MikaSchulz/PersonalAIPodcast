@@ -91,9 +91,7 @@ def test_answers_say_what_they_are_based_on():
 
 
 def test_open_questions_are_asked_again_and_replaced():
-    first = check(
-        FakeClaude(check=checked(questions=[question("open", text="Und jetzt?")]))
-    )["dossier"]
+    first = check(FakeClaude(check=checked(questions=[question("open", text="Und jetzt?")])))["dossier"]
     claude = FakeClaude(check=checked(questions=[question("material", "So", ["c1"], text="Anders", earlier="q1")]))
     second = check(claude, first)["dossier"]
     assert "- [q1] Und jetzt?" in claude.calls[0][3]

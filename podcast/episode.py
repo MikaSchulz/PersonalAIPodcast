@@ -3,7 +3,20 @@
 from collections.abc import Callable
 from datetime import date
 
-from podcast import costs, final_edit, material, optout, planning, research, script
+from podcast import (
+    costs,
+    final_edit,
+    guide,
+    material,
+    measure,
+    optout,
+    pieces,
+    planning,
+    research,
+    script,
+    storyboard,
+    styles,
+)
 from podcast.ai import AI, MAX_ADDRESS, AIError, AnswerError
 from podcast.claude_api import ClaudeAPI
 from podcast.claude_code import ClaudeCode
@@ -36,6 +49,7 @@ def run(order_path: str, config: dict, assume_yes: bool = False, way: str = API,
     try:
         order = load_order(order_path, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
         lowest, highest = costs.estimate_range(settings["models"], order.length_minutes)
+        styles.check(_style_wanted(settings))
     except OrderError as exc:
         print(f"The order cannot be used.\n{exc}")
         return 2
@@ -96,6 +110,20 @@ def resume(
     if (draft and "headlines" not in draft) or (not draft and searched):
         print("This episode was started with an older version and cannot be continued. Start a new order.")
         return 2
+    written, edited = store.load(episode_id, "written"), store.load(episode_id, "edited")
+    if (written and store.load(episode_id, "storyboard") is None) or (edited and "unsorted" not in edited):
+        print(
+            "The script of this episode was made with an older version. To have it made again from the same "
+            "research, delete written.json, edited.json, revised.json and final.json in its folder."
+        )
+        return 2
+    try:
+        styles.check(_style_wanted(settings))
+        # the style the storyboard was planned in, whose file may have gone since
+        styles.load((store.load(episode_id, "storyboard") or {}).get("style") or styles.PLAIN)
+    except ValueError as exc:
+        print(exc)
+        return 2
     if way:
         store.save(episode_id, "ai", {"way": way})
     return _produce(store, episode_id, config, assume_yes, take_over=take_over)
@@ -154,12 +182,15 @@ def _make(store: EpisodeStore, episode_id: str, config: dict, assume_yes: bool, 
         print(f"\n{exc}\n\nWhat was found is saved: {store.address(episode_id, 'notes.json')}")
         print(f"Spent: {_spent(meter)}. Try a broader topic or other feeds in a new order.")
         return 1
-    except (AIError, costs.LimitReached, OrderError) as exc:
+    except (AIError, costs.LimitReached, OrderError, guide.GuideError) as exc:
         print(f"\n{exc}\n\nSpent so far: {_spent(meter)}")
         print(f"Finished steps are saved. {go_on}")
         return 1
 
-    print(f"\n{script.describe(finished)}\n{final_edit.describe(finished)}")
+    if "pieces" in finished:
+        print(f"\n{pieces.describe(finished)}")
+    else:
+        print(f"\n{script.describe(finished)}\n{final_edit.describe(finished)}")
     print(f"\nSpent so far: {_spent(meter)}. Details: python3 main.py costs {episode_id}")
     print(f"To read: {store.address(episode_id, 'script.md')}")
     return 0
@@ -174,71 +205,134 @@ def _write(
     meter: costs.CostMeter,
     chars_per_minute: int,
 ) -> dict:
-    """Writes the script, has it checked and weak passages revised once. Returns the final script."""
+    """Plans and writes the script, has it checked and repaired once. Returns the final script."""
     models, limit, today = settings["models"], settings["limit_usd"], date.today()
     claude = _connect(store, episode_id, meter)
     usable = script.without_sources(dossier, OptOutCheck(never_use=_never_used(settings)).on_list)
+    target = round(order["length_minutes"] * chars_per_minute)
+
+    brief = pieces.load_brief(settings.get("brief_path", "private/brief.yaml"))
+    if brief and guide.exists() and store.load(episode_id, "storyboard") is None:
+        return _write_pieces(store, episode_id, order, usable, brief, claude, models, today)
+
+    # The style is chosen once and kept with the storyboard, so that a changed setting does not split an episode.
+    planned = store.load(episode_id, "storyboard") or {}
+    style = planned.get("style") or styles.pick(_style_wanted(settings), usable)
+    print(f"Style: {styles.load(style)['title']}")
 
     def for_writing() -> dict:
-        return with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+        personal = with_profile(order, settings["profile_path"], settings["min_minutes"], settings["max_minutes"])
+        return personal | {"style": style}
+
+    def plan(results: dict) -> dict:
+        material.require_enough(usable)  # sources may have gone on a list since the research
+        print("\nPlanning the script ...")
+        board = storyboard.draw(for_writing(), usable, claude, models["storyboard"], today, target)
+        print(storyboard.describe(board))
+        return board | {"style": style}
 
     def write(results: dict) -> dict:
-        material.require_enough(usable)  # sources may have gone on a list since the research
-        print("\nWriting the script ...")
-        return script.write(for_writing(), usable, claude, models["write"], today, chars_per_minute)
+        material.require_enough(usable)
+        print("Writing the script ...")
+        board = storyboard.listing(results["storyboard"])
+        return script.write(for_writing(), usable, board, claude, models["write"], today, target)
 
-    def fit(results: dict) -> dict:
-        written = results["written"]
-        if not script.length_is_off(written):
-            return written
-        if not costs.length_fix_fits(models, order["length_minutes"], meter.spent, limit):
-            print("The length is off, but correcting it would no longer fit below the cost limit.")
-            return written
-        print("Correcting the length ...")
-        try:
-            return script.fit_length(for_writing(), usable, written, claude, models["write"], today)
-        except (AnswerError, costs.LimitReached) as exc:
-            print(f"The length could not be corrected: {exc}")
-            return written
-
-    draft = run_steps(store, episode_id, {"written": write, "script": fit})["script"]
+    draft = run_steps(store, episode_id, {"storyboard": plan, "written": write})["written"]
     store.save_text(episode_id, "script", script.readable(draft))  # readable even if the check is not reached
 
     def edit(results: dict) -> dict:
-        print("Checking quality and facts ...")
+        print("Checking facts and the script as a whole ...")
         return final_edit.edit(for_writing(), usable, draft, claude, models["final_edit"], today)
 
-    def revise(results: dict) -> dict:
+    def repair(results: dict) -> dict:
         edited = results["edited"]
-        weaknesses = final_edit.weaknesses(edited)
-        if not weaknesses:
+        marked = final_edit.marked(edited) + script.findings(edited["script"])
+        if not marked:
             return {"script": edited["script"], "changed": []}
-        print("Revising weak passages ...")
+        if not costs.repair_fits(models, order["length_minutes"], meter.spent, limit):
+            print("Something was marked, but repairing and checking it would no longer fit below the cost limit.")
+            return {"script": edited["script"], "changed": []}
+        # Habits of speech are not worth a repair alone. They are mended in sections that are repaired anyway.
+        advised = {entry["section"] for entry in edited["advice"]}
+        concerned = advised | {mark["section"] for mark in edited["marks"]} - {final_edit.KEY_POINTS}
+        whole = final_edit.KEY_POINTS in advised or script.length_is_off(edited["script"])
+        marked += script.habits(edited["script"], styles.load(style)["habits"], None if whole else concerned)
+        board = storyboard.listing(results["storyboard"])
+        print(f"Repairing {len(marked)} marked passage(s) ...")
         try:
-            revised, changed = script.revise(
-                for_writing(), usable, edited["script"], weaknesses, claude, models["revise"], today
+            repaired, changed = script.repair(
+                for_writing(), usable, board, edited["script"], marked, claude, models["revise"], today
             )
         except (AnswerError, costs.LimitReached) as exc:
-            print(f"The weak passages could not be revised: {exc}")
+            print(f"The marked passages could not be repaired: {exc}")
             return {"script": edited["script"], "changed": []}
-        return {"script": revised, "changed": changed}
+        return {"script": repaired, "changed": changed}
 
     def finish(results: dict) -> dict:
-        edited, revised = results["edited"], results["revised"]
-        to_check = final_edit.to_check(edited, revised["changed"])
-        if not to_check:
+        edited, repaired = results["edited"], results["revised"]
+        if not repaired["changed"]:
             return final_edit.finish(edited, usable)
-        print("Checking the changes ...")
+        print("Checking the repaired sections ...")
         try:
             return final_edit.check_changes(
-                for_writing(), usable, edited, revised["script"], to_check, claude, models["check_changes"], today
-            )
+                for_writing(), usable, edited, repaired["script"], repaired["changed"], claude,
+                models["check_changes"], today,
+            )  # fmt: skip
         except (AnswerError, costs.LimitReached) as exc:
-            print(f"The changes could not be checked, so the revision is left out: {exc}")
+            print(f"The repair could not be checked, so it is left out: {exc}")
             return final_edit.finish(edited, usable, unchecked=True)
 
-    final = run_steps(store, episode_id, {"edited": edit, "revised": revise, "final": finish})["final"]
+    steps = {"storyboard": plan, "edited": edit, "revised": repair, "final": finish}  # the storyboard is only loaded
+    final = run_steps(store, episode_id, steps)["final"]
     store.save_text(episode_id, "script", script.readable(final))
+    return final
+
+
+def _write_pieces(
+    store: EpisodeStore, episode_id: str, order: dict, usable: dict, brief: dict, claude: AI, models: dict, today: date
+) -> dict:
+    """The episode as short pieces, each made by the listener's own writing guide. Nothing joins them yet."""
+    written_by = guide.load()
+    pieces.check(written_by, brief, today)
+    print(f"\nWriting guide: version {written_by['version']}")
+
+    def choose(results: dict) -> dict:
+        material.require_enough(usable)
+        print("Choosing the stories ...")
+        chosen = pieces.choose(order, usable, brief["pieces"], claude, models["storyboard"])
+        return {"stories": chosen, "guide": written_by["version"]}
+
+    limits = pieces.limits(written_by, brief)
+
+    def finish(made: list[dict]) -> dict:
+        measured = [piece | {"measured": measure.measure(piece["text"], limits)} for piece in made]
+        final = {"topic": order["topic"], "guide": written_by["version"], "pieces": measured}
+        store.save_text(episode_id, "script", pieces.readable(final))
+        return final
+
+    steps = {"stories": choose}
+    for number in range(1, brief["pieces"] + 1):
+
+        def piece(results: dict, number: int = number) -> dict:
+            stories = results["stories"]["stories"]
+            if results["stories"]["guide"] != written_by["version"]:  # one episode, one version of the guide
+                raise guide.GuideError(
+                    f"This episode was begun with version {results['stories']['guide']} of the writing guide, "
+                    f"and version {written_by['version']} is in force now. Start a new episode."
+                )
+            if number > len(stories):
+                return {}
+            print(f"Piece {number}: {stories[number - 1]['title']} ...")
+            before = results[f"piece_{number - 1}"]["text"] if number > 1 else ""
+            where = pieces.place(number, len(stories), before)
+            new = pieces.make(stories[number - 1], usable, written_by, brief, claude, models, today, where)
+            finish([results[f"piece_{earlier}"] for earlier in range(1, number)] + [new])  # readable if the next stops
+            return new
+
+        steps[f"piece_{number}"] = piece
+    results = run_steps(store, episode_id, steps)
+    final = finish([results[name] for name in steps if name != "stories" and results[name]])
+    store.save(episode_id, "pieces", final)
     return final
 
 
@@ -337,7 +431,7 @@ def _research(
             print("Checking what was found ...")
             no_search = ""
             if dossier["rounds"] == costs.MAX_ROUNDS:
-                no_search = f"{costs.MAX_ROUNDS} extra rounds are the most"
+                no_search = "there has been an extra round already"
             elif not round_fits(before_check=True):
                 no_search = TOO_EXPENSIVE
             return material.check(order, results["notes" + suffix], claude, models["check"], today, no_search)
@@ -394,6 +488,12 @@ def show_costs(episode_id: str, config: dict) -> int:
     estimated = costs.estimate(settings["models"], order["length_minutes"], basis, rounds)
     print(costs.report(usage["calls"], estimated))
     return 0
+
+
+def _style_wanted(settings: dict) -> str:
+    """The style the settings ask for. Styles are read from the folder the settings name."""
+    styles.use(settings.get("styles_dir", styles.FOLDER))
+    return settings.get("style", styles.AUTO)
 
 
 def summary(order: Order, lowest: float, highest: float, limit: float) -> str:

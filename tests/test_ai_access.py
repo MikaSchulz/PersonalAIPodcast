@@ -58,9 +58,7 @@ def result(data=None, read=1_000, written=500, **fields):
 def missed(stop_reason):
     """The answer is text ("end_turn"), does not match the schema ("tool_use") or broke off (None)."""
     no_usage = {"input_tokens": 0, "output_tokens": 0}  # what Claude Code says for "tool_use"
-    return result(
-        is_error=True, subtype="error_max_structured_output_retries", stop_reason=stop_reason, usage=no_usage
-    )
+    return result(is_error=True, subtype="error_max_structured_output_retries", stop_reason=stop_reason, usage=no_usage)
 
 
 @pytest.fixture
@@ -106,7 +104,8 @@ def ai(request, meter, program, monkeypatch):
             "refused": result(**failed, stop_reason="refusal"),
             "busy": result(**failed, read=0, written=0, stop_reason="stop_sequence", api_error_status=529),
         }
-        program(results[problem] if problem else result(data or {"text": text}))
+        plain = result(stop_reason="end_turn", result=text)
+        program(results[problem] if problem else result(data) if data else plain)
         return ClaudeCode(meter, no_web)
 
     return connect
@@ -161,6 +160,20 @@ def test_what_the_plan_covers_is_recorded(meter, program):
     assert meter._calls[0]["plan"] == "Claude Code 2.1.358"
 
 
+def test_plain_text_is_asked_for_without_a_form_so_that_no_answer_is_lost_for_missing_it(meter, program):
+    fake = program(result(stop_reason="end_turn", result="a: Text"))
+    assert ask(ClaudeCode(meter, no_web)).text == "a: Text"
+    assert "--json-schema" not in fake.calls[0][0]
+
+
+def test_a_plain_text_that_claude_code_continued_is_refused_because_its_beginning_is_missing(meter, program):
+    limit = 100
+    program(result(stop_reason="end_turn", result="the last part", written=limit + 1))
+    with pytest.raises(AnswerError, match="beginning is missing"):
+        ClaudeCode(meter, no_web).ask("x", SONNET, "s", "p", limit)
+    assert meter.spent > 0
+
+
 def test_nothing_from_this_computer_reaches_the_call(meter, program, monkeypatch):
     dangerous = {
         "ANTHROPIC_API_KEY": "k",
@@ -176,7 +189,7 @@ def test_nothing_from_this_computer_reaches_the_call(meter, program, monkeypatch
 
     ask(ClaudeCode(meter, no_web), SCHEMA)
 
-    (command, text), = fake.calls
+    ((command, text),) = fake.calls
     options = " ".join(command)
     assert "--safe-mode --setting-sources  --strict-mcp-config --tools  --no-session" in options
     assert "--bare" not in command

@@ -2,7 +2,7 @@ You plan a podcast episode that is made for one listener. Others search, read an
 
 The listener sees your plan and approves it before anything else happens. Write `question` and `points` in German, short and clear.
 
-**kind**: `overview` if the listener wants to know what is going on, for example the news of the day or everything about a broad field. Several stories, each told briefly, with what it means for the listener. `deep` if the episode follows one topic all the way: how it works, why, for whom, what speaks against it. If the topic allows both, prefer `deep`.
+**kind**: `overview` if the listener wants to know what is going on, for example the news of the day or everything about a broad field. A few stories are told in depth, with what they mean for the listener, and some more as short news in between. `deep` if the episode follows one topic all the way: how it works, why, for whom, what speaks against it. If the topic allows both, prefer `deep`.
 
 **basis**:
 

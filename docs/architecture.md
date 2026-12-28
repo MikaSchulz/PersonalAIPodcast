@@ -69,7 +69,7 @@ The same program in two places, only the parts around it differ. The Mac side ex
 | Files | folder `private/` | private bucket | [code](../podcast/storage.py), [why a bucket](decisions/0006-episodes-in-a-private-bucket.md) |
 | Sign-in to Claude | browser, with `ant` | Google identity | [why no key](decisions/0014-sign-in-without-a-stored-key.md) |
 | Who answers | the Claude API. For own tests also Claude Code on the owner's plan, with `--ai plan` | only the Claude API | [0028](decisions/0028-ai-access-behind-a-port.md) |
-| Writing guide, not used by a step yet | folder `private/stilwissen/` | copy in Firestore | [code](../podcast/guide.py) |
+| Writing guide, used when a brief is there too | folder `private/stilwissen/` | copy in Firestore | [code](../podcast/guide.py), [0037](decisions/0037-pieces-written-by-a-private-guide.md) |
 | Approving the plan | question in the terminal | `plan` ends with the plan, `continue --yes` accepts it | [0022](decisions/0022-episodes-as-cloud-run-jobs.md) |
 | New version | `git pull` | automatic after a merge, back to the last one if its check fails | [deploy](../.github/workflows/deploy.yml) |
 | Settings | `config.yaml` | the same file | [settings](../config.yaml) |
@@ -96,17 +96,17 @@ Every step saves its result as a file. After an interruption, the program goes o
 | Choose | `links.json` | [research](../podcast/research.py) | [choose](../podcast/prompts/choose.md) |
 | Read | `reading.json`, then `notes.json` | [research](../podcast/research.py) | [read](../podcast/prompts/read.md) |
 | Check | `checked.json`, at the end `dossier.json` | [material](../podcast/material.py) | [check](../podcast/prompts/check.md) |
-| Write | `written.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
-| Correct the length, only if it is off by more than a fifth | `script.json`, and `script.md` for reading | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
-| Final edit: quality and facts, corrects wrong statements | `edited.json` | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
-| Revise weak passages, only if there are any | `revised.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
-| Check what changed, cut what is still unsupported | `final.json`, and `script.md` again | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
+| Storyboard: angle, key points, order, one idea and one scene per section | `storyboard.json` | [storyboard](../podcast/storyboard.py) | [storyboard](../podcast/prompts/storyboard.md), for overviews also [storyboard_overview](../podcast/prompts/storyboard_overview.md) |
+| Write | `written.json`, and `script.md` for reading | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
+| Final edit: marks what the material does not back, gives up to three pieces of advice | `edited.json` | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
+| Repair what was marked, also the length. Only if there is something | `revised.json` | [script](../podcast/script.py) | [write](../podcast/prompts/write.md) |
+| Compare the repaired sections, cut what is still unsupported | `final.json`, and `script.md` again | [final_edit](../podcast/final_edit.py) | [final_edit](../podcast/prompts/final_edit.md) |
 
-If the last check cannot be paid or fails, the revision is left out. In the last check, a wrong line may only lose words or is cut, because nobody checks after it. The final edit cannot start another round of research yet, see [#55](https://github.com/MikaSchulz/PersonalAIPodcast/issues/55). It cuts instead.
+The final edit never changes the script itself. A marked line that the writer did not repair is cut. If the last check cannot be paid or fails, the repair is left out and every marked line is cut. A program names what it can count: the length, a section without claims, the same host twice in a row, short news in the wrong place. The final edit cannot start another round of research yet, see [#55](https://github.com/MikaSchulz/PersonalAIPodcast/issues/55). Why the steps are split like this: [0030](decisions/0030-storyboard-first-checker-marks-writer-repairs.md).
 
 Every section of the script names the key points and claims it covers. Claims that do not exist are taken out by the program, and so are sources that went on one of our lists after they were read.
 
-Files of extra rounds end in `_1` and `_2`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Own knowledge, writing and the final edit have only been tested with stand-ins.
+Files of the extra round end in `_1`. The costs of all calls are in `usage.json`, who answers them in `ai.json`. Everything up to the check, with two extra rounds, has run with the real Claude API. Storyboard, script, final edit and repair have run with real Claude on a plan. Own knowledge and styles from a private folder have only been tested with stand-ins.
 
 ## Decisions
 

@@ -1,27 +1,32 @@
-"""Writes the script from the finished dossier and keeps track of what each section is based on.
+"""Writes the script from the storyboard and the dossier and keeps track of what each section is based on.
 
 A script consists of sections with spoken lines. Every section names the key points and claims it
 covers, so a marked moment can be traced back later. Claims and sources that do not exist are taken
-out here. Whether the lines really say what the claims say is checked by the final edit.
-Rules: docs/quality.md, docs/decisions/0011 and 0016.
+out here. Whether the lines really say what the claims say is checked by the final edit, and the
+writer repairs once what it marked.
+Rules: docs/quality.md, docs/decisions/0011, 0016 and 0030.
 """
 
+import re
 from collections.abc import Callable
 from datetime import date
 
-from podcast import material, planning
+from podcast import material, planning, styles
 from podcast.ai import AI, AnswerError
 from podcast.prompting import TEXT, bullets, list_of, object_of, one_of, system_prompt, wish
 
 FIRST, SECOND, PAUSE = "a", "b", "pause"
 SPEAKER_NAMES = {FIRST: "A", SECOND: "B"}
-OPENING, CLOSING = "opening", "closing"
-FORMS = (OPENING, "story", "explanation", "example", "question", "comparison", "objection", CLOSING)
+OPENING, CLOSING, BRIEFS = "opening", "closing", "briefs"
+FORMS = (OPENING, "story", "explanation", "example", "question", "comparison", "objection", BRIEFS, CLOSING)
 
 MIN_KEY_POINTS, MAX_KEY_POINTS = 2, 4
-TOLERANCE = 0.2  # how far the length may be off
+# How far the length may be off. A script that says everything in less is fine: filling it up is worse than
+# ending early. In both measured runs the writer delivered 82 to 83% of the length.
+TOO_LONG, TOO_SHORT = 0.1, 0.3
+# Without this, "not given" is read as "knows nothing", and the episode explains everything.
+NO_PRIOR_KNOWLEDGE = "not given. Assume an informed adult who follows the news and knows its common terms"
 CHARACTERS_PER_WORD = 6.3  # spoken German including the space, assumed
-MINUTES_PER_SECTION = 1.5
 
 SECTION = {
     "title": TEXT,
@@ -35,15 +40,26 @@ SCRIPT_SCHEMA = object_of(
     key_points=list_of(object_of(text=TEXT, claims=list_of(TEXT))),
     sections=list_of(object_of(**SECTION)),
 )
-CHANGE_SCHEMA = object_of(sections=list_of(object_of(number={"type": "integer"}, **SECTION)))
+NUMBER = {"type": "integer"}
+CHANGE_SCHEMA = object_of(
+    key_points=list_of(object_of(number=NUMBER, text=TEXT, claims=list_of(TEXT))),
+    sections=list_of(object_of(number=NUMBER, **SECTION)),
+)
 
 
-def write(order: dict, dossier: dict, claude: AI, model: str, today: date, chars_per_minute: int) -> dict:
-    """Returns the script. `order` must include what the profile says about the listener."""
-    target = round(order["length_minutes"] * chars_per_minute)
-    system = _instructions(order, target)
+def write(order: dict, dossier: dict, storyboard: str, claude: AI, model: str, today: date, target: int) -> dict:
+    """Returns the script with about `target` characters, written from the storyboard as the writer gets it.
+
+    `order` must include what the profile says about the listener.
+    """
+    prompt = f"{briefing(order, dossier, today)}\n\n{storyboard}"
     answer = claude.ask(
-        "write", model, system, briefing(order, dossier, today), _max_written(order), schema=SCRIPT_SCHEMA
+        "write",
+        model,
+        _instructions(target, order),
+        prompt,
+        _max_written(order),
+        schema=SCRIPT_SCHEMA,
     ).data
     usable = {claim["id"] for claim in usable_claims(dossier)}
     key_points = [
@@ -55,60 +71,142 @@ def write(order: dict, dossier: dict, claude: AI, model: str, today: date, chars
     if not key_points or not sections:
         raise AnswerError("The script has no key points or no text.")
     return _complete(
-        {"title": answer["title"], "format": order["format"], "key_points": key_points, "sections": sections},
+        {
+            "title": answer["title"],
+            "format": order["format"],
+            "kind": dossier["kind"],
+            "key_points": key_points,
+            "sections": sections,
+        },
         dossier,
         target,
     )
 
 
 def length_is_off(script: dict) -> bool:
-    return abs(script["characters"] - script["target_characters"]) > TOLERANCE * script["target_characters"]
+    target = script["target_characters"]
+    return not (1 - TOO_SHORT) * target <= script["characters"] <= (1 + TOO_LONG) * target
 
 
-def fit_length(order: dict, dossier: dict, script: dict, claude: AI, model: str, today: date) -> dict:
-    """Returns the script with some sections rewritten to come closer to the wanted length."""
+def findings(script: dict) -> list[str]:
+    """What a program can see and the writer can repair."""
+    found = list(script["gaps"])
     target, current = script["target_characters"], script["characters"]
-    task = (
-        f"The script exists already, but it has {current:,} characters instead of {target:,}. "
-        f"Make it about {abs(target - current):,} characters {'shorter' if current > target else 'longer'}. "
-        "Shorten where the listener would miss least. Lengthen where a claim that is not used yet, a cause or "
-        "a better example helps, never with repetition."
-    )
-    result, _ = _rewrite("fit_length", order, dossier, script, task, claude, model, today)
-    closer = abs(result["characters"] - target) < abs(current - target)
-    return result if closer else script
+    if length_is_off(script):
+        found[-1] = (  # the last gap is the length
+            f"The script has {current:,} characters instead of {target:,}. Make it "
+            + (
+                f"about {current - target:,} characters shorter. "
+                if current > target
+                else f"at least {round((1 - TOO_SHORT) * target) - current:,} characters longer. "
+            )
+            + "Shorten where "
+            "the listener would miss least. Lengthen only with a claim that is not "
+            "used yet or with assessment the claims carry, never with repetition."
+        )
+    return found
 
 
-def revise(
-    order: dict, dossier: dict, script: dict, weaknesses: list[str], claude: AI, model: str, today: date
+# Habits of generated text that a program can count. One of them is fine, a row of them is a tic.
+# The writer is not told them beforehand: a list of bans tends to bring in what it bans. A style names
+# the habits that count for it.
+AGREEING = re.compile(
+    r"^(genau|ja|richtig|eben|stimmt|exakt|absolut|korrekt|so ist es)\b\s*[.,!](?!\s*(aber|nur|doch)\b)", re.IGNORECASE
+)
+IMAGINE = re.compile(r"\bstell(e|t)?\s+(dir|euch)\b.{0,40}\bvor\b", re.IGNORECASE)
+# not after a day such as 22. Dezember
+SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\b\d\.)(?<!\b\d\d\.)\s+(?=[A-ZÄÖÜ])")
+COMMA = re.compile(r"(?<!\d),|,(?!\d)")  # not the comma in 2,3 Prozent
+
+
+def _nested(text: str) -> bool:
+    """A sentence with three or more commas."""
+    return any(len(COMMA.findall(sentence)) >= 3 for sentence in SENTENCE_END.split(text))
+
+
+# name: what the writer is told, how a line is recognised, and above which share of the lines it is a habit
+HABITS = {
+    "agreeing": (
+        "start by agreeing, such as Genau or Stimmt. Delete the agreement where the line works without it",
+        lambda text: bool(AGREEING.search(text)),
+        1 / 15,
+    ),
+    "summing_up": (
+        "start with Also and sum up what was just said. Delete what only repeats",
+        lambda text: text.lower().startswith("also "),
+        1 / 25,
+    ),
+    "nested": (
+        "have a sentence with three or more commas. Split a nested sentence into main clauses, a plain list may stay",
+        _nested,
+        1 / 10,
+    ),
+    "imagine": (
+        "ask the listener to imagine something (Stell dir vor). Keep at most one",
+        lambda text: bool(IMAGINE.search(text)),
+        1 / 100,
+    ),
+}
+
+
+def habits(script: dict, which: list[str], sections: set[int] | None = None) -> list[str]:
+    """Turns of phrase that come too often, each with its lines. For the writer, when a repair is made anyway.
+
+    With `sections`, only lines in these sections are named, so that no section is rewritten for a habit alone.
+    """
+    lines = [
+        (f"{number}.{place}", line["text"])
+        for number, section in enumerate(script["sections"], 1)
+        for place, line in enumerate(section["lines"], 1)
+        if line["text"]
+    ]
+    found = []
+    for what, found_in, share in (HABITS[name] for name in which):
+        places = [name for name, text in lines if found_in(text)]
+        often = len(places) > max(1, share * len(lines))
+        places = [name for name in places if sections is None or int(name.split(".")[0]) in sections]
+        if often and places:
+            found.append(f"{len(places)} of {len(lines)} lines {what}: {', '.join(places)}")
+    return found
+
+
+def repair(
+    order: dict, dossier: dict, storyboard: str, script: dict, marked: list[str], claude: AI, model: str, today: date
 ) -> tuple[dict, list[int]]:
-    """Returns the script with its weak passages rewritten, and the numbers of the changed sections."""
+    """Has the writer mend what was marked. Returns the script and the numbers of the changed sections.
+
+    0 stands for the key points.
+    """
     task = (
-        "The script exists already. An editor who does not know how it came about found these weaknesses:\n"
-        f"{bullets(weaknesses)}\nRewrite the passages that cause them and nothing else. Keep the length."
+        "The script exists already. An editor who does not know how it came about, and a program, marked this:\n"
+        f"{bullets(marked)}\n\n"
+        "Rewrite the sections concerned, each as a whole, so that the conversation still joins: every question "
+        "gets its answer and nobody is mentioned who was not introduced. Keep the way the section is delivered. "
+        "For a marked statement: say it as the claim has it, weaken it, name who says it, or leave it out and "
+        "tell something else from the claims instead. Leave alone what was not marked, and add no reactions, "
+        "confirmations or repetitions. A section may get shorter, and gets longer only if the length is marked. "
+        "Where a program counted a habit of speech: delete or simplify, and put no other flourish in its place. "
+        "Return only the sections you change, complete and with their number, and do not add or remove "
+        "sections. Return a key point only if it is marked, with its number, otherwise leave `key_points` empty."
     )
-    return _rewrite("revise", order, dossier, script, task, claude, model, today)
-
-
-def _rewrite(
-    step: str, order: dict, dossier: dict, script: dict, task: str, claude: AI, model: str, today: date
-) -> tuple[dict, list[int]]:
-    """Has single sections replaced. A change that breaks something the program can see is dropped."""
-    prompt = (
-        f"{briefing(order, dossier, today)}\n\n{listing(script)}\n\n{task} "
-        "Return only the sections you change, complete and with their number. Do not add or remove sections. "
-        "Keep the opening question, the key points and the closing question."
-    )
-    system = _instructions(order, script["target_characters"])
-    answer = claude.ask(step, model, system, prompt, _max_written(order), schema=CHANGE_SCHEMA).data
+    prompt = f"{briefing(order, dossier, today)}\n\n{storyboard}\n\n{listing(script)}\n\n{task}"
+    system = _instructions(script["target_characters"], order)
+    answer = claude.ask("revise", model, system, prompt, _max_written(order), schema=CHANGE_SCHEMA).data
     known = {claim["id"] for claim in usable_claims(dossier)}
-    sections, changed = list(script["sections"]), set()
+    points, sections, changed = list(script["key_points"]), list(script["sections"]), set()
+    for rewritten in answer["key_points"]:
+        number, text = rewritten["number"], rewritten["text"].strip()
+        if 1 <= number <= len(points) and text:
+            claims = material.known(rewritten["claims"], known)
+            points[number - 1] = points[number - 1] | {"text": text, "claims": claims}
+            changed.add(0)
     for rewritten in answer["sections"]:
-        section, number = _section(rewritten, known, len(script["key_points"])), rewritten["number"]
+        section, number = _section(rewritten, known, len(points)), rewritten["number"]
         if 1 <= number <= len(sections) and _spoken([section]):
             sections[number - 1] = section
             changed.add(number)
-    result = with_sections(script, sections, dossier)
+    result = with_sections(script | {"key_points": points}, sections, dossier)
+    # A repair that breaks something a program can see is worse than none
     if not set(_missing(result)) <= set(_missing(script)):
         return script, []
     return result, sorted(changed)
@@ -183,28 +281,26 @@ def readable(script: dict) -> str:
         parts.insert(1, "**Noch nicht geprüft:** Fakten und Qualität hat noch niemand kontrolliert.")
     elif script["corrections"]:
         parts += ["## Korrekturen", "\n".join(_correction(entry) for entry in script["corrections"])]
+    if script.get("advice"):
+        advice = [
+            f"{'Abschnitt ' + str(entry['section']) if entry['section'] else 'Ganzes Skript'}: {entry['text']}"
+            for entry in script["advice"]
+        ]
+        parts += ["## Rat der Schlussredaktion", bullets(advice)]
     if script["gaps"]:
         parts += ["## Was noch nicht stimmt", bullets(script["gaps"])]
     return "\n\n".join(parts) + "\n"
 
 
 def _correction(entry: dict) -> str:
-    after = f"„{entry['after']}“" if entry["after"] else "gestrichen"
+    after = "neu geschrieben" if entry["rewritten"] else "gestrichen"
     place = f"Abschnitt {entry['section']}" if entry["section"] else "Kernpunkte"
     return f"- {place}: „{entry['before']}“ → {after}. Grund: {entry['reason']}"
 
 
-def _instructions(order: dict, target: int) -> str:
-    sections = max(4, round(order["length_minutes"] / MINUTES_PER_SECTION))
-    return system_prompt(
-        "write",
-        characters=f"{target:,}",
-        words=f"{round(target / CHARACTERS_PER_WORD, -1):,.0f}",
-        sections=sections,
-        per_section=f"{round(target / sections, -2):,}",
-        min_key_points=MIN_KEY_POINTS,
-        max_key_points=MAX_KEY_POINTS,
-    )
+def _instructions(target: int, order: dict) -> str:
+    words = f"{round(target / CHARACTERS_PER_WORD, -1):,.0f}"
+    return system_prompt("write", characters=f"{target:,}", words=words, style=styles.of(order)["write"])
 
 
 def briefing(order: dict, dossier: dict, today: date) -> str:
@@ -218,10 +314,10 @@ def briefing(order: dict, dossier: dict, today: date) -> str:
     questions = [f"{entry['question']} {entry['answer']} ({', '.join(entry['claims'])})" for entry in answered]
     contradictions = [f"{', '.join(entry['claims'])}: {entry['note']}" for entry in dossier["contradictions"]]
     return (
-        f"Today is {today}. The research is from {dossier['researched']}.\n\n{wish(order)}\n"
+        f"<day>{_day(dossier, today)}</day>\nThe research is from {dossier['researched']}.\n\n{wish(order)}\n"
         f"<format>{order['format']}</format>\n<tone>{order['tone']}</tone>\n"
         f"<language_style>{order['language_style']}</language_style>\n\n"
-        f"<listener>\nprior knowledge: {order.get('prior_knowledge') or 'not given'}\n"
+        f"<listener>\nprior knowledge: {order.get('prior_knowledge') or NO_PRIOR_KNOWLEDGE}\n"
         f"about: {order.get('about') or 'not given'}\n"
         f"interests: {', '.join(order.get('interests') or ()) or 'not given'}\n</listener>\n\n"
         f"<kind>{planning.KIND_NAMES[dossier['kind']]}</kind>\n<question>{dossier['question']}</question>\n"
@@ -230,6 +326,17 @@ def briefing(order: dict, dossier: dict, today: date) -> str:
         f"<contradictions>\n{bullets(contradictions)}\n</contradictions>\n"
         f"<not_found>\n{bullets(still_open + dossier['missing'])}\n</not_found>"
     )
+
+
+def _day(dossier: dict, today: date) -> str:
+    """The day the episode is made for, with its weekday, and whether days can be told from it."""
+    current = dossier.get("basis") != planning.KNOWLEDGE
+    kind = (
+        "It is about current events and is heard on this day or shortly after."
+        if current
+        else "It is not tied to a day and may be heard much later."
+    )
+    return f"The episode is made for {today:%A}, {today}. {kind}"
 
 
 def usable_claims(dossier: dict) -> list[dict]:
@@ -271,7 +378,7 @@ def _complete(script: dict, dossier: dict, target: int) -> dict:
         "sources": [{key: source[key] for key in fields} for source in dossier["sources"] if source["id"] in read],
         "own_knowledge": [claim["id"] for claim in claims if claim["origin"] == material.MODEL],
     }
-    gaps = _missing(result)
+    gaps = _missing(result) + _same_speaker_twice(result)
     if length_is_off(result):
         gaps.append(f"{result['characters']:,} characters instead of {target:,}")
     return result | {"gaps": gaps}
@@ -292,12 +399,35 @@ def _missing(script: dict) -> list[str]:
         frame = section["form"] in (OPENING, CLOSING)
         if not section["claims"] and (section["key_points"] or not frame):
             gaps.append(f"section {number} names no claim")
+        if section["form"] == BRIEFS and section["key_points"]:
+            gaps.append(f"section {number} is short news and covers a key point")
+    forms = [section["form"] for section in sections]
+    # Scripts written before overviews had short news do not say what kind they are
+    kind = script.get("kind")
+    if kind == planning.OVERVIEW and BRIEFS not in forms:
+        gaps.append("an overview without short news")
+    if kind == planning.DEEP and BRIEFS in forms:
+        gaps.append("short news in an episode on one topic")
+    if len(forms) > 1 and forms[-2] == BRIEFS:
+        gaps.append("short news right before the closing")
     if sections[-1]["form"] != CLOSING or not any(line["speaker"] == PAUSE for line in sections[-1]["lines"]):
         gaps.append("no closing question with a pause to think")
     speakers = {line["speaker"] for section in sections for line in section["lines"]} - {PAUSE}
     if len(speakers) != (2 if script["format"] == "dialogue" else 1):
         gaps.append(f"{len(speakers)} speaker(s) in a {script['format']}")
     return gaps
+
+
+def _same_speaker_twice(script: dict) -> list[str]:
+    """Where a host answers themselves in a dialogue. It usually means that a line between is missing."""
+    if script["format"] != "dialogue":
+        return []
+    found = []
+    for number, section in enumerate(script["sections"], 1):
+        speakers = [line["speaker"] for line in section["lines"]]  # after a pause, the same host may go on
+        if any(first == second != PAUSE for first, second in zip(speakers, speakers[1:], strict=False)):
+            found.append(f"section {number}: the same host speaks twice in a row")
+    return found
 
 
 def _spoken(sections: list[dict]) -> int:

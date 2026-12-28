@@ -34,8 +34,12 @@ A decision belongs here if it is hard to change later, or if someone would ask a
 | [0026](0026-remove-the-daily-podcast-now.md) | Remove the old daily podcast now, keep the voice | accepted |
 | [0027](0027-no-state-controlled-media-or-summarisers.md) | Media controlled by a state and sites that only summarise others are left out | accepted |
 | [0028](0028-ai-access-behind-a-port.md) | Exchangeable access to the AI, with local tests on the Claude plan | accepted |
+| [0029](0029-overviews-go-deep-on-a-few-stories.md) | Overviews tell a few stories in depth and the rest as short news | proposed |
+| [0030](0030-storyboard-first-checker-marks-writer-repairs.md) | Storyboard first, the checker only marks, the writer repairs | proposed |
 | [0031](0031-voice-line-by-line-join-ourselves.md) | Voice dialogues line by line and join the episode ourselves | accepted |
 | [0036](0036-google-cloud-set-up-with-terraform.md) | Set up Google Cloud with Terraform from this repo, with a free check after every update | accepted |
+| [0037](0037-pieces-written-by-a-private-guide.md) | Write an episode as short pieces, each by the listener's private writing guide | proposed |
+| [0038](0038-fact-sheet-and-rules-per-piece.md) | Join the sources in a fact sheet, and pick the rules for an order by the listener's values | proposed |
 
 **New decision:** copy [template.md](template.md), take the next number, open a pull request with status "proposed" and add it to this list. Only the human sets "accepted", or Claude after the human's explicit yes.
 
