@@ -31,7 +31,7 @@ MONTHS = (
     "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
     "Dezember",
 )  # fmt: skip
-MAX_WRITTEN = {"choose": 4_000, "plan": 6_000, "check": 16_000, "correct": 6_000, "write": 6_000, "reshape": 4_000}
+MAX_WRITTEN = {"choose": 4_000, "plan": 16_000, "check": 16_000, "correct": 6_000, "write": 6_000, "reshape": 4_000}
 MAX_CORRECTIONS = 2  # a check often finds in the corrected version what it missed before
 
 
